@@ -25,6 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR } from '../paths.js';
 import { owner } from '../config.js';
+import sharp from 'sharp';
 import { styleContext, newsletterInfo, ogThumb } from '../lib/style.js';
 import { ALERT_THUMBS } from '../lib/alert.js';
 
