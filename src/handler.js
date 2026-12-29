@@ -239,23 +239,28 @@ export default async function handler(sock, m) {
     };
 
     // ---- Reaction feedback: pesan user direact lebih dulu (⏳), balasan
-    // menyusul; ✅ kalau selesai, ❌ kalau error. User tahu command-nya
-    // sedang jalan sebelum pesan bot muncul.
+    // menyusul; ✅ kalau selesai, ❌ kalau error.
     //
     // Baileys 7 TIDAK punya sock.react() — reaction dikirim lewat
-    // sendMessage { react: { key, text } }. Key dinormalisasi ke m.chat
-    // (sudah PN-fallback) supaya tidak kena silent-drop jalur LID.
+    // sendMessage { react: { key, text } }. Dan KEY WAJIB key asli pesan:
+    // remoteJid jangan dinormalisasi ke PN — referensinya jadi tidak match
+    // dan reaction diam-diam tidak tampil (insiden 29 Des 22.39, log tanpa
+    // [react] gagal = terkirim tapi tidak match).
     const react = async (emoji) => {
       try {
-        await sock.sendMessage(m.chat, {
-          react: { key: { ...m.key, remoteJid: m.chat }, text: emoji },
+        await sock.sendMessage(m.key.remoteJid, {
+          react: { key: m.key, text: emoji },
         });
       } catch (err) {
-        // dekorasi, bukan inti — tapi kegagalan DICATAT, bukan ditelan
         console.warn('[react] gagal:', err?.message || err);
       }
     };
     if (ctx.isCmd) await react('⏳');
+
+    // ---- Sticker processing untuk SEMUA command — visual "sedang proses"
+    // muncul sebelum hasil (owner: "semua proses kirim sticker dulu sama
+    // reaction"). Aset data/stickers/processing.webp. ----
+    if (ctx.isCmd) await alert.sendProcessingSticker();
 
     try {
       // ---- Plugin (command tambahan komunitas, tanpa edit core) ----
