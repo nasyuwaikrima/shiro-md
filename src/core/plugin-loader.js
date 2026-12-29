@@ -56,11 +56,20 @@ export async function handlePlugins(m, commandText, ctx) {
   for (const plugin of plugins) {
     if (!matchCommand(plugin, commandText)) continue;
 
-    // Permission otomatis berdasarkan property di plugin.
-    if (plugin.owner && !ctx.isOwn) return ctx.reply?.('❌ Owner only!');
-    if (plugin.premium && !ctx.isPremium) return ctx.reply?.('❌ Premium only!');
-    if (plugin.group && !ctx.isGroup) return ctx.reply?.('❌ Group only!');
-    if (plugin.private && !ctx.isPrivate) return ctx.reply?.('❌ Private chat only!');
+    // Permission otomatis berdasarkan property di plugin — penolakan lewat
+    // alert interaktif biar seragam dengan command bawaan.
+    if (plugin.owner && !ctx.isOwn) {
+      return ctx.alert?.ownerAccesAlert('Maaf hanya untuk owner bot');
+    }
+    if (plugin.premium && !ctx.isPremium) {
+      return ctx.alert?.premiumAlert('Fitur ini khusus pengguna premium');
+    }
+    if (plugin.group && !ctx.isGroup) {
+      return ctx.reply?.('❌ Group only!');
+    }
+    if (plugin.private && !ctx.isPrivate) {
+      return ctx.reply?.('❌ Private chat only!');
+    }
 
     try {
       await plugin(m, ctx);

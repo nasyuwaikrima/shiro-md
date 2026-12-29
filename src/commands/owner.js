@@ -66,12 +66,10 @@ export async function handle(ctx) {
     case 'setbotpp':
     case 'setppbot': {
       if (!isOwner) return alert.ownerAccesAlert(messages.owner);
-      if (!quoted) return reply(`Kirim/kutip gambar dengan caption ${cmd}`);
-      if (!/image/.test(mime)) {
-        return reply(`Kirim/kutip gambar dengan caption ${cmd}`);
-      }
-      if (/webp/.test(mime)) {
-        return reply(`Kirim/kutip gambar dengan caption ${cmd}`);
+      // mime kosong = pesan tanpa media (quoted dari ctx selalu terisi —
+      // fallback ke m sendiri), jadi cukup satu cek mime di sini.
+      if (!/image/.test(mime) || /webp/.test(mime)) {
+        return reply(`Kirim/kutip gambar (bukan sticker) dengan caption ${cmd}`);
       }
       let media;
       try {
@@ -81,7 +79,9 @@ export async function handle(ctx) {
       } catch (err) {
         reply(`Gagal mengganti pp bot: ${err.message}`);
       } finally {
-        if (media) fs.unlinkSync(media);
+        // File bisa saja belum terbentuk kalau download gagal — jangan
+        // biarkan unlink menimpa error aslinya.
+        if (media) fs.promises.unlink(media).catch(() => {});
       }
       return true;
     }

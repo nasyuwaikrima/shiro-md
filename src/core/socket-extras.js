@@ -138,7 +138,10 @@ export function attachSocketExtras(sock) {
     const { fileTypeFromBuffer } = await import('file-type');
     const type = await fileTypeFromBuffer(buffer);
     const ext = type?.ext || 'bin';
-    const trueFileName = attachExtension ? `${filename}.${ext}` : filename;
+    // Tanpa filename eksplisit: jangan sampai menyimpan "undefined.png"
+    // di CWD — beri nama temp unik.
+    const base = filename || `temp_${Date.now()}`;
+    const trueFileName = attachExtension ? `${base}.${ext}` : base;
     await fs.writeFileSync(trueFileName, buffer);
     return trueFileName;
   };

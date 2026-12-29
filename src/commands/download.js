@@ -74,8 +74,20 @@ export async function handle(ctx) {
       const video = search.videos[0];
       reply(`🎵 ${video.title}\n⏳ Downloading...`);
 
-      const res = await ytdl.download(video.url, 'mp3');
-      if (!res.status) return reply(res.msg || res.error);
+      let res;
+      try {
+        res = await ytdl.download(video.url, 'mp3');
+      } catch (e) {
+        console.error('play gagal:', e?.message || e);
+        return reply('Gagal mengambil audio dari YouTube, coba lagi nanti.');
+      }
+      if (!res?.status) {
+        return reply(
+          typeof res?.msg === 'string' && res.msg
+            ? res.msg
+            : 'Gagal mengambil audio, coba lagi nanti.',
+        );
+      }
 
       await sock.sendMessage(
         m.chat,
@@ -136,10 +148,26 @@ export async function handle(ctx) {
       const [link, qualityRaw] = text.split('|').map((v) => v?.trim());
       const quality = qualityRaw || '360';
 
+      if (!link || !/^https?:\/\//i.test(link)) {
+        return reply('Link YouTube-nya mana? Contoh:\n.ytmp4 https://youtu.be/xxxx | 720');
+      }
+
       reply(`⏳ Processing MP4 ${quality}p...`);
 
-      const res = await ytdl.download(link, quality);
-      if (!res.status) return reply(res.msg || res.error);
+      let res;
+      try {
+        res = await ytdl.download(link, quality);
+      } catch (e) {
+        console.error('ytmp4 gagal:', e?.message || e);
+        return reply('Gagal mengambil video dari YouTube, coba lagi nanti.');
+      }
+      if (!res?.status) {
+        return reply(
+          typeof res?.msg === 'string' && res.msg
+            ? res.msg
+            : 'Gagal mengambil video, coba lagi nanti.',
+        );
+      }
 
       await sock.sendMessage(
         m.chat,
