@@ -51,37 +51,60 @@ export async function handle(ctx) {
     case 'start':
     case 'help':
     case 'bantuan': {
+      const { greeting, mood } = greetingByHour();
+
       const welcome = `
-Hai @${senderNumber}! 👋
+${greeting}, @${senderNumber}! ✦
+${mood}
 
 Selamat datang di *${botName}* 🤖
 
 ┎━━◈ ·「 ɪɴꜰᴏ ᴋᴀᴍᴜ 」· ━━━━◈
 ┃
+┃  ◉ Nama     : ${pushname}
 ┃  ◉ Limit    : ${user.limit}
 ┃  ◉ Saldo    : ${user.balance}
 ┃  ◉ Level    : ${user.level}
 ┃
 ┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
 
-Command utama:
-• .menu — tampilkan menu
-• .ping — cek speed bot
-• .owner — kontak owner
-• .allmenu — semua fitur
-
-Ketik .menu untuk mulai! 🚀
+Pilih command di bawah, atau ketik manual 👇
 `.trim();
 
-      await sock.sendMessage(
-        m.chat,
-        {
-          text: welcome,
-          mentions: [m.sender],
-          contextInfo: { mentionedJid: [m.sender] },
-        },
-        { quoted: m },
-      );
+      try {
+        await sock.sendMessage(
+          m.chat,
+          {
+            interactive: {
+              header: { image: { url: thumbnail } },
+              body: welcome,
+              footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+              nativeFlow: {
+                buttons: [
+                  { type: 'quick_reply', id: '.menu', text: '📜 Menu' },
+                  { type: 'quick_reply', id: '.allmenu', text: '🗒️ All Menu' },
+                  { type: 'quick_reply', id: '.owner', text: '👑 Owner' },
+                  { type: 'quick_reply', id: '.ping', text: '🏓 Ping' },
+                ],
+              },
+            },
+            mentions: [m.sender],
+          },
+          { quoted: m },
+        );
+      } catch (err) {
+        // Header image gagal (host mati/network) — tetap balas dengan teks.
+        console.error('Start interactive gagal, fallback teks:', err.message);
+        await sock.sendMessage(
+          m.chat,
+          {
+            text: welcome,
+            mentions: [m.sender],
+            contextInfo: { mentionedJid: [m.sender] },
+          },
+          { quoted: m },
+        );
+      }
       return true;
     }
 
@@ -122,26 +145,40 @@ Klik tombol di bawah, atau ketik .allmenu
 untuk daftar lengkap semua command.
 `.trim();
 
-      await sock.sendMessage(
-        m.chat,
-        {
-          interactive: {
-            header: { image: { url: thumbnail } },
-            body: menuText,
-            footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
-            nativeFlow: {
-              buttons: [
-                { type: 'quick_reply', id: '.allmenu', text: '🗒️ All Menu' },
-                { type: 'quick_reply', id: '.ping', text: '🏓 Ping' },
-                { type: 'quick_reply', id: '.owner', text: '👑 Owner' },
-                { type: 'quick_reply', id: '.runtime', text: '🕒 Runtime' },
-                { type: 'quick_reply', id: '.saldo', text: '💰 Saldo' },
-              ],
+      try {
+        await sock.sendMessage(
+          m.chat,
+          {
+            interactive: {
+              header: { image: { url: thumbnail } },
+              body: menuText,
+              footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+              nativeFlow: {
+                buttons: [
+                  { type: 'quick_reply', id: '.allmenu', text: '🗒️ All Menu' },
+                  { type: 'quick_reply', id: '.ping', text: '🏓 Ping' },
+                  { type: 'quick_reply', id: '.owner', text: '👑 Owner' },
+                  { type: 'quick_reply', id: '.runtime', text: '🕒 Runtime' },
+                  { type: 'quick_reply', id: '.saldo', text: '💰 Saldo' },
+                ],
+              },
             },
           },
-        },
-        { quoted: m },
-      );
+          { quoted: m },
+        );
+      } catch (err) {
+        // Header image gagal (host mati/network) — menu tetap terkirim sebagai teks.
+        console.error('Menu interactive gagal, fallback teks:', err.message);
+        await sock.sendMessage(
+          m.chat,
+          {
+            text: menuText,
+            mentions: [m.sender],
+            contextInfo: { mentionedJid: [m.sender] },
+          },
+          { quoted: m },
+        );
+      }
       return true;
     }
 

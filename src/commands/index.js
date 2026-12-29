@@ -20,6 +20,16 @@ export async function dispatchCommand(ctx) {
     const handled = await mod.handle(ctx);
     if (handled) return true;
   }
+
+  // Prefix nyata (., !, /, dll) tapi command tidak dikenal — balas agar user
+  // tidak mengira bot diam. Pesan tanpa prefix (teks obrolan biasa) tetap silent.
+  if (ctx.prefix) {
+    await ctx.reply(
+      `Command *${ctx.prefix}${ctx.command}* tidak ditemukan.\nKetik .menu untuk daftar command.`,
+    );
+    return true;
+  }
+
   return defaultHandler(ctx);
 }
 
