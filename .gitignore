@@ -1,3 +1,19 @@
+# Dependencies
 node_modules/
+
+# Session & database runtime
 session/
 data/users.json
+
+# Environment & secrets
+.env
+.env.*
+
+# Logs & temp
+*.log
+temp_*
+backup-bot-*.zip
+
+# OS
+.DS_Store
+Thumbs.db
