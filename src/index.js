@@ -7,6 +7,7 @@
 //            npm run dev (auto-restart saat file berubah)
 
 import { createSocket } from './core/socket.js';
+import { startPreviewQueue } from './core/preview.js';
 import { smsg } from './core/serializer.js';
 import {
   storeMessage,
@@ -26,6 +27,9 @@ console.log(`
 `);
 
 const sock = await createSocket();
+
+// Antrean preview desain pesan → WhatsApp owner (data/previews/*.json).
+startPreviewQueue(sock);
 
 // ---- Pesan masuk ----
 // Semua pesan disimpan ke store (docs: data-store — resend & quoted).

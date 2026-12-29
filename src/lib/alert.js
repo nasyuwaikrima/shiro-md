@@ -4,7 +4,7 @@
 import { styleContext } from './style.js';
 
 // Thumbnail asli base Shiro per jenis alert (masih hidup).
-const ALERT_THUMBS = {
+export const ALERT_THUMBS = {
   owner: 'https://files.catbox.moe/i5djoy',
   processing: 'https://files.catbox.moe/hfsd1x',
   input: 'https://files.catbox.moe/gnszki',
