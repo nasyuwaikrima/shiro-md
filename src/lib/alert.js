@@ -18,9 +18,12 @@
 import { styleContext } from './style.js';
 import { thumbnail } from '../config.js';
 
-// Foto per jenis alert — dipakai apa adanya sebagai header (standar
-// ukuran bebas, ideal 1200–1920 px lebar, JPG/PNG ≤ 2MB). Foto Shiro
-// owner di shirocloud; sisanya art lama base (ganti kapan saja).
+// Foto/video per jenis alert — dipakai apa adanya sebagai header.
+// - .jpg/.png  → header foto (standar ukuran bebas, ideal 1200–1920 px
+//                lebar, ≤ 2MB)
+// - .mp4       → header VIDEO (animasi ala GIF): WA tidak terima .gif
+//                mentah — file harus MP4 bisu, looping, 2–5 detik.
+//                (ffmpeg tidak ada di server, konversi di HP dulu.)
 export const ALERT_THUMBS = {
   owner: 'https://files.catbox.moe/i5djoy',
   processing: 'https://files.catbox.moe/hfsd1x',
@@ -29,6 +32,14 @@ export const ALERT_THUMBS = {
   limit: 'https://files.catbox.moe/ge5m7p',
   error: thumbnail,
 };
+
+/** Header media: .mp4 → video (animasi), selain itu → foto. */
+function alertHeader(thumbUrl) {
+  if (!thumbUrl) return {};
+  return /\.(mp4|mov)$/i.test(thumbUrl)
+    ? { video: { url: thumbUrl } }
+    : { image: { url: thumbUrl } };
+}
 
 export async function sendAlert(sock, m, title, text, thumbKind) {
   const contextInfo = styleContext();
@@ -40,7 +51,7 @@ export async function sendAlert(sock, m, title, text, thumbKind) {
       m.chat,
       {
         interactive: {
-          ...(thumbUrl ? { header: { image: { url: thumbUrl } } } : {}),
+          ...(thumbUrl ? { header: alertHeader(thumbUrl) } : {}),
           body,
           footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
           nativeFlow: {
