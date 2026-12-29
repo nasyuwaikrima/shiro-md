@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { OWNER_DB } from '../paths.js';
 import { owner as configOwner, mess, thumbnail } from '../config.js';
 import { state } from '../state.js';
-import { styleContext } from '../lib/style.js';
+import { styleContext, adReply, newsletterInfo } from '../lib/style.js';
 import { Case } from '../lib/case-manager.js';
 
 function readOwnerList() {
@@ -40,6 +40,68 @@ export async function handle(ctx) {
   const messages = messCtx || mess;
 
   switch (command) {
+    // ================= [TEMP] DBG — bisect delivery =================
+    // Kirim 6 varian dekorasi berurutan; log [DIAG-SEND]+receipt memetakan
+    // field mana yang bikin pesan dibuang server/klien. Habis ketemu
+    // penyebabnya, case ini dihapus.
+    case 'dbg': {
+      if (!isOwner) return reply(messages.owner);
+
+      const cardOnly = {
+        forwardingScore: 999,
+        isForwarded: true,
+        externalAdReply: await adReply({
+          title: 'DBG2 kartu',
+          body: 'hanya externalAdReply',
+        }),
+      };
+      const newsOnly = { forwardedNewsletterMessageInfo: newsletterInfo() };
+      const full = await styleContext({ title: 'DBG4 penuh', body: 'kartu + channel' });
+      const quickButtons = {
+        type: 'quick_reply',
+        id: '.ping',
+        text: '🏓 Ping',
+      };
+
+      const variants = [
+        { text: 'DBG1 — teks polos (kontrol)' },
+        {
+          text: 'DBG2 — hanya kartu (externalAdReply), tanpa label channel',
+          contextInfo: cardOnly,
+        },
+        {
+          text: 'DBG3 — hanya label channel, tanpa kartu',
+          contextInfo: newsOnly,
+        },
+        {
+          text: 'DBG4 — gaya Shiro penuh (kartu + label channel)',
+          contextInfo: full,
+        },
+        {
+          interactive: {
+            body: 'DBG5 — interactive + tombol, tanpa dekorasi',
+            footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+            nativeFlow: { buttons: [quickButtons] },
+          },
+        },
+        {
+          interactive: {
+            body: 'DBG6 — interactive + dekorasi penuh (persis .menu)',
+            footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+            nativeFlow: { buttons: [quickButtons] },
+          },
+          contextInfo: await styleContext({ title: 'DBG6', body: 'interactive penuh' }),
+        },
+      ];
+
+      reply('🧪 Tes delivery — 6 varian dikirim berurutan (~6 detik). Catat mana yang masuk.');
+      for (const content of variants) {
+        await sock.sendMessage(m.chat, content, { quoted: m });
+        await new Promise((r) => setTimeout(r, 800));
+      }
+      return true;
+    }
+
     // ================= WELCOME / GOODBYE =================
     case 'welcome': {
       if (!isOwner) return reply(messages.owner);
