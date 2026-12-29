@@ -76,3 +76,36 @@ export function styleContext(o = {}) {
   }
   return contextInfo;
 }
+
+// ---- Dekorasi teks bersama (dipakai menu, saldo, checkin, game) ----
+
+/** Bar 10 blok: ▰▰▰▱▱▱▱▱▱▱. */
+export function bar(cur, max, width = 10) {
+  const ratio = max > 0 ? Math.max(0, Math.min(1, cur / max)) : 0;
+  const filled = Math.round(ratio * width);
+  return '▰'.repeat(filled) + '▱'.repeat(width - filled);
+}
+
+/** Format ms → "HH:MM:SS" (countdown reset limit dsb). */
+export function hms(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = String(Math.floor(s / 3600)).padStart(2, '0');
+  const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const sec = String(s % 60).padStart(2, '0');
+  return `${h}:${m}:${sec}`;
+}
+
+/**
+ * Bingkai kotak ala Shiro — GAYA dipertahankan (owner: "kotaknya jangan
+ * dihilangkan"), kata di dalamnya biasa (tanpa small-cap Unicode).
+ */
+export function box(title, lines) {
+  const inner = lines.map((l) => `┃  ${l}`.trimEnd()).join('\n');
+  return [
+    `┎━━◈ ·「 ${title} 」· ━━━━◈`,
+    '┃',
+    inner,
+    '┃',
+    '┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►',
+  ].join('\n');
+}

@@ -1,0 +1,174 @@
+// Command ekonomi: saldo (profil lengkap), checkin harian, referral,
+// game tebak. Reward mengikuti konstanta di lib/users.js & lib/games.js.
+
+import { website } from '../config.js';
+import {
+  doCheckin,
+  refCodeFor,
+  claimReferral,
+  findReferrer,
+  REF_REWARD_REFERRER,
+  REF_REWARD_CLAIMER,
+  REF_CLAIM_WINDOW,
+  msUntilLimitReset,
+  expForNext,
+  LIMIT_MAX,
+} from '../lib/users.js';
+import {
+  mulaiTebak,
+  soalAktif,
+  akhiriTebak,
+  pasangTimer,
+  GAME_DURATION,
+} from '../lib/games.js';
+import { box, bar, hms } from '../lib/style.js';
+
+/** Alasan gagal klaim referral → pesan ramah. */
+const REF_FAIL_TEXT = {
+  format: 'Format kode salah. Kodenya bentuknya SHIRO-XXXX (contoh: SHIRO-A2B9).',
+  'not-found': 'Kode referral tidak ditemukan. Cek lagi tulisannya.',
+  self: 'Itu kode kamu sendiri 😅 — ajak orang lain saja!',
+  claimed: 'Kamu sudah pernah klaim kode referral.',
+  'too-old': `Klaim referral hanya untuk akun baru (daftar maksimal ${REF_CLAIM_WINDOW / 86400_000} hari).`,
+};
+
+export async function handle(ctx) {
+  const { m, sock, command, reply, user } = ctx;
+
+  switch (command) {
+    // ================= SALDO / PROFIL =================
+    case 'saldo': {
+      const limitMax = user.limitMax ?? LIMIT_MAX;
+      const expNext = expForNext(user.level);
+
+      await reply(
+        `${box('Akun Kamu', [
+          `◉ Saldo  : ${user.balance}`,
+          `◉ Level  : ${user.level} (exp ${user.exp}/${expNext} ${bar(user.exp, expNext)})`,
+          `◉ Limit  : ${user.limit}/${limitMax} ${bar(user.limit, limitMax)}`,
+          `◉ Reset  : ${hms(msUntilLimitReset())} lagi (00:00 WIB)`,
+          `◉ Checkin: streak ${user.checkinStreak || 0} hari`,
+          `◉ Referral: ${(user.refCount || 0)} orang berhasil aku ajak`,
+          `◉ Tebak  : ${user.gameWins || 0}x menang`,
+        ])}
+
+Isi saldo & limit gratis: .checkin · .referral · main .tebak`,
+      );
+      return true;
+    }
+
+    // ================= CHECKIN HARIAN =================
+    case 'checkin': {
+      const res = doCheckin(m.sender);
+
+      if (res.already) {
+        return reply(
+          `Kamu sudah checkin hari ini ✅\nStreak: *${user.checkinStreak} hari* — kembali besok biar streak tidak putus.`,
+        );
+      }
+
+      const r = res.reward;
+      const bonusTeks = r.limit ? ` dan *+${r.limit} limit*` : '';
+      await reply(
+        `${box('Checkin Harian', [
+          `◉ Streak : ${res.streak} hari ${res.streak > 1 ? '(nyambung terus 🔥)' : ''}`,
+          `◉ Reward : +${r.balance} saldo, +${r.exp} exp${bonusTeks}`,
+        ])}
+
+Balik besok lagi — streak makin panjang, reward makin besar.`,
+      );
+      return true;
+    }
+
+    // ================= REFERRAL =================
+    case 'ref':
+    case 'referral':
+      return handleReferral(ctx);
+
+    // ================= GAME TEBAK =================
+    case 'tebak': {
+      const aktif = soalAktif(m.chat);
+      if (aktif) {
+        return reply(
+          `Masih ada soal yang belum terjawab:\n\n"${aktif.question}"\n\nJawab langsung di chat ini (tanpa prefix).`,
+        );
+      }
+
+      const sesi = mulaiTebak(m.chat);
+      if (!sesi) return reply('Gagal mulai game, coba lagi.');
+
+      await reply(
+        `${box('Tebak-Tebakan', [
+          `◉ Soal   : ${sesi.question}`,
+          `◉ Waktu  : ${GAME_DURATION / 1000} detik`,
+          `◉ Reward : saldo acak + exp`,
+        ])}
+
+Jawab langsung di chat ini, siapa cepat dia dapat! ✦`,
+      );
+
+      // Timeout: sesi masih yang sama → ungkap jawaban.
+      pasangTimer(m.chat, sesi, async () => {
+        const sisa = soalAktif(m.chat);
+        if (sisa?.id !== sesi.id) return;
+        akhiriTebak(m.chat);
+        await sock
+          .sendMessage(
+            m.chat,
+            { text: `⏰ Waktu habis! Jawabannya: *${sesi.answerTeks}*\nKetik .tebak untuk main lagi.` },
+            { quoted: m },
+          )
+          .catch(() => {});
+      });
+      return true;
+    }
+
+    default:
+      return false;
+  }
+}
+
+/** .referral (info+link) / .ref SHIRO-XXXX (klaim). */
+async function handleReferral({ sender, user, text, reply, pushname }) {
+  const code = (text || '').trim().split(/\s+/)[0] || '';
+
+  // ---- Klaim kode ----
+  if (code) {
+    const res = claimReferral(sender, code);
+    if (!res.ok) {
+      return reply(REF_FAIL_TEXT[res.reason] || 'Gagal klaim referral.');
+    }
+
+    return reply(
+      `${box('Referral Berhasil', [
+        `◉ Kamu    : +${REF_REWARD_CLAIMER.balance} saldo, +${REF_REWARD_CLAIMER.limit} limit`,
+        `◉ Temanmu : +${REF_REWARD_REFERRER.balance} saldo, +${REF_REWARD_REFERRER.limit} limit`,
+      ])}
+
+Terima kasih sudah ikut ajak-ajak, ${pushname}! ✦`,
+    );
+  }
+
+  // ---- Info referral sendiri ----
+  const myCode = refCodeFor(sender);
+  const link = `${website}/ref/${myCode}`;
+  const joined = user.refBy
+    ? 'Ya — kamu diundang teman, reward klaim sudah masuk.'
+    : 'Belum. Klaim kode temanmu dengan:\n.ref SHIRO-XXXX';
+
+  await reply(
+    `${box('Ajak Teman, Dapat Reward', [
+      `◉ Kode   : ${myCode}`,
+      `◉ Link   : ${link}`,
+      `◉ Berhasil mengajak: ${user.refCount || 0} orang`,
+    ])}
+
+Cara kerjanya:
+1. Bagikan kode/link di atas ke teman.
+2. Teman pakai bot, lalu kirim .ref ${myCode}
+3. Berdua langsung dapat reward:
+   +${REF_REWARD_CLAIMER.balance} saldo untuk teman, +${REF_REWARD_REFERRER.balance} untuk kamu — plus bonus limit.
+
+Sudah pakai kode teman? ${joined}`,
+  );
+}

@@ -14,6 +14,7 @@ import { loadPlugins } from '../core/plugin-loader.js';
 /** File command → kategori. */
 const CATEGORY_FILES = {
   'main.js': 'utama',
+  'economy.js': 'ekonomi',
   'download.js': 'download',
   'group.js': 'group',
   'tools.js': 'tools',
@@ -23,6 +24,7 @@ const CATEGORY_FILES = {
 
 export const CATEGORY_META = {
   utama: { label: '⭐ Utama', icon: '⭐', btn: '⭐ Utama' },
+  ekonomi: { label: '💰 Ekonomi', icon: '💰', btn: '💰 Ekonomi' },
   download: { label: '📥 Download', icon: '📥', btn: '📥 Download' },
   group: { label: '👥 Group', icon: '👥', btn: '👥 Group' },
   tools: { label: '🛠️ Tools', icon: '🛠️', btn: '🛠️ Tools' },
