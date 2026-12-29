@@ -18,7 +18,7 @@ import { wasSentByUs } from './core/socket-extras.js';
 import { handlePlugins } from './core/plugin-loader.js';
 import { dispatchCommand } from './commands/index.js';
 import { fetchJson, sleep, formatSize } from './utils/message.js';
-import { styleContext, adReply, newsletterInfo } from './lib/style.js';
+import { styleContext, newsletterInfo } from './lib/style.js';
 import { smsg } from './core/serializer.js';
 
 /** Baca file JSON berisi list nomor/JID → Set JIDPN ternormalisasi. */
@@ -231,9 +231,11 @@ export default async function handler(sock, m) {
       formatSize,
       smsg,
       botNumber,
-      // Dekorasi pesan gaya Shiro untuk plugin:
-      // ctx.style.contextInfo = await ctx.style.styleContext({ title, thumbnailUrl })
-      style: { styleContext, adReply, newsletterInfo },
+      // Dekorasi pesan gaya Shiro untuk plugin (delivery-safe — tanpa
+      // externalAdReply): ctx.style.styleContext() → contextInfo flags +
+      // label channel. Foto: pakai header image interactive atau kirim
+      // gambar terpisah.
+      style: { styleContext, newsletterInfo },
     };
 
     // ---- Plugin (command tambahan komunitas, tanpa edit core) ----

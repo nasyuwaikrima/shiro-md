@@ -4,6 +4,24 @@
 > Preview terkirim ke nomor owner via preview queue, direview langsung di
 > WhatsApp, disetujui tanpa revisi.
 
+## Revisi v1.1 — 29 Desember 2026 (fix delivery, WAJIB)
+
+Bisect `.dbg` + battery self-test T1–T7 membuktikan: **`externalAdReply`
+(kartu link) ditolak server WhatsApp untuk akun ini dalam bentuk apa pun**
+(byte mentah maupun thumbnailUrl saja) — pesan tidak dapat ack sama sekali.
+Semua elemen lain lolos (status=3/4 di JID yang sama): teks polos, flags
+`forwardingScore: 999`, label channel, interactiveMessage dengan **header
+image** + tombol quick reply, dan gambar utuh.
+
+Dampak pada desain:
+
+- `styleContext()` = flags forwarding + label channel saja. **Tanpa
+  externalAdReply.** Jangan menambahkan kembali tanpa bukti server menerima.
+- Foto dipindah ke **header image interactiveMessage** (`.menu`, `.allmenu`)
+  atau **pesan gambar terpisah**.
+- Baris "foto thumbnail (JPEG 640×360 via sharp)" pada tabel di bawah:
+  tidak berlaku lagi — sharp/axios keluar dari `src/lib/style.js`.
+
 ## Prinsip
 
 Satu sistem dekorasi untuk semua pesan: `src/lib/style.js` →

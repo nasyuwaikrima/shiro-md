@@ -1,14 +1,19 @@
-// Sistem dekorasi pesan gaya Shiro: externalAdReply (kartu foto) +
-// forwardedNewsletterMessageInfo (label channel) + contextInfo lengkap.
+// Sistem dekorasi pesan gaya Shiro: contextInfo = flags forwarding +
+// forwardedNewsletterMessageInfo (label channel).
 //
-// Kartu pakai thumbnailUrl SAJA — mekanisme standar: klien penerima yang
-// fetch gambarnya. Byte thumbnail mentah (sugar buatan base lama: fetch →
-// sharp → field `thumbnail`) DIHUJAN setelah bisect .dbg membuktikan
-// server menolak tanpa ack (zero status=2) setiap pesan yang memuat
-// externalAdReply berisi byte mentah. Jangan pasang kembali tanpa bukti
-// server menerima bentuk itu.
+// TANPA externalAdReply (kartu link) — sudah dibuktikan mati untuk akun ini:
+// bisect .dbg + battery self-test T1–T7 (29 Des 2026) menunjukkan satu-
+// satunya field yang membuat server menolak pesan TANPA ack (zero status=2)
+// adalah externalAdReply, dalam bentuk apa pun (byte mentah sharp maupun
+// thumbnailUrl saja). Elemen lain semuanya lolos status=3/4 ke JID sama:
+// teks polos, flags forwardingScore 999, label channel, interactiveMessage
+// dengan header image + tombol, dan gambar utuh.
+//
+// Kebutuhan "foto" dipindah ke header image interactiveMessage (terbukti
+// lolos di T5/T6) atau pesan gambar terpisah. Jangan menambahkan kembali
+// externalAdReply tanpa bukti server menerima bentuk barunya.
 
-import { botName, idch, thumbnail as botThumbnail, website } from '../config.js';
+import { botName, idch } from '../config.js';
 
 /** Label "diteruskan dari channel" — pakai idch dari config. */
 export function newsletterInfo(name = botName) {
@@ -21,47 +26,17 @@ export function newsletterInfo(name = botName) {
 }
 
 /**
- * Bangun field externalAdReply.
- * @param {object} o
- * @param {string} [o.title]       Judul kartu (default: nama bot)
- * @param {string} [o.body]        Subtitle kartu
- * @param {string} [o.thumbnailUrl] Gambar kartu (default: thumbnail config)
- * @param {string} [o.sourceUrl]   URL tujuan saat kartu diklik
- * @param {boolean} [o.large=true] Render thumbnail besar
- */
-export async function adReply({
-  title,
-  body = '',
-  thumbnailUrl,
-  sourceUrl,
-  large = true,
-} = {}) {
-  const url = thumbnailUrl || botThumbnail;
-  const info = {
-    title: title || botName,
-    body,
-    thumbnailUrl: url,
-    mediaType: 1, // IMAGE
-    renderLargerThumbnail: large,
-    showAdAttribution: false,
-  };
-  if (sourceUrl || website) info.sourceUrl = sourceUrl || website;
-
-  return info;
-}
-
-/**
- * contextInfo lengkap gaya Shiro: label forwarded + newsletter + ad reply.
- * Tempel di content sendMessage: `{ text, contextInfo: await styleContext({...}) }`.
+ * contextInfo gaya Shiro (delivery-safe): flags forwarded + label channel.
+ * Tempel di content sendMessage: `{ text, contextInfo: styleContext() }`.
  *
- * @param {object} o        Opsi adReply() + { newsletter?: boolean }
+ * @param {object} o  { newsletter?: boolean }. Opsi lama (title/body/
+ *   thumbnailUrl) diabaikan — externalAdReply sudah tidak dibuat lagi.
  */
-export async function styleContext(o = {}) {
-  const { newsletter = true, ...adOptions } = o;
+export function styleContext(o = {}) {
+  const { newsletter = true } = o;
   const contextInfo = {
     forwardingScore: 999,
     isForwarded: true,
-    externalAdReply: await adReply(adOptions),
   };
   if (newsletter) {
     const n = newsletterInfo();
