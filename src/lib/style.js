@@ -42,38 +42,10 @@ export async function ogThumb(url, size = 500) {
 }
 
 /**
- * Banner "album art" untuk header interactive — komposisi: thumbnail
- * BLUR sebagai latar 16:9 + thumbnail tajam 380px di tengah. Hasilnya
- * thumbnail terlihat proper (kecil, berbingkai latar) di dalam banner,
- * bukan gambar penuh yang melebar (feedback owner v2.2: "kebesaran
- * thumbnail kurang proper"). Null kalau gagal.
+ * Banner "album art" (latar blur + thumbnail kecil tengah) SUDAH
+ * DIHAPUS — owner menilai hasilnya jelek (29 Des). Header alert kini
+ * pakai foto penuh apa adanya (lihat alert.js v2.4).
  */
-export async function ogBanner(url) {
-  if (!url) return null;
-  try {
-    const res = await axios.get(url, {
-      responseType: 'arraybuffer',
-      timeout: 10_000,
-    });
-    const src = Buffer.from(res.data);
-    const bg = await sharp(src)
-      .resize(1200, 675, { fit: 'cover' })
-      .blur(24)
-      .jpeg({ quality: 80 })
-      .toBuffer();
-    const fg = await sharp(src)
-      .resize(380, 380, { fit: 'cover' })
-      .jpeg({ quality: 85 })
-      .toBuffer();
-    return await sharp(bg)
-      .composite([{ input: fg, gravity: 'centre' }])
-      .jpeg({ quality: 85 })
-      .toBuffer();
-  } catch (err) {
-    console.warn('[ogBanner] fetch/decode gagal:', err?.message || err);
-    return null;
-  }
-}
 
 /** Label "diteruskan dari channel" — pakai idch dari config. */
 export function newsletterInfo(name = botName) {
