@@ -72,6 +72,19 @@ export default async function handler(sock, m) {
       }
     }
 
+    // Delivery: kalau JID chat berupa LID dan PN-nya dikenal, balas via PN.
+    // Kirim langsung ke JID LID terbukti bisa gagal senyap (sendMessage
+    // resolve tapi pesan tidak sampai); PN adalah arah yang reliable.
+    // Thread DM-nya sama — LID dan PN hanya dua ID untuk satu akun.
+    if (m.chat?.endsWith('@lid')) {
+      try {
+        const pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(m.chat);
+        if (pn) m.chat = pn;
+      } catch {
+        // tidak ada mapping — tetap pakai LID
+      }
+    }
+
     const ownerSet = new Set([
       botNumber,
       ...readJidSet(OWNER_DB),
