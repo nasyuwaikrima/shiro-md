@@ -1,0 +1,43 @@
+// Plugin manager: tambah plugin baru dari kode yang di-reply.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { PLUGINS_DIR } from '../paths.js';
+
+const handler = async (m, { reply, isOwn, text, command, mess }) => {
+  try {
+    if (!isOwn) return reply(mess.owner);
+    if (!text || !m.quoted?.text) {
+      return reply(
+        `Reply kode plugin & input nama file\n*contoh:* ${command} menu.js (reply kode ESM)`,
+      );
+    }
+    if (!text.endsWith('.js')) {
+      return reply(`Reply kode plugin & input nama file\n*contoh:* ${command} menu.js`);
+    }
+
+    const res = ['saveplugin', 'saveplugins', 'svp', 'sp'];
+    const action = res.includes(command) ? 'save' : 'menambah';
+    const target = path.join(PLUGINS_DIR, path.basename(text.trim()));
+
+    fs.writeFileSync(target, m.quoted.text);
+    return reply(
+      `Berhasil ${action} plugin *${text.trim()}*\n\nCatatan: plugin harus ESM — default export function + property .command`,
+    );
+  } catch (err) {
+    console.log(err);
+    return reply(`Gagal: ${err.message}`);
+  }
+};
+
+handler.command = [
+  'addp',
+  'addplugin',
+  'addplugins',
+  'saveplugin',
+  'saveplugins',
+  'svp',
+  'sp',
+];
+
+export default handler;

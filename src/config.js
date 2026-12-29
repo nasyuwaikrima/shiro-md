@@ -1,0 +1,51 @@
+// Konfigurasi utama bot.
+// Edit file ini untuk mengubah owner, prefix, pesan error, dll.
+// Untuk perubahan runtime (self/public, autoread, welcome/goodbye) gunakan
+// command owner — nilainya ada di src/state.js dan tidak disimpan di sini.
+
+/** Nomor owner (format internasional tanpa +, mis. 628xxxx). */
+export const owner = ['6282224406499'];
+
+/** Nama owner, dipakai di menu dan vcard. */
+export const namaown = 'nasyuwa';
+
+/** Nama bot yang tampil di menu. */
+export const botName = 'Shiro MD';
+
+/** Channel (newsletter) yang otomatis di-follow saat bot connect. */
+export const autoFollowChannels = [
+  '120363402508663272@newsletter',
+  '120363423625415506@newsletter',
+  '120363424163797384@newsletter',
+];
+
+/** Channel info utama (dipakai di template pesan). */
+export const idch = '120363426852106510@newsletter';
+
+/** Prefix command. String kosong '' artinya tanpa prefix. */
+export const prefa = ['', '!', '.', ',', '🐤', '🗿'];
+
+/** Thumbnail default untuk pesan interaktif. */
+export const thumbnail = 'https://lunara.drizznesiasite.biz.id/f/ApAdiHpYChQf.jpg';
+
+/** Avatar fallback kalau user tidak punya foto profil. */
+export const thumb = 'https://files.catbox.moe/3l75pp';
+
+/** Website/URL yang dilampirkan di external preview (kosongkan jika tidak ada). */
+export const website = '';
+
+/** Pairing code 8 karakter saat login pertama kali. */
+export const pairingCode = 'SHIROOMD';
+
+/** Level log Baileys: 'silent' | 'fatal' | 'error' | 'warn' | 'info' | 'debug'. */
+export const logLevel = process.env.LOG_LEVEL || 'silent';
+
+/** Pesan error standar. */
+export const mess = {
+  owner: 'Maaf hanya untuk owner bot',
+  prem: 'Maaf hanya untuk pengguna premium',
+  admin: 'Maaf hanya untuk admin group',
+  botadmin: 'Maaf bot harus dijadikan admin',
+  group: 'Maaf hanya dapat digunakan di dalam group',
+  private: 'Silahkan gunakan fitur di private chat',
+};

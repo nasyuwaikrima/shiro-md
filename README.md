@@ -1,2 +1,175 @@
+# Shiro MD
 
-## Shiro - md
+WhatsApp bot base berbasis [Baileys 7](https://baileys.wiki) (WhiskeySockets) —
+ESM penuh, session SQLite, plugin system hot-reload, dan command bawaan
+(group, downloader, tools, owner).
+
+> **v2.0.0 — Restorasi.** Proyek yang terbengkalai ini dihidupkan kembali:
+> migrasi dari fork Baileys 6.x lawas (`socketon`) ke Baileys **7.3.1** resmi,
+> konversi CommonJS → ESM, bersih-bersih dependensi, dan penataan ulang
+> struktur proyek. Rincian lengkap di pull request migrasi.
+
+## Fitur
+
+- 🔗 **Pairing code** — login tanpa scan QR (kode 8 karakter)
+- 💾 **Session SQLite** — `node:sqlite` bawaan Node, atomik & cross-process
+- ♻️ **Auto-reconnect** — ditangani Baileys (`defaultReconnectPolicy`), bukan loop manual
+- 🧩 **Plugin ESM hot-reload** — tambah/hapus plugin lewat WhatsApp tanpa restart
+- 👥 **Welcome/goodbye, anti-admin tools, downloader, limit user, saldo/level**
+- 🌏 **Sadar LID** — permission owner/admin tetap benar di era JID `@lid`
+
+## Requirements
+
+- **Node.js ≥ 22.13** (diperlukan `node:sqlite` untuk session & ESM penuh)
+- ffmpeg **opsional** (hanya jika butuh convert media lanjutan)
+
+## Instalasi
+
+```bash
+git clone https://github.com/nasyuwaikrima/shiro-md.git
+cd shiro-md
+npm install
+npm start        # produksi
+npm run dev      # development (auto-restart saat file berubah)
+```
+
+Saat pertama kali jalan, bot meminta nomor WhatsApp lalu menampilkan
+**pairing code**:
+
+1. Buka WhatsApp di HP → **Perangkat tertaut** → **Tautkan perangkat**
+2. Pilih **"Tautkan dengan nomor telepon instead"**
+3. Masukkan kode 8 karakter yang muncul di terminal
+
+Session tersimpan di `session/shiro.db` — tidak perlu pair ulang setelah restart.
+Untuk logout permanen: hapus folder `session/` lalu jalankan ulang.
+
+## Konfigurasi
+
+Semua konfigurasi ada di [`src/config.js`](src/config.js):
+
+| Key            | Fungsi                                      |
+| -------------- | ------------------------------------------- |
+| `owner`        | Nomor owner (format `628xxxx`, tanpa `+`)   |
+| `prefa`        | Prefix command (`''` = tanpa prefix)        |
+| `thumbnail`    | Gambar default menu                         |
+| `mess`         | Pesan error standar                         |
+| `pairingCode`  | Kode pairing 8 karakter                      |
+| `logLevel`     | Level log Baileys (`silent`/`info`/`debug`) |
+
+Owner tambahan dikelola lewat command `.addowner` / `.delowner`
+(tersimpan di `data/owner.json`). Mode runtime (`self`/`public`, `autoread`,
+`welcome`/`goodbye`) diubah lewat command owner — reset saat restart.
+
+## Struktur proyek
+
+```
+shiro-md/
+├── src/
+│   ├── index.js              # entry point: wiring event socket
+│   ├── config.js             # konfigurasi statis
+│   ├── state.js              # state runtime (self, autoread, welcome, goodbye)
+│   ├── paths.js              # path proyek (ROOT, DATA_DIR, dll)
+│   ├── handler.js            # bangun context pesan + dispatch
+│   ├── core/
+│   │   ├── socket.js         # buat socket, auth SQLite, pairing, lifecycle
+│   │   ├── socket-extras.js  # method bantu socket (sendText, getFile, dll)
+│   │   ├── serializer.js     # smsg: pesan mentah → objek m (reply/quoted)
+│   │   ├── store.js          # store pesan in-memory + cache metadata group
+│   │   └── plugin-loader.js  # loader plugin ESM (dynamic import)
+│   ├── commands/             # command bawaan (dipisah per kategori)
+│   │   ├── index.js          # dispatcher + eval owner (=>, >, $)
+│   │   ├── main.js           # menu, ping, runtime, owner, saldo, cekidch
+│   │   ├── group.js          # promote/demote, kick, tagall, linkgc, dll
+│   │   ├── owner.js          # welcome, setppbot, self/public, case manager
+│   │   ├── tools.js          # remini, tourl, konverter CJS↔ESM
+│   │   ├── download.js       # play, ytsearch, ytmp4, downloader aio
+│   │   └── custom.js         # case runtime (.addcase menyisip ke sini)
+│   ├── lib/
+│   │   ├── users.js          # database user (limit, saldo, level)
+│   │   ├── alert.js          # pesan notifikasi (premium, limit, dll)
+│   │   ├── uploader.js       # Catbox/Telegraph/Uguu/Flonime
+│   │   ├── savetube.js       # downloader YouTube
+│   │   ├── participants.js   # welcome/goodbye event group
+│   │   └── case-manager.js   # .addcase/.delcase runtime
+│   ├── plugins/              # plugin komunitas (ESM, hot-reload)
+│   └── utils/
+│       └── message.js        # utilitas waktu/format/HTTP
+├── data/
+│   ├── owner.json            # owner tambahan
+│   ├── premium.json          # user premium
+│   └── users.json            # database user (gitignored, auto-create)
+├── session/                  # session SQLite (gitignored)
+├── CONTRIBUTING.md           # aturan git & alur kerja
+└── package.json
+```
+
+## Command bawaan
+
+| Kategori | Command |
+| -------- | ------- |
+| Utama    | `.menu` `.allmenu` `.ping` `.runtime` `.totalfitur` `.owner` `.saldo` `.cekidch` |
+| Group    | `.promote` `.demote` `.kick` `.open` `.close` `.tagall` `.hidetag` `.linkgc` `.resetlinkgc` |
+| Owner    | `.welcome` `.goodbye` `.setppbot` `.delppbot` `.autoread` `.self` `.public` `.addowner` `.listowner` `.delowner` `.addcase` `.delcase` `.listcase` `.getcase` |
+| Tools    | `.remini` `.tourl` `.case2plugin` `.cjs2esm` `.esm2cjs` |
+| Download | `.play` `.ytmp3` `.ytmp4` `.ytsearch` `.spotifyplay` `.pin` `.download` `.aio` (+ ±50 situs via aio) |
+| Plugin   | `.addplugin` `.delplugin` `.getplugin` `.listplugin` `.backup` |
+
+Eval owner (butuh mode owner): `=> kode` (eval async), `> kode` (eval),
+`$ perintah` (shell).
+
+## Membuat plugin
+
+Plugin = file ESM di `src/plugins/`, default export function + property
+`.command`. Bisa ditulis langsung lewat WhatsApp (`.addplugin`, reply kode)
+atau manual:
+
+```js
+// src/plugins/ucapan.js
+async function handler(m, { text, reply, sock, isOwn }) {
+  if (!text) return reply('Contoh: .ucapan halo')
+  await reply(`Kamu bilang: ${text}`)
+}
+
+handler.command = ['ucapan']   // array, atau RegExp: /^ucapan$/i
+handler.owner = false          // opsional: true = hanya owner
+handler.premium = false        // opsional: true = hanya premium
+handler.group = false          // opsional: true = hanya group
+
+export default handler
+```
+
+Context plugin: `{ sock, conn, m, text, q, args, command, cmd, prefix,
+usedPrefix, isCmd, isOwn, isOwner, isPremium, isGroup, isPrivate,
+isBotAdmins, isAdmins, quoted, mime, groupMetadata, participants, user,
+mess, reply, alert, fetchJson, sleep, formatSize, botNumber, pushname }`.
+
+## Catatan migrasi Baileys 7
+
+- **ESM only** — Baileys 7 tidak mendukung CommonJS; seluruh proyek `"type": "module"`.
+- **Session** — `useSqliteAuthState` (pengganti `useMultiFileAuthState` yang deprecated).
+- **Store** — `makeInMemoryStore` dihapus; ganti store in-memory + opsi
+  `getMessage` sesuai [dokumentasi data-store](https://baileys.wiki/concepts/data-store).
+- **Reconnect** — `autoConnect: false` + kebijakan reconnect bawaan Baileys;
+  loop `connectToWhatsApp()` manual tidak diperlukan lagi.
+- **LID** — JID pengirim di group bisa berupa `@lid`; check owner/admin
+  membandingkan semua format ID (`id`, `lid`, `phoneNumber`).
+- **Interactive** — menu pakai `interactive`/`list` (API modern yang rendering
+  di semua platform); `externalAdReply` dan `single_select` lawas sudah tidak
+  didukung.
+
+## Alur kerja git
+
+Lihat [`CONTRIBUTING.md`](CONTRIBUTING.md). Ringkasnya:
+
+| Kondisi | Aksi |
+| --- | --- |
+| Perubahan trivial & aman | commit langsung ke `main` |
+| Fitur / fix / refactor | branch → PR → **squash merge** |
+| Migrasi besar / restore | branch → PR → merge commit → tag rilis |
+
+Semua commit memakai [Conventional Commits](https://www.conventionalcommits.org/):
+`feat(commands): add .ytmp3 downloader`.
+
+## Lisensi
+
+[MIT](LICENSE) — lihat `package.json`.

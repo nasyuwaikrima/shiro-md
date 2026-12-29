@@ -1,0 +1,17 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+/** Root proyek (tempat package.json berada). */
+export const ROOT = path.resolve(__dirname, '..');
+
+export const SRC = __dirname;
+export const DATA_DIR = path.join(ROOT, 'data');
+export const SESSION_DIR = path.join(ROOT, 'session');
+export const PLUGINS_DIR = path.join(SRC, 'plugins');
+export const COMMANDS_DIR = path.join(SRC, 'commands');
+export const USERS_DB = path.join(DATA_DIR, 'users.json');
+export const OWNER_DB = path.join(DATA_DIR, 'owner.json');
+export const PREMIUM_DB = path.join(DATA_DIR, 'premium.json');
+export const SESSION_DB = path.join(SESSION_DIR, 'shiro.db');

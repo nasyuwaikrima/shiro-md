@@ -1,0 +1,71 @@
+// Dispatcher command: coba tiap modul command berurutan, yang menangani
+// (return true) menang. Kalau tidak ada yang cocok, jatuh ke default
+// (eval owner: =>, >, $).
+//
+// Case baru via .addcase disisipkan ke custom.js (lihat lib/case-manager.js).
+
+import * as main from './main.js';
+import * as group from './group.js';
+import * as owner from './owner.js';
+import * as tools from './tools.js';
+import * as download from './download.js';
+import * as custom from './custom.js';
+import { exec } from 'node:child_process';
+import util from 'node:util';
+
+const modules = [main, group, owner, tools, download, custom];
+
+export async function dispatchCommand(ctx) {
+  for (const mod of modules) {
+    const handled = await mod.handle(ctx);
+    if (handled) return true;
+  }
+  return defaultHandler(ctx);
+}
+
+/** Eval & shell untuk owner — pengganti blok `default:` lawas. */
+async function defaultHandler({ m, isOwn }) {
+  if (!isOwn) return false;
+
+  const budy = typeof m.text === 'string' ? m.text : '';
+
+  // => : eval async, hasil di-return
+  if (budy.startsWith('=>')) {
+    try {
+      const code = budy.slice(2);
+      const result = await eval(`(async () => { return ${code} })()`);
+      await m.reply(util.format(result));
+    } catch (error) {
+      await m.reply(`❌ Error:\n${error.message}`);
+    }
+    return true;
+  }
+
+  // > : eval biasa
+  if (budy.startsWith('>')) {
+    try {
+      const code = budy.slice(1);
+      let evaled = await eval(code);
+      if (typeof evaled !== 'string') {
+        evaled = util.inspect(evaled, { depth: 1 });
+      }
+      await m.reply(evaled);
+    } catch (error) {
+      await m.reply(`❌ Error:\n${error.message}`);
+    }
+    return true;
+  }
+
+  // $ : shell command
+  if (budy.startsWith('$')) {
+    exec(budy.slice(1), (error, stdout, stderr) => {
+      if (error) return m.reply(`❌ Error:\n${error.message}`);
+      if (stderr) return m.reply(`⚠️ stderr:\n${stderr}`);
+      if (stdout) return m.reply(`📤 stdout:\n${stdout}`);
+      return m.reply('✅ Command executed (no output)');
+    });
+    return true;
+  }
+
+  return false;
+}

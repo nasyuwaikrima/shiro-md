@@ -1,0 +1,72 @@
+// Loader plugin ESM tunggal.
+//
+// Penggabungan Library/handler.js (CJS) + Library/handle.mjs (ESM) —
+// setelah migrasi ke ESM penuh, semua plugin ada di src/plugins/ dan
+// dimuat dengan dynamic import + cache-busting query agar plugin yang
+// ditambah/dihapus lewat WhatsApp langsung terbaca tanpa restart.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { PLUGINS_DIR } from '../paths.js';
+
+export async function loadPlugins() {
+  const plugins = [];
+  if (!fs.existsSync(PLUGINS_DIR)) return plugins;
+
+  const files = fs
+    .readdirSync(PLUGINS_DIR)
+    .filter((f) => f.endsWith('.js') && !f.startsWith('_'));
+
+  for (const file of files) {
+    const filePath = path.join(PLUGINS_DIR, file);
+    try {
+      const pluginUrl = `${pathToFileURL(filePath).href}?v=${Date.now()}`;
+      const imported = await import(pluginUrl);
+      const plugin = imported.default;
+
+      const validCommand =
+        Array.isArray(plugin?.command) || plugin?.command instanceof RegExp;
+
+      if (typeof plugin === 'function' && validCommand) {
+        plugins.push(plugin);
+      } else {
+        console.warn(
+          `Plugin '${file}' tidak valid: harus default export function + property .command (array/regex).`,
+        );
+      }
+    } catch (err) {
+      console.error(`Gagal memuat plugin '${file}':`, err);
+    }
+  }
+
+  return plugins;
+}
+
+function matchCommand(plugin, commandText) {
+  if (plugin.command instanceof RegExp) {
+    return plugin.command.test(commandText);
+  }
+  return plugin.command.some((c) => c.toLowerCase() === commandText.toLowerCase());
+}
+
+export async function handlePlugins(m, commandText, ctx) {
+  const plugins = await loadPlugins();
+
+  for (const plugin of plugins) {
+    if (!matchCommand(plugin, commandText)) continue;
+
+    // Permission otomatis berdasarkan property di plugin.
+    if (plugin.owner && !ctx.isOwn) return ctx.reply?.('❌ Owner only!');
+    if (plugin.premium && !ctx.isPremium) return ctx.reply?.('❌ Premium only!');
+    if (plugin.group && !ctx.isGroup) return ctx.reply?.('❌ Group only!');
+    if (plugin.private && !ctx.isPrivate) return ctx.reply?.('❌ Private chat only!');
+
+    try {
+      await plugin(m, ctx);
+    } catch (err) {
+      console.error('Error plugin:', err);
+    }
+    break;
+  }
+}
