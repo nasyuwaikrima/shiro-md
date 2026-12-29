@@ -38,6 +38,7 @@ function buatCtx(command) {
     conn: {},
     alert: {
       send: async () => {},
+      card: async () => ({}),
       ownerAccesAlert: async () => {},
       premiumAlert: async () => {},
       limitAlert: async () => {},
@@ -106,21 +107,22 @@ test(`semua ${daftar.length} command registry ter-handle tanpa crash variabel`, 
   assert.deepEqual(takDikenal, [], 'command registry tidak ke-handle dispatch');
 });
 
-test('.groupinfo di grup: keluarkan data asli (nama, member, admin, tier)', async () => {
-  const terkirim = [];
+test('.groupinfo di grup: kartu berisi data asli (nama, member, admin, tier)', async () => {
+  const kartu = [];
   const ctx = buatCtx('groupinfo');
   ctx.isGroup = true;
-  ctx.sock.sendMessage = async (_j, c) => {
-    terkirim.push(c.text || '');
+  ctx.alert.card = async (c) => {
+    kartu.push(c);
     return {};
   };
 
   const handled = await index.dispatchCommand(ctx);
   assert.equal(handled, true);
-  const teks = terkirim.join('\n');
+  assert.equal(kartu.length, 1);
+  const teks = `${kartu[0].title}\n${kartu[0].body}`;
   assert.match(teks, /Info Grup/);
   assert.match(teks, /Nama\s+: G/);
   assert.match(teks, /Member: 2 \(admin 1\)/);
-  assert.match(teks, /@own/); // owner grup di-mention
+  assert.match(teks, /@own/); // owner grup tercantum
   assert.match(teks, /Dibuat: /); // tanggal dari groupMetadata.creation
 });
