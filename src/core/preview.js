@@ -186,6 +186,29 @@ async function renderMessage(sock, to, spec) {
       });
       return;
     }
+    case 'sticker': {
+      // Sticker animated WebP — konversi GIF/animasi via sharp
+      // (animated: true, tanpa ffmpeg). spec.file = path lokal,
+      // spec.url = remote (fetch + fit ke 512²).
+      let buf;
+      if (spec.file) {
+        buf = await sharp(spec.file, { animated: true }).webp().toBuffer();
+      } else if (spec.url) {
+        const { default: axios } = await import('axios');
+        const res = await axios.get(spec.url, {
+          responseType: 'arraybuffer',
+          timeout: 15_000,
+        });
+        buf = await sharp(Buffer.from(res.data), { animated: true })
+          .resize(512, 512, { fit: 'fill' })
+          .webp()
+          .toBuffer();
+      } else {
+        throw new Error('sticker butuh spec.file atau spec.url');
+      }
+      await sock.sendMessage(to, { sticker: buf });
+      return;
+    }
     case 'buttons': {
       const contextInfo = await resolveContext(spec);
       await sock.sendMessage(
