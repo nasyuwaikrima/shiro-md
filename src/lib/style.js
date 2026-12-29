@@ -18,12 +18,11 @@ import sharp from 'sharp';
 import { botName, idch } from '../config.js';
 
 /**
- * Fetch + resize thumbnail untuk kartu OG link-preview — KOTAK 500px
- * (fit cover). Rasio kotak = kartu OG lebih tinggi di client = tampil
- * lebih besar (feedback owner: 320px landscape "kurang besar"). Null
- * kalau gagal — dekorasi OG tidak boleh mematikan pesan.
+ * Fetch + resize thumbnail jadi buffer JPEG persegi — untuk kartu OG
+ * link-preview (jpegThumbnail) atau header interactive. Size default 500.
+ * Null kalau gagal — dekorasi tidak boleh mematikan pesan.
  */
-export async function ogThumb(url) {
+export async function ogThumb(url, size = 500) {
   if (!url) return null;
   try {
     const res = await axios.get(url, {
@@ -31,8 +30,41 @@ export async function ogThumb(url) {
       timeout: 10_000,
     });
     return await sharp(Buffer.from(res.data))
-      .resize({ width: 500, height: 500, fit: 'cover' })
+      .resize({ width: size, height: size, fit: 'cover' })
       .jpeg({ quality: 78 })
+      .toBuffer();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Banner "album art" untuk header interactive — komposisi: thumbnail
+ * BLUR sebagai latar 16:9 + thumbnail tajam 380px di tengah. Hasilnya
+ * thumbnail terlihat proper (kecil, berbingkai latar) di dalam banner,
+ * bukan gambar penuh yang melebar (feedback owner v2.2: "kebesaran
+ * thumbnail kurang proper"). Null kalau gagal.
+ */
+export async function ogBanner(url) {
+  if (!url) return null;
+  try {
+    const res = await axios.get(url, {
+      responseType: 'arraybuffer',
+      timeout: 10_000,
+    });
+    const src = Buffer.from(res.data);
+    const bg = await sharp(src)
+      .resize(1200, 675, { fit: 'cover' })
+      .blur(24)
+      .jpeg({ quality: 80 })
+      .toBuffer();
+    const fg = await sharp(src)
+      .resize(380, 380, { fit: 'cover' })
+      .jpeg({ quality: 85 })
+      .toBuffer();
+    return await sharp(bg)
+      .composite([{ input: fg, gravity: 'centre' }])
+      .jpeg({ quality: 85 })
       .toBuffer();
   } catch {
     return null;

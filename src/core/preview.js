@@ -25,7 +25,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR } from '../paths.js';
 import { owner } from '../config.js';
-import { styleContext, newsletterInfo, ogThumb } from '../lib/style.js';
+import {
+  styleContext,
+  newsletterInfo,
+  ogThumb,
+  ogBanner,
+} from '../lib/style.js';
 import { ALERT_THUMBS } from '../lib/alert.js';
 
 const PREVIEW_DIR = path.join(DATA_DIR, 'previews');
@@ -83,7 +88,7 @@ async function renderMessage(sock, to, spec) {
           },
         };
         if (lp.thumbUrl) {
-          const thumb = await ogThumb(lp.thumbUrl);
+          const thumb = await ogThumb(lp.thumbUrl, lp.thumbSize || 500);
           if (thumb) content.linkPreview.jpegThumbnail = thumb;
         }
         if (contextInfo) content.contextInfo = contextInfo;
@@ -105,24 +110,30 @@ async function renderMessage(sock, to, spec) {
     }
     case 'interactive': {
       const contextInfo = await resolveContext(spec);
+      // blurBanner: header "album art" (latar blur + thumbnail tajam
+      // tengah) — thumbnail proper di dalam banner, bukan melebar.
+      const banner =
+        spec.blurBanner && spec.image ? await ogBanner(spec.image) : null;
       await sock.sendMessage(
         to,
         {
           interactive: {
-            // Header: gambar (spec.image) atau teks kecil (headerTitle +
-            // headerSubtitle opsional) — tanpa gambar sama sekali.
-            ...(spec.image
-              ? { header: { image: { url: spec.image } } }
-              : spec.headerTitle
-                ? {
-                    header: {
-                      title: spec.headerTitle,
-                      ...(spec.headerSubtitle
-                        ? { subtitle: spec.headerSubtitle }
-                        : {}),
-                    },
-                  }
-                : {}),
+            // Header: banner album-art, gambar URL (spec.image), atau
+            // teks kecil (headerTitle + headerSubtitle) — tanpa gambar.
+            ...(banner
+              ? { header: { image: banner } }
+              : spec.image
+                ? { header: { image: { url: spec.image } } }
+                : spec.headerTitle
+                  ? {
+                      header: {
+                        title: spec.headerTitle,
+                        ...(spec.headerSubtitle
+                          ? { subtitle: spec.headerSubtitle }
+                          : {}),
+                      },
+                    }
+                  : {}),
             body: spec.body,
             ...(spec.footer ? { footer: spec.footer } : {}),
             nativeFlow: {
