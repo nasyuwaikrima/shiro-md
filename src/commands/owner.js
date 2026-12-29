@@ -129,27 +129,17 @@ export async function handle(ctx) {
       const target = targetArg ? `${targetArg}@s.whatsapp.net` : m.chat;
       const opts = target === m.chat ? { quoted: m } : {};
 
-      // 1/3 — pesan teks + kartu externalAdReply (foto) + label channel
-      const ctxCard = await styleContext({
-        title: '🎨 TEST STYLE',
-        body: 'Kartu dekorasi',
-        thumbnailUrl: thumbnail,
-      });
+      // 1/3 — teks + flags forwarding + label channel (v1.1)
       await sock.sendMessage(
         target,
         {
-          text: '【 1/3 】Kartu pesan: externalAdReply (foto thumbnail) + label channel + forwarding score.\n\nSemua dekorasi ini dari contextInfo — sekali build, bisa dipakai di pesan mana pun.',
-          contextInfo: ctxCard,
+          text: '【 1/3 】Pesan teks: label channel + forwarding flags dari contextInfo — sekali build, bisa dipakai di pesan mana pun.\n\n(v1.1: kartu externalAdReply dihapus — dibuktikan ditolak server WhatsApp.)',
+          contextInfo: styleContext(),
         },
         opts,
       );
 
       // 2/3 — pesan interaktif: foto header + teks + tombol quick reply
-      const ctxBtn = await styleContext({
-        title: '🎨 TEST STYLE',
-        body: 'Interaktif + tombol',
-        thumbnailUrl: thumbnail,
-      });
       await sock.sendMessage(
         target,
         {
@@ -164,21 +154,24 @@ export async function handle(ctx) {
               ],
             },
           },
-          contextInfo: ctxBtn,
+          contextInfo: styleContext(),
         },
         opts,
       );
 
-      // 3/3 — contoh alert bergaya (premium/limit/owner-access)
-      const ctxAlert = await styleContext({
-        title: '💎 PREMIUM FEATURE',
-        thumbnailUrl: 'https://files.catbox.moe/7ollwi',
-      });
+      // 3/3 — contoh alert v1.2: banner header image + tombol fungsional
       await sock.sendMessage(
         target,
         {
-          text: '【 3/3 】Contoh alert: tiap jenis (premium, limit, owner-access, processing, input) punya kartunya sendiri.',
-          contextInfo: ctxAlert,
+          interactive: {
+            header: { image: { url: 'https://files.catbox.moe/7ollwi' } },
+            body: '【 3/3 】Contoh alert v1.2: banner header image per-jenis + teks + tombol fungsional. Tiap jenis (premium, limit, owner-access, processing, input) punya gambar sendiri.',
+            footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+            nativeFlow: {
+              buttons: [{ type: 'quick_reply', id: '.owner', text: '👑 Owner' }],
+            },
+          },
+          contextInfo: styleContext(),
         },
         opts,
       );
