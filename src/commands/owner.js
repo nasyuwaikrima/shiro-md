@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { OWNER_DB } from '../paths.js';
 import { owner as configOwner, mess, thumbnail } from '../config.js';
 import { state } from '../state.js';
-import { styleContext, adReply } from '../lib/style.js';
+import { styleContext } from '../lib/style.js';
 import { Case } from '../lib/case-manager.js';
 
 function readOwnerList() {
@@ -40,89 +40,6 @@ export async function handle(ctx) {
   const messages = messCtx || mess;
 
   switch (command) {
-    // ================= [TEMP] DBG — verifikasi fix kartu =================
-    // Bisect ronde 1 membuktikan: externalAdReply = satu-satunya field yang
-    // bikin server menolak tanpa ack. Ronde 2 ini memverifikasi kandidat
-    // fix (kartu thumbnailUrl-only) + mengisolasi byte mentah. Habis
-    // fix terkonfirmasi, case ini dihapus.
-    case 'dbg': {
-      if (!isOwner) return reply(messages.owner);
-
-      const urlOnly = {
-        forwardingScore: 999,
-        isForwarded: true,
-        externalAdReply: await adReply({ title: 'DBG2', body: 'kartu URL-only' }),
-      };
-
-      // Kartu bytes-only (tanpa thumbnailUrl) — isolasi apakah byte mentah
-      // yang racun, atau externalAdReply-nya utuh. Gagal fetch → skip.
-      let bytesOnly = null;
-      try {
-        const { default: axios } = await import('axios');
-        const { default: sharp } = await import('sharp');
-        const res = await axios.get(thumbnail, {
-          responseType: 'arraybuffer',
-          timeout: 10_000,
-        });
-        const jpeg = await sharp(Buffer.from(res.data))
-          .resize(640, 360, { fit: 'cover' })
-          .jpeg({ quality: 70 })
-          .toBuffer();
-        bytesOnly = {
-          forwardingScore: 999,
-          isForwarded: true,
-          externalAdReply: {
-            title: 'DBG3',
-            body: 'kartu bytes-only',
-            mediaType: 1,
-            thumbnail: new Uint8Array(jpeg),
-          },
-        };
-      } catch (err) {
-        console.log('[DBG] bytes-only gagal dibuat:', err.message);
-      }
-
-      const quickButtons = { type: 'quick_reply', id: '.ping', text: '🏓 Ping' };
-
-      const variants = [
-        { text: 'DBG1 — teks polos (kontrol)' },
-        {
-          text: 'DBG2 — kartu URL-only (kandidat fix)',
-          contextInfo: urlOnly,
-        },
-        ...(bytesOnly
-          ? [
-              {
-                text: 'DBG3 — kartu bytes-only (isolasi byte mentah)',
-                contextInfo: bytesOnly,
-              },
-            ]
-          : []),
-        {
-          text: 'DBG4 — gaya Shiro penuh versi fix (URL card + channel)',
-          contextInfo: await styleContext({ title: 'DBG4', body: 'fix terpasang' }),
-        },
-        {
-          interactive: {
-            header: { image: { url: thumbnail } },
-            body: 'DBG5 — bentuk persis .menu: header image + tombol + kartu + channel',
-            footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
-            nativeFlow: { buttons: [quickButtons] },
-          },
-          contextInfo: await styleContext({ title: 'DBG5', body: 'bentuk .menu' }),
-        },
-      ];
-
-      reply(
-        `🧪 Tes delivery ronde 2 — ${variants.length} varian dikirim berurutan. Catat mana yang masuk.`,
-      );
-      for (const content of variants) {
-        await sock.sendMessage(m.chat, content, { quoted: m });
-        await new Promise((r) => setTimeout(r, 800));
-      }
-      return true;
-    }
-
     // ================= WELCOME / GOODBYE =================
     case 'welcome': {
       if (!isOwner) return reply(messages.owner);
