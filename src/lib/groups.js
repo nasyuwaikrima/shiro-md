@@ -50,17 +50,14 @@ export function getGroup(id) {
  */
 export function isPremiumGroup(id) {
   const g = getGroup(id);
-  if (g.tier === 'premium') return true;
-  if (g.tier === 'free' && g.premiumUntil) {
-    // sisa jejak sewa — downgrade bila sudah lewat
-    if (Date.now() >= g.premiumUntil) {
-      g.premiumUntil = null;
-      save();
-      return false;
-    }
-    return true;
+  if (g.tier !== 'premium') return false;
+  if (g.premiumUntil && Date.now() >= g.premiumUntil) {
+    g.tier = 'free';
+    g.premiumUntil = null;
+    save();
+    return false;
   }
-  return false;
+  return true;
 }
 
 /**

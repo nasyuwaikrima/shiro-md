@@ -87,7 +87,10 @@ export function buildRegistry() {
       byCategory[cat].push({
         ...c,
         baru: !!mk.baru,
-        limit: mk.limit ?? cat !== 'owner',
+        // Default limit per kategori: command informasi (utama), reward
+        // (ekonomi) dan owner gratis; fitur kerja (download/group/tools)
+        // memotong limit. MARKERS bisa menimpa per command.
+        limit: mk.limit ?? (cat !== 'owner' && cat !== 'utama' && cat !== 'ekonomi'),
         prem: !!mk.prem,
       });
     }

@@ -1,8 +1,11 @@
 # ROADMAP — Pondasi Pengembangan Shiro MD
 
 > Dipetakan 29 Desember 2026. Setiap fase = satu PR (squash-merge), satu
-> perubahan logis utuh. Fase 1–7 adalah **fondasi** yang harus matang
-> sebelum fitur di atasnya dibangun.
+> perubahan logis utuh.
+>
+> **Status: fase 1–9 SELESAI** (29 Des 2026) — pacing, validasi, ekonomi,
+> reward, ban, tier grup, AI Shiro, dan test suite (30 test, `npm test`)
+> semuanya ter-merge ke main. Fondasi siap untuk pengembangan lanjutan.
 
 ## Arsitektur besar (peta modul)
 
@@ -125,10 +128,11 @@ Gagal reaction/presence tidak menghentikan hasil.
 ## Fase 9 — test: fondasi terkunci
 
 - `SHIRO_DATA_DIR` env di paths.js → test pakai direktori temp.
-- `node --test`: users v2 (exp/level/limit/checkin/ref), bans (durasi,
-  expiry), groups (tier), feedback (durasi acak dalam rentang), ai
-  (persona prompt + trimming riwayat — tanpa network).
-- `npm test` = `node --test test/`.
+- `node --test` (npm test): economy, bans+groups, games, registry+ai,
+  feedback — 30 test, semua ✅.
+- Bonus yang ketahuan dari test: premium grup kedaluwarsa tak pernah
+  downgrade (tier short-circuit) — diperbaiki; marker default limit
+  memotong `.menu` — default kategori utama/ekonomi kini gratis.
 
 ## Setelah fondasi (disimpan sebagai ide, belum dijanjikan)
 

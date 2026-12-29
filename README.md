@@ -15,7 +15,12 @@ ESM penuh, session SQLite, plugin system hot-reload, dan command bawaan
 - 💾 **Session SQLite** — `node:sqlite` bawaan Node, atomik & cross-process
 - ♻️ **Auto-reconnect** — ditangani Baileys (`defaultReconnectPolicy`), bukan loop manual
 - 🧩 **Plugin ESM hot-reload** — tambah/hapus plugin lewat WhatsApp tanpa restart
-- 👥 **Welcome/goodbye, anti-admin tools, downloader, limit user, saldo/level**
+- 👥 **Welcome/goodbye, antilink, downloader, limit user, saldo/level**
+- 💰 **Ekonomi** — checkin streak, referral (link shiro-cloud), game tebak, exp/level
+- 🚫 **Ban user** — permanen atau berbasis waktu (`30m/2h/7d`), auto bebas
+- 💎 **Grup free/premium** — antilink, welcome custom, sewa premium grup
+- 🤖 **AI Shiro** — tag bot di grup (`@shiro <pertanyaan>`) + `.ai` (NVIDIA)
+- ⏳ **Pacing pesan** — react → sticker → typing → jeda acak → hasil → ✅
 - 🌏 **Sadar LID** — permission owner/admin tetap benar di era JID `@lid`
 
 ## Requirements
@@ -59,6 +64,13 @@ Semua konfigurasi ada di [`src/config.js`](src/config.js):
 Owner tambahan dikelola lewat command `.addowner` / `.delowner`
 (tersimpan di `data/owner.json`). Mode runtime (`self`/`public`, `autoread`,
 `welcome`/`goodbye`) diubah lewat command owner — reset saat restart.
+Data user/ban/grup ada di `data/*.json` (LID-aware, atomic write).
+Key AI via env `NVIDIA_API_KEY` (fallback `src/config.js`);
+lokasi data di-override `SHIRO_DATA_DIR` (dipakai test).
+
+```bash
+npm test         # node --test — fondasi ekonomi/ban/grup/game/registry
+```
 
 ## Struktur proyek
 
@@ -66,16 +78,26 @@ Owner tambahan dikelola lewat command `.addowner` / `.delowner`
 shiro-md/
 ├── src/
 │   ├── index.js              # entry point: wiring event socket
-│   ├── config.js             # konfigurasi statis
+│   ├── config.js             # konfigurasi statis (owner, AI key, dll)
 │   ├── state.js              # state runtime (self, autoread, welcome, goodbye)
 │   ├── paths.js              # path proyek (ROOT, DATA_DIR, dll)
-│   ├── handler.js            # bangun context pesan + dispatch
+│   ├── handler.js            # bangun context pesan + dispatch + gating
 │   ├── core/
 │   │   ├── socket.js         # buat socket, auth SQLite, pairing, lifecycle
 │   │   ├── socket-extras.js  # method bantu socket (sendText, getFile, dll)
 │   │   ├── serializer.js     # smsg: pesan mentah → objek m (reply/quoted)
 │   │   ├── store.js          # store pesan in-memory + cache metadata group
 │   │   └── plugin-loader.js  # loader plugin ESM (dynamic import)
+│   ├── lib/
+│   │   ├── users.js          # DB user: saldo, exp/level, limit, checkin, referral
+│   │   ├── bans.js           # ban user permanen + berbasis waktu
+│   │   ├── groups.js         # tier grup free/premium, antilink, welcome custom
+│   │   ├── games.js          # engine tebak per-chat
+│   │   ├── ai.js             # AI Shiro (NVIDIA) + riwayat per-chat
+│   │   ├── feedback.js       # pacing pesan (react/sticker/typing/jeda)
+│   │   ├── alert.js          # alert interaktif (premium/limit/error)
+│   │   ├── style.js          # contextInfo + dekorasi teks (box/bar/hms)
+│   │   └── registry.js       # enumerasi command + marker limit/premium
 │   ├── commands/             # command bawaan (dipisah per kategori)
 │   │   ├── index.js          # dispatcher + eval owner (=>, >, $)
 │   │   ├── main.js           # menu, ping, runtime, owner, saldo, cekidch
