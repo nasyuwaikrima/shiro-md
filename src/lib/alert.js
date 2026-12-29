@@ -30,7 +30,9 @@ import { thumbnail } from '../config.js';
 export const ALERT_THUMBS = {
   owner: 'https://files.catbox.moe/i5djoy',
   processing: 'https://files.catbox.moe/hfsd1x',
-  input: 'https://files.catbox.moe/gnszki',
+  // Standar owner (29 Des): master KOTAK 1:1 di shirocloud — bot crops
+  // otomatis (500² kartu OG, 380² + latar blur 1200×675 banner).
+  input: 'https://shirocloud.nasyuwaikrima.cv/f/shiro/inputrequired',
   premium: 'https://files.catbox.moe/7ollwi',
   limit: 'https://files.catbox.moe/ge5m7p',
   error: thumbnail,
