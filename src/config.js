@@ -13,17 +13,13 @@ export const namaown = 'nasyuwaikrima';
 export const botName = 'Shiro MD';
 
 /** Channel (newsletter) yang otomatis di-follow saat bot connect. */
-export const autoFollowChannels = [
-  '120363402508663272@newsletter',
-  '120363423625415506@newsletter',
-  '120363424163797384@newsletter',
-];
+export const autoFollowChannels = ['120363276206770314@newsletter']; // Shiro - MD
 
 /** Channel info utama (dipakai di template pesan).
  *  HARUS salah satu channel di autoFollowChannels — label "diteruskan dari
  *  channel" yang menunjuk channel asing/tidak dikenal bikin klien WhatsApp
  *  buang pesan senyap (silent drop). */
-export const idch = '120363423625415506@newsletter';
+export const idch = '120363276206770314@newsletter'; // Shiro - MD
 
 /** Prefix command. String kosong '' artinya tanpa prefix. */
 export const prefa = ['', '!', '.', ',', '/', '🐤', '🗿'];
