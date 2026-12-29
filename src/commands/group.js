@@ -36,6 +36,7 @@ export async function handle(ctx) {
     participants,
     groupMetadata,
     groupName,
+    groupOwner,
     mess,
     quoted,
     q,
@@ -208,19 +209,43 @@ export async function handle(ctx) {
         ? `💎 Premium${g.premiumUntil ? ` (sewa sisa ${sisaWaktu(g.premiumUntil)})` : ''}`
         : '🆓 Gratis — fitur dasar terbuka semua';
 
+      const tanggal = (ts) =>
+        ts
+          ? new Date(ts * 1000).toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })
+          : null;
+      const adminCount = participants.filter((p) => p.admin).length;
+      const desc = (groupMetadata.desc || '').trim();
+
       const lines = [
         `◉ Nama  : ${groupName}`,
+        groupOwner ? `◉ Owner : @${String(groupOwner).split('@')[0]}` : null,
+        groupMetadata.creation
+          ? `◉ Dibuat: ${tanggal(groupMetadata.creation)}`
+          : null,
+        `◉ Member: ${participants.length} (admin ${adminCount})`,
+        `◉ Setting: ${
+          groupMetadata.announce
+            ? 'hanya admin boleh chat'
+            : 'semua member bebas chat'
+        }`,
         `◉ Tier  : ${tierLine}`,
-        `◉ Member: ${participants.length}`,
         `◉ Antilink: ${g.antilink ? 'ON' : 'OFF'}${prem ? '' : ' (premium)'}`,
         `◉ Welcome custom: ${g.customWelcome ? 'ada' : 'default'}${prem ? '' : ' (premium)'}`,
-      ];
+        desc
+          ? `◉ Deskripsi: ${desc.length > 90 ? desc.slice(0, 90) + '…' : desc}`
+          : null,
+      ].filter(Boolean);
 
       await sock.sendMessage(
         m.chat,
         {
           text: `┎━━◈ ·「 Info Grup 」· ━━━━◈\n┃\n${lines.map((l) => `┃  ${l}`).join('\n')}\n┃\n┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►`,
-          contextInfo: { mentionedJid: [] },
+          mentions: groupOwner ? [groupOwner] : [],
+          contextInfo: { mentionedJid: groupOwner ? [groupOwner] : [] },
         },
         { quoted: m },
       );
