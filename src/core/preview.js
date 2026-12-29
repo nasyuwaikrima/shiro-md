@@ -110,6 +110,37 @@ async function renderMessage(sock, to, spec) {
     }
     case 'interactive': {
       const contextInfo = await resolveContext(spec);
+
+      // spec.carousel: kartu dalam SATU pesan (gambar + teks + tombol per
+      // kartu) — satu-satunya bentuk yang menyatukan thumbnail dan tombol
+      // native dalam satu bubble (OG card + tombol mustahil: protokol
+      // memisahkan extendedTextMessage dari nativeFlow).
+      if (spec.carousel) {
+        const cards = [];
+        for (const c of spec.carousel.cards || []) {
+          const img = c.thumbUrl ? await ogThumb(c.thumbUrl) : null;
+          if (!img) continue; // kartu carousel wajib header gambar
+          cards.push({
+            header: { image: img },
+            body: c.body,
+            ...(c.footer ? { footer: c.footer } : {}),
+            buttons: (c.buttons || []).map((b) => ({
+              type: 'quick_reply',
+              id: b.id,
+              text: b.text,
+            })),
+          });
+        }
+        if (!cards.length) {
+          throw new Error('carousel: tidak ada kartu dengan gambar valid');
+        }
+        await sock.sendMessage(to, {
+          interactive: { carousel: { cards } },
+          contextInfo,
+        });
+        return;
+      }
+
       // blurBanner: header "album art" (latar blur + thumbnail tajam
       // tengah) — thumbnail proper di dalam banner, bukan melebar.
       const banner =
