@@ -28,7 +28,7 @@ export const ALERT_THUMBS = {
   owner: 'https://files.catbox.moe/i5djoy',
   processing: 'https://files.catbox.moe/hfsd1x',
   input: 'https://shirocloud.nasyuwaikrima.cv/f/shiro/inputrequired',
-  premium: 'https://files.catbox.moe/7ollwi',
+  premium: 'https://shirocloud.nasyuwaikrima.cv/f/shiro/premiumaccess',
   limit: 'https://files.catbox.moe/ge5m7p',
   error: thumbnail,
 };
