@@ -30,7 +30,7 @@ export const ALERT_THUMBS = {
   input: 'https://shirocloud.nasyuwaikrima.cv/f/shiro/inputrequired',
   premium: 'https://shirocloud.nasyuwaikrima.cv/f/shiro/premiumaccess',
   limit: 'https://shirocloud.nasyuwaikrima.cv/f/shiro/limireached',
-  error: thumbnail,
+  error: 'https://shirocloud.nasyuwaikrima.cv/f/shiro/systemerror',
 };
 
 /** Header media: .mp4 → video (animasi), selain itu → foto. */
