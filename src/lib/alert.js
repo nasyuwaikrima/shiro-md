@@ -25,11 +25,11 @@ import { thumbnail } from '../config.js';
 //                mentah — file harus MP4 bisu, looping, 2–5 detik.
 //                (ffmpeg tidak ada di server, konversi di HP dulu.)
 export const ALERT_THUMBS = {
-  owner: 'https://files.catbox.moe/i5djoy',
+  owner: 'https://shirocloud.nasyuwaikrima.cv/f/shiro/supremeowner',
   processing: 'https://files.catbox.moe/hfsd1x',
   input: 'https://shirocloud.nasyuwaikrima.cv/f/shiro/inputrequired',
   premium: 'https://shirocloud.nasyuwaikrima.cv/f/shiro/premiumaccess',
-  limit: 'https://files.catbox.moe/ge5m7p',
+  limit: 'https://shirocloud.nasyuwaikrima.cv/f/shiro/limireached',
   error: thumbnail,
 };
 
