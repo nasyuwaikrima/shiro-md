@@ -59,6 +59,19 @@ export default async function handler(sock, m) {
     const senderNumber = (sender || '').split('@')[0];
     const botNumber = sock.decodeJid(sock.user.id);
 
+    // Fallback LID → PN via lidMapping (pasangan yang sudah dikenal Baileys)
+    // supaya check owner/premium tetap benar saat WhatsApp hanya memberi LID.
+    for (const j of [...senderNumbers]) {
+      if (j?.endsWith('@lid')) {
+        try {
+          const pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(j);
+          if (pn && !senderNumbers.includes(pn)) senderNumbers.push(pn);
+        } catch {
+          // belum ada mapping — lewati
+        }
+      }
+    }
+
     const ownerSet = new Set([
       botNumber,
       ...readJidSet(OWNER_DB),
