@@ -25,7 +25,7 @@ import {
   botName,
 } from '../config.js';
 import { getStoredMessage, getCachedGroupMetadata } from './store.js';
-import { attachSocketExtras } from './socket-extras.js';
+import { attachSocketExtras, initSentCache } from './socket-extras.js';
 
 function askPhoneNumber() {
   const rl = readline.createInterface({
@@ -42,6 +42,7 @@ function askPhoneNumber() {
 
 export async function createSocket() {
   fs.mkdirSync(SESSION_DIR, { recursive: true });
+  initSentCache();
 
   const { state, saveCreds } = await useSqliteAuthState({ dbPath: SESSION_DB });
 
