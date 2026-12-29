@@ -20,6 +20,7 @@ import {
 } from './lib/users.js';
 import { AlertMessage } from './lib/alert.js';
 import { startFeedback, endFeedback } from './lib/feedback.js';
+import { cekJawaban } from './lib/games.js';
 import { cacheGroupMetadata } from './core/store.js';
 import { wasSentByUs } from './core/socket-extras.js';
 import { handlePlugins, pluginMatches, loadPlugins } from './core/plugin-loader.js';
@@ -245,6 +246,19 @@ export default async function handler(sock, m) {
       // gambar terpisah.
       style: { styleContext, newsletterInfo },
     };
+
+    // ---- Sesi game tebak aktif di chat ini? Jawaban dikirim sebagai teks
+    // bebas tanpa prefix — dicek paling awal. Salah → lolos sebagai
+    // obrolan biasa; benar → reward dikirim & sesi ditutup. ----
+    if (prefix === '') {
+      const win = cekJawaban(ctx);
+      if (win) {
+        await reply(
+          `🎉 Benar, *${pushname}*! +${win.balance} saldo, +${win.exp} exp.\nKetik .tebak untuk main lagi.`,
+        );
+        return;
+      }
+    }
 
     // ---- Command beneran? ----
     // prefa memuat '' sehingga isCmd true untuk SEMUA teks — tanpa gate

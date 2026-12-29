@@ -3,7 +3,7 @@
 
 import { botName, thumbnail, owner, website } from '../config.js';
 import { runtime } from '../utils/message.js';
-import { styleContext } from '../lib/style.js';
+import { styleContext, box, hms, bar as limitBar } from '../lib/style.js';
 import { state } from '../state.js';
 import { msUntilLimitReset, LIMIT_MAX } from '../lib/users.js';
 import {
@@ -19,39 +19,6 @@ function greetingByHour() {
   if (hours < 15) return 'Selamat siang';
   if (hours < 18) return 'Selamat sore';
   return 'Selamat malam';
-}
-
-
-/** Format ms → "HH:MM:SS" (countdown reset limit). */
-function hms(ms) {
-  const s = Math.floor(ms / 1000);
-  const h = String(Math.floor(s / 3600)).padStart(2, '0');
-  const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
-  const sec = String(s % 60).padStart(2, '0');
-  return `${h}:${m}:${sec}`;
-}
-
-/** Bar limit 10 blok: ▰▰▰▱▱▱▱▱▱▱. */
-function limitBar(cur, max) {
-  const ratio = max > 0 ? Math.max(0, Math.min(1, cur / max)) : 0;
-  const filled = Math.round(ratio * 10);
-  return '▰'.repeat(filled) + '▱'.repeat(10 - filled);
-}
-
-/**
- * Bingkai kotak ala Shiro — GAYA dipertahankan (owner: "kotaknya jangan
- * dihilangkan"), tapi kata di dalamnya biasa saja (bukan small-cap
- * Unicode / hiasan ✦ — itu bagian yang "alay").
- */
-function box(title, lines) {
-  const inner = lines.map((l) => `┃  ${l}`.trimEnd()).join('\n');
-  return [
-    `┎━━◈ ·「 ${title} 」· ━━━━◈`,
-    '┃',
-    inner,
-    '┃',
-    '┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►',
-  ].join('\n');
 }
 
 /** Penanda fitur: 🆕 baru · Ⓛ limit · Ⓟ premium. */
@@ -370,19 +337,6 @@ Atau ketik langsung per kategori: .menu download`;
         },
         { quoted: m },
       );
-      return true;
-    }
-
-    // ================= SALDO =================
-    case 'saldo': {
-      reply(`
-*Saldo kamu*
-Balance: ${user.balance}
-Level: ${user.level}
-Exp: ${user.exp}
-Limit: ${user.limit}/${user.limitMax ?? LIMIT_MAX}
-Reset: ${hms(msUntilLimitReset())} lagi (00:00 WIB)
-`);
       return true;
     }
 

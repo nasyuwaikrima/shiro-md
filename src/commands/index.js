@@ -5,6 +5,7 @@
 // Case baru via .addcase disisipkan ke custom.js (lihat lib/case-manager.js).
 
 import * as main from './main.js';
+import * as economy from './economy.js';
 import * as group from './group.js';
 import * as owner from './owner.js';
 import * as tools from './tools.js';
@@ -13,7 +14,7 @@ import * as custom from './custom.js';
 import { exec } from 'node:child_process';
 import util from 'node:util';
 
-const modules = [main, group, owner, tools, download, custom];
+const modules = [main, economy, group, owner, tools, download, custom];
 
 export async function dispatchCommand(ctx) {
   for (const mod of modules) {
