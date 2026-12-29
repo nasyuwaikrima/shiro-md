@@ -97,15 +97,21 @@ export function smsg(conn, m) {
       };
 
       // Objek pesan pura untuk fitur forward (hidetag dll).
-      m.quoted.fakeObj = M.fromObject({
-        key: {
-          remoteJid: m.quoted.chat,
-          fromMe: m.quoted.fromMe,
-          id: m.quoted.id,
-        },
-        message: { [type]: quoted[type] ?? quoted },
-        ...(m.isGroup ? { participant: m.quoted.sender } : {}),
-      });
+      // some quoted shapes (mis. interactiveMessage anomali) ditolak proto
+      // encoder — dekorasi forward tidak boleh mematikan pemrosesan pesan.
+      try {
+        m.quoted.fakeObj = M.fromObject({
+          key: {
+            remoteJid: m.quoted.chat,
+            fromMe: m.quoted.fromMe,
+            id: m.quoted.id,
+          },
+          message: { [type]: quoted[type] ?? quoted },
+          ...(m.isGroup ? { participant: m.quoted.sender } : {}),
+        });
+      } catch {
+        m.quoted.fakeObj = null;
+      }
     }
   }
 
