@@ -84,7 +84,20 @@ async function renderMessage(sock, to, spec) {
         to,
         {
           interactive: {
-            ...(spec.image ? { header: { image: { url: spec.image } } } : {}),
+            // Header: gambar (spec.image) atau teks kecil (headerTitle +
+            // headerSubtitle opsional) — tanpa gambar sama sekali.
+            ...(spec.image
+              ? { header: { image: { url: spec.image } } }
+              : spec.headerTitle
+                ? {
+                    header: {
+                      title: spec.headerTitle,
+                      ...(spec.headerSubtitle
+                        ? { subtitle: spec.headerSubtitle }
+                        : {}),
+                    },
+                  }
+                : {}),
             body: spec.body,
             ...(spec.footer ? { footer: spec.footer } : {}),
             nativeFlow: {
