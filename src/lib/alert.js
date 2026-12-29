@@ -16,7 +16,6 @@
 // + label. Dekorasi tidak boleh mematikan pesan.
 
 import { styleContext } from './style.js';
-import { thumbnail } from '../config.js';
 
 // Foto/video per jenis alert — dipakai apa adanya sebagai header.
 // - .jpg/.png  → header foto (standar ukuran bebas, ideal 1200–1920 px
