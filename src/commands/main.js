@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import { botName, thumbnail, owner } from '../config.js';
 import { runtime } from '../utils/message.js';
+import { styleContext } from '../lib/style.js';
 import { COMMANDS_DIR, PLUGINS_DIR } from '../paths.js';
 
 /** Hitung jumlah case di semua file command. */
@@ -71,6 +72,13 @@ Selamat datang di *${botName}* 🤖
 Pilih command di bawah, atau ketik manual 👇
 `.trim();
 
+      const contextInfo = await styleContext({
+        title: botName,
+        body: 'Welcome message',
+        thumbnailUrl: thumbnail,
+      });
+      contextInfo.mentionedJid = [m.sender];
+
       try {
         await sock.sendMessage(
           m.chat,
@@ -89,6 +97,7 @@ Pilih command di bawah, atau ketik manual 👇
               },
             },
             mentions: [m.sender],
+            contextInfo,
           },
           { quoted: m },
         );
@@ -97,11 +106,7 @@ Pilih command di bawah, atau ketik manual 👇
         console.error('Start interactive gagal, fallback teks:', err.message);
         await sock.sendMessage(
           m.chat,
-          {
-            text: welcome,
-            mentions: [m.sender],
-            contextInfo: { mentionedJid: [m.sender] },
-          },
+          { text: welcome, mentions: [m.sender], contextInfo },
           { quoted: m },
         );
       }
@@ -145,6 +150,13 @@ Klik tombol di bawah, atau ketik .allmenu
 untuk daftar lengkap semua command.
 `.trim();
 
+      const contextInfo = await styleContext({
+        title: botName,
+        body: 'Menu utama',
+        thumbnailUrl: thumbnail,
+      });
+      contextInfo.mentionedJid = [m.sender];
+
       try {
         await sock.sendMessage(
           m.chat,
@@ -163,6 +175,8 @@ untuk daftar lengkap semua command.
                 ],
               },
             },
+            mentions: [m.sender],
+            contextInfo,
           },
           { quoted: m },
         );
@@ -171,11 +185,7 @@ untuk daftar lengkap semua command.
         console.error('Menu interactive gagal, fallback teks:', err.message);
         await sock.sendMessage(
           m.chat,
-          {
-            text: menuText,
-            mentions: [m.sender],
-            contextInfo: { mentionedJid: [m.sender] },
-          },
+          { text: menuText, mentions: [m.sender], contextInfo },
           { quoted: m },
         );
       }
@@ -282,9 +292,16 @@ untuk daftar lengkap semua command.
   ◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇
 `.trim();
 
+      const contextInfo = await styleContext({
+        title: botName,
+        body: 'Daftar lengkap command',
+        thumbnailUrl: thumbnail,
+      });
+      contextInfo.mentionedJid = [m.sender];
+
       await sock.sendMessage(
         m.chat,
-        { text, mentions: [m.sender], contextInfo: { mentionedJid: [m.sender] } },
+        { text, mentions: [m.sender], contextInfo },
         { quoted: m },
       );
       return true;
@@ -333,12 +350,18 @@ untuk daftar lengkap semua command.
     case 'own':
     case 'dev': {
       await sock.sendContact(m.chat, owner, m);
+      const contextInfo = await styleContext({
+        title: '👑 OWNER',
+        body: 'Kontak owner bot',
+        thumbnailUrl: thumbnail,
+      });
+      contextInfo.mentionedJid = [m.sender];
       await sock.sendMessage(
         m.chat,
         {
           text: `Hai @${m.sender.split('@')[0]} ini adalah owner aku`,
           mentions: [m.sender],
-          contextInfo: { mentionedJid: [m.sender] },
+          contextInfo,
         },
         { quoted: m },
       );
