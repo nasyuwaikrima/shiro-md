@@ -6,6 +6,14 @@ import { OWNER_DB } from '../paths.js';
 import { owner as configOwner, mess } from '../config.js';
 import { state } from '../state.js';
 import { Case } from '../lib/case-manager.js';
+import {
+  banUser,
+  unbanUser,
+  getBan,
+  listBans,
+  parseDuration,
+  sisaWaktu,
+} from '../lib/bans.js';
 
 function readOwnerList() {
   try {
@@ -18,6 +26,17 @@ function readOwnerList() {
 
 function writeOwnerList(list) {
   fs.writeFileSync(OWNER_DB, JSON.stringify(list, null, 2));
+}
+
+/** LID → PN kalau bisa; kalau tidak, return null (jangan tebak). */
+async function toPN(sock, jid) {
+  if (!jid) return null;
+  if (!String(jid).endsWith('@lid')) return jid;
+  try {
+    return (await sock.signalRepository?.lidMapping?.getPNForLID?.(jid)) || null;
+  } catch {
+    return null;
+  }
 }
 
 export async function handle(ctx) {
@@ -36,6 +55,7 @@ export async function handle(ctx) {
     mime,
     mess: messCtx,
     botNumber,
+    sender,
   } = ctx;
   const messages = messCtx || mess;
 
@@ -162,6 +182,85 @@ export async function handle(ctx) {
         reply(e.message);
       }
       return true;
+    }
+
+    // ================= BAN / UNBAN / BANLIST =================
+    case 'ban': {
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
+
+      // Target: tag > reply > argumen nomor. Sisanya = durasi + alasan.
+      let target = m.mentionedJid?.[0] || m.quoted?.sender || null;
+      let rest = args;
+      if (!target && args.length) {
+        const num = args[0].replace(/\D/g, '');
+        if (num.length >= 6) {
+          target = `${num}@s.whatsapp.net`;
+          rest = args.slice(1);
+        }
+      }
+      if (!target) {
+        return reply(
+          'Siapa yang mau dibanned? Tag/reply/nomor.\nContoh:\n.ban 628xxx 7d spam\n.ban @tag (permanen)',
+        );
+      }
+
+      const pn = await toPN(sock, target);
+      if (!pn) {
+        return reply('Nomornya tidak terbaca (LID belum ter-map). Pakai nomor langsung: .ban 628xxx');
+      }
+
+      // Owner utama/tambahan & bot tidak bisa dibanned.
+      const configJids = configOwner.map((v) => `${String(v).replace(/[^0-9]/g, '')}@s.whatsapp.net`);
+      if (configJids.includes(pn) || pn === botNumber || readOwnerList().includes(pn)) {
+        return reply('Owner bot tidak bisa dibanned.');
+      }
+      if (getBan(pn)) return reply('Dia memang sudah dibanned.');
+
+      // Token pertama yang berformat durasi dipakai; sisanya alasan.
+      let durationMs = null;
+      if (rest.length) {
+        const d = parseDuration(rest[0]);
+        if (d !== undefined) {
+          durationMs = d;
+          rest = rest.slice(1);
+        }
+      }
+      const reason = rest.join(' ') || '-';
+
+      const record = banUser(pn, { durationMs, reason, by: sender });
+      return reply(
+        `🚫 Banned *${pn.split('@')[0]}*\nDurasi: ${sisaWaktu(record.until)}\nAlasan: ${reason}`,
+      );
+    }
+
+    case 'unban': {
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
+
+      let target = m.mentionedJid?.[0] || m.quoted?.sender || null;
+      if (!target && args.length) {
+        const num = args[0].replace(/\D/g, '');
+        if (num.length >= 6) target = `${num}@s.whatsapp.net`;
+      }
+      if (!target) return reply('Siapa yang mau di-unban? Tag/reply/nomor.');
+
+      const pn = await toPN(sock, target);
+      const removed = pn ? unbanUser(pn) : false;
+      return reply(
+        removed
+          ? `✅ ${pn.split('@')[0]} sudah bebas dari ban.`
+          : 'Dia tidak sedang dibanned.',
+      );
+    }
+
+    case 'banlist': {
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
+      const bans = listBans();
+      if (!bans.length) return reply('Tidak ada user yang dibanned.');
+
+      const lines = bans.map((b) =>
+        `◉ ${b.jid.split('@')[0]}\n  sisa ${sisaWaktu(b.until)} · oleh ${b.by.split('@')[0]} · ${b.reason}`,
+      );
+      return reply(`🚫 *Daftar Ban (${bans.length})*\n\n${lines.join('\n')}`);
     }
 
     // ================= OWNER TAMBAHAN =================
