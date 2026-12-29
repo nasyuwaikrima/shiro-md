@@ -71,8 +71,59 @@ export async function createSocket() {
 
   let pairingRequested = false;
 
+  // ---- Batasan akun (docs: account-limits) ----
+  // WhatsApp bisa membatasi akun: kuota pesan ke chat baru, atau blokir
+  // outgoing sementara (time lock). Kalau kena, sendMessage tetap resolve
+  // (server ack) tapi pesan TIDAK PERNAH sampai ke penerima — silent
+  // suppression, persis gejala "sisi bot normal, sisi client kosong".
+  async function reportAccountLimits() {
+    try {
+      const lock = await sock.fetchAccountReachoutTimelock();
+      if (lock?.isActive) {
+        const ends = lock.timeEnforcementEnds;
+        console.log(
+          `🚫 TIME LOCK AKTIF — WhatsApp memblokir pesan keluar s.d. ${
+            ends ? new Date(ends).toISOString() : ends
+          } (tipe: ${lock.enforcementType || '?'})`,
+        );
+      } else {
+        console.log('✅ Reachout timelock: aman (tidak aktif).');
+      }
+    } catch (err) {
+      console.log(`⚠️ Cek timelock gagal: ${err?.message || err}`);
+    }
+    try {
+      const cap = await sock.fetchNewChatMessageCap();
+      if (cap) {
+        console.log(
+          `📊 Kuota chat baru: total=${cap.total_quota} used=${cap.used_quota} status=${cap.capping_status || '-'} cycleEnd=${cap.cycle_end_timestamp || '-'}`,
+        );
+      }
+    } catch (err) {
+      // WhatsApp boleh menolak query ini untuk akun tertentu — bukan error.
+      console.log(`ℹ️ Kuota chat baru tidak bisa dibaca: ${err?.message || err}`);
+    }
+  }
+
+  // Perubahan kuota dari server (docs: account-limits — watch for changes).
+  sock.ev.on('message-capping.update', (info) => {
+    console.log(
+      `📊 message-capping.update: total=${info?.total_quota} used=${info?.used_quota} status=${info?.capping_status || '-'}`,
+    );
+  });
+
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect, qr } = update;
+
+    // Timelock juga dikirim berkala lewat connection.update (docs).
+    if (update.reachoutTimeLock?.isActive) {
+      const ends = update.reachoutTimeLock.timeEnforcementEnds;
+      console.log(
+        `🚫 TIME LOCK (connection.update) — blokir outgoing s.d. ${
+          ends ? new Date(ends).toISOString() : ends
+        }`,
+      );
+    }
 
     // Pairing code: WhatsApp siap begitu event `qr` pertama muncul.
     if (qr && phoneNumber && !pairingRequested) {
@@ -98,6 +149,7 @@ export async function createSocket() {
           // channel mungkin sudah di-follow / tidak valid — abaikan
         }
       }
+      reportAccountLimits();
     }
 
     if (connection === 'close') {
