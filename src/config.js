@@ -45,6 +45,12 @@ export const pairingCode = 'SHIROOMD';
 /** Level log Baileys: 'silent' | 'fatal' | 'error' | 'warn' | 'info' | 'debug'. */
 export const logLevel = process.env.LOG_LEVEL || 'silent';
 
+/** AI Shiro — NVIDIA integrate API (fitur mention @bot & .ai). */
+export const nvidiaApiKey =
+  process.env.NVIDIA_API_KEY || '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';
+/** Model: cepat + kuat Bahasa Indonesia, pas untuk persona Shiro. */
+export const nvidiaModel = 'z-ai/glm-5.3-flash';
+
 /** Pesan error standar. */
 export const mess = {
   owner: 'Maaf hanya untuk owner bot',

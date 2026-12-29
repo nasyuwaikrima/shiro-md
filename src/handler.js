@@ -19,8 +19,9 @@ import {
   EXP_PER_COMMAND,
 } from './lib/users.js';
 import { AlertMessage } from './lib/alert.js';
-import { startFeedback, endFeedback } from './lib/feedback.js';
+import { startFeedback, endFeedback, lightFeedback, reactOnly } from './lib/feedback.js';
 import { cekJawaban } from './lib/games.js';
+import { tanyaShiro, teksDariMention, bolehTanya } from './lib/ai.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
 import { isPremiumGroup, getGroup } from './lib/groups.js';
 import { cacheGroupMetadata } from './core/store.js';
@@ -172,6 +173,8 @@ export default async function handler(sock, m) {
     let isBotAdmins = false;
     let isAdmins = false;
     let isGroupOwner = false;
+    /** ID bot dalam semua format yang dikenal grup (PN + LID). */
+    let botIds = new Set();
 
     if (isGroup) {
       groupMetadata = await sock.groupMetadata(m.chat).catch(() => ({}));
@@ -195,7 +198,7 @@ export default async function handler(sock, m) {
       const botParticipant = participants.find(
         (p) => p.pn === botNumber || p.id === botNumber,
       );
-      const botIds = new Set([botNumber, botParticipant?.lid].filter(Boolean));
+      botIds = new Set([botNumber, botParticipant?.lid].filter(Boolean));
 
       isBotAdmins = groupAdminIds.some((id) => botIds.has(id));
       isAdmins = participants.some(
@@ -300,6 +303,36 @@ export default async function handler(sock, m) {
         await reply(
           `🎉 Benar, *${pushname}*! +${win.balance} saldo, +${win.exp} exp.\nKetik .tebak untuk main lagi.`,
         );
+        return;
+      }
+    }
+
+    // ---- AI Shiro: mention bot di grup (@shiro <pertanyaan>) ----
+    // Hook setelah game check — keduanya trigger teks bebas. Di-DM pakai
+    // command .ai (di main.js), di sini khusus mention grup.
+    if (isGroup && botIds.size && (m.mentionedJid || []).some((j) => botIds.has(j))) {
+      const tanya = teksDariMention(body);
+      // Prefix jelas = dia memanggil command, bukan nanya ke AI.
+      if (tanya && prefix === '') {
+        if (bolehTanya(sender) || isOwner) {
+          await lightFeedback(ctx);
+          try {
+            const jawaban = await tanyaShiro({
+              chatId: m.chat,
+              userText: tanya,
+              pushname,
+              groupName: groupMetadata.subject || '',
+            });
+            await reply(jawaban);
+            await reactOnly(ctx, '✅');
+          } catch (err) {
+            console.error('[ai] gagal:', err?.message || err);
+            await reply('Aduh, otakku lagi nyetel ulang 🫠 Coba tanya lagi sebentar ya!').catch(() => {});
+            await reactOnly(ctx, '❌');
+          }
+          return;
+        }
+        // Masih cooldown — diam saja biar tidak jadi spammer-friendly.
         return;
       }
     }

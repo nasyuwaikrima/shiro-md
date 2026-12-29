@@ -4,6 +4,7 @@
 import { botName, thumbnail, owner, website } from '../config.js';
 import { runtime } from '../utils/message.js';
 import { styleContext, box, hms, bar as limitBar } from '../lib/style.js';
+import { tanyaShiro, resetRiwayat } from '../lib/ai.js';
 import { state } from '../state.js';
 import { msUntilLimitReset, LIMIT_MAX } from '../lib/users.js';
 import {
@@ -178,6 +179,7 @@ export async function handle(ctx) {
     isPremium,
     pushname,
     mess,
+    groupName,
   } = ctx;
 
   switch (command) {
@@ -337,6 +339,35 @@ Atau ketik langsung per kategori: .menu download`;
         },
         { quoted: m },
       );
+      return true;
+    }
+
+    // ================= AI SHIRO =================
+    case 'ai': {
+      if (!text) {
+        return reply(
+          'Tanya apa ke Shiro?\nContoh:\n.ai jelaskan cara kerja kompresi gambar\n\nDi grup juga bisa: tag aku, contoh  @shiro apa itu tailwind',
+        );
+      }
+      try {
+        const jawaban = await tanyaShiro({
+          chatId: m.chat,
+          userText: text,
+          pushname,
+          groupName: groupName,
+        });
+        await reply(jawaban);
+      } catch (err) {
+        console.error('[ai] gagal:', err?.message || err);
+        await reply('Aduh, otakku lagi nyetel ulang 🫠 Coba lagi sebentar ya!');
+      }
+      return true;
+    }
+
+    // Lupa konteks percakapan dengan AI di chat ini.
+    case 'aireset': {
+      resetRiwayat(m.chat);
+      reply('🧹 Riwayat percakapan AI di chat ini sudah dibuang.');
       return true;
     }
 
