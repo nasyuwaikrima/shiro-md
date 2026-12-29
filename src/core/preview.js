@@ -66,6 +66,39 @@ async function renderMessage(sock, to, spec) {
   switch (spec.kind) {
     case 'text': {
       const contextInfo = await resolveContext(spec);
+
+      // spec.linkPreview: kartu OG/link-preview manual — thumbnail per
+      // jenis (jpegThumbnail bytes), title, description. Bentuk wire sama
+      // dengan preview link otomatis WhatsApp (extendedTextMessage
+      // previewType 0) — BUKAN externalAdReply yang ditolak server.
+      if (spec.linkPreview) {
+        const lp = spec.linkPreview;
+        const content = {
+          text: spec.text,
+          linkPreview: {
+            'matched-text':
+              lp.matchedText || 'https://whatsapp.com/channel/0029VaeNhn28V0tllW8HWs2R',
+            title: lp.title,
+            description: lp.description,
+          },
+        };
+        if (lp.thumbUrl) {
+          const { default: axios } = await import('axios');
+          const { default: sharp } = await import('sharp');
+          const res = await axios.get(lp.thumbUrl, {
+            responseType: 'arraybuffer',
+            timeout: 10_000,
+          });
+          content.linkPreview.jpegThumbnail = await sharp(Buffer.from(res.data))
+            .resize(320, -1)
+            .jpeg({ quality: 75 })
+            .toBuffer();
+        }
+        if (contextInfo) content.contextInfo = contextInfo;
+        await sock.sendMessage(to, content);
+        return;
+      }
+
       await sock.sendMessage(to, { text: spec.text, contextInfo });
       return;
     }
