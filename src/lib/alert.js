@@ -15,7 +15,10 @@
 // (gambar + tombol); kalau kirim interaktif gagal total → fallback teks
 // + label. Dekorasi tidak boleh mematikan pesan.
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { styleContext } from './style.js';
+import { DATA_DIR } from '../paths.js';
 
 // Foto/video per jenis alert — dipakai apa adanya sebagai header.
 // - .jpg/.png  → header foto (standar ukuran bebas, ideal 1200–1920 px
@@ -90,6 +93,18 @@ export class AlertMessage {
   }
 
   proccessAlert(text) {
+    // Sticker animasi processing (aset: data/stickers/processing.webp —
+    // hasil konversi GIF owner via sharp). Sticker tidak bisa bawa teks —
+    // visual loading bicara sendiri; reaction ⏳ di pesan user tetap.
+    // Aset hilang? Fallback ke alert interaktif statis.
+    const stickerPath = path.join(DATA_DIR, 'stickers', 'processing.webp');
+    if (fs.existsSync(stickerPath)) {
+      return this.sock.sendMessage(
+        this.m.chat,
+        { sticker: fs.readFileSync(stickerPath) },
+        { quoted: this.m },
+      );
+    }
     return this.send(text, '⏳ PROCESSING REQUEST', 'processing');
   }
 
