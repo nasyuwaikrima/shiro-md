@@ -238,25 +238,44 @@ export default async function handler(sock, m) {
       style: { styleContext, newsletterInfo },
     };
 
-    // ---- Plugin (command tambahan komunitas, tanpa edit core) ----
-    await handlePlugins(m, command, ctx);
-
-    // ---- Auto read ----
-    if (state.autoread) {
-      await sock.readMessages([m.key]).catch(() => {});
-    }
-
-    // ---- Limit untuk non-owner non-premium (perilaku lama: tiap pesan) ----
-    if (!isOwner && !isPremium) {
-      if (!kurangiLimit(sender, 1)) {
-        return alert.limitAlert(
-          'Limit harian kamu habis.\n\nReset otomatis besok — atau jadi premium untuk tanpa limit.',
-        );
+    // ---- Reaction feedback: pesan user direact lebih dulu (⏳), balasan
+    // menyusul; ✅ kalau selesai, ❌ kalau error. User tahu command-nya
+    // sedang jalan sebelum pesan bot muncul.
+    const react = async (emoji) => {
+      try {
+        await sock.react(m.key, emoji);
+      } catch {
+        // reaction = dekorasi, bukan inti — kegagalan diabaikan
       }
-    }
+    };
+    if (ctx.isCmd) await react('⏳');
 
-    // ---- Command bawaan (termasuk eval owner di blok default) ----
-    await dispatchCommand(ctx);
+    try {
+      // ---- Plugin (command tambahan komunitas, tanpa edit core) ----
+      await handlePlugins(m, command, ctx);
+
+      // ---- Auto read ----
+      if (state.autoread) {
+        await sock.readMessages([m.key]).catch(() => {});
+      }
+
+      // ---- Limit untuk non-owner non-premium (perilaku lama: tiap pesan) ----
+      if (!isOwner && !isPremium) {
+        if (!kurangiLimit(sender, 1)) {
+          await react('✅');
+          return alert.limitAlert(
+            'Limit harian kamu habis.\n\nReset otomatis besok — atau jadi premium untuk tanpa limit.',
+          );
+        }
+      }
+
+      // ---- Command bawaan (termasuk eval owner di blok default) ----
+      await dispatchCommand(ctx);
+      if (ctx.isCmd) await react('✅');
+    } catch (err) {
+      if (ctx.isCmd) await react('❌');
+      throw err;
+    }
   } catch (error) {
     // Detail teknis tetap di log server; user dapat alert OG ramah.
     // (Dulu: kirim ke 0@s.whatsapp.net — tidak pernah terlihat siapa pun.)
