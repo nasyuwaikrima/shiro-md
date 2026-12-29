@@ -12,7 +12,15 @@ export default async function GroupParticipants(conn, { id, participants, action
     const subject = meta.subject;
     const totalMember = meta.participants.length;
 
-    for (const jid of participants) {
+    // Baileys 7 mengirim participants sebagai objek { id, pn, lid }, bukan
+    // string — normalisasi dulu, kalau langsung jid.split() crash
+    // (welcome/goodbye diam saja, kelihatan seperti fitur mati).
+    const jids = participants
+      .map((p) => (typeof p === 'string' ? p : p?.id || p?.pn || p?.lid))
+      .filter(Boolean)
+      .map(String);
+
+    for (const jid of jids) {
       let avatar;
       try {
         avatar = await conn.profilePictureUrl(jid, 'image');
@@ -22,6 +30,12 @@ export default async function GroupParticipants(conn, { id, participants, action
 
       const sisaMember = action === 'remove' ? totalMember - 1 : totalMember;
       const number = jid.split('@')[0];
+      // Mention hanya untuk JID PN — mention @lid bisa bikin pesan
+      // di-drop senyap oleh WhatsApp (insiden 29 Des).
+      const pnJid = jid.endsWith('@s.whatsapp.net') ? jid : null;
+      const authorJid = author
+        ? String(typeof author === 'string' ? author : author?.id || author?.pn || '')
+        : '';
 
       switch (action) {
         case 'add': {
@@ -35,8 +49,8 @@ export default async function GroupParticipants(conn, { id, participants, action
             : `👋 Selamat datang @${number} di *${subject}*\n\n👥 Total member: ${sisaMember}`;
           await conn.sendMessage(id, {
             text: teks,
-            mentions: [jid],
-            contextInfo: { mentionedJid: [jid] },
+            mentions: pnJid ? [pnJid] : [],
+            contextInfo: { mentionedJid: pnJid ? [pnJid] : [] },
           });
           break;
         }
@@ -45,26 +59,26 @@ export default async function GroupParticipants(conn, { id, participants, action
           if (!state.goodbye) return;
           await conn.sendMessage(id, {
             text: `👋 Selamat tinggal @${number}\n👥 Sisa member: ${sisaMember}`,
-            mentions: [jid],
-            contextInfo: { mentionedJid: [jid] },
+            mentions: pnJid ? [pnJid] : [],
+            contextInfo: { mentionedJid: pnJid ? [pnJid] : [] },
           });
           break;
 
         case 'promote':
-          if (!author) return;
+          if (!authorJid) return;
           await conn.sendMessage(id, {
-            text: `👑 @${author.split('@')[0]} promote @${number} jadi admin`,
-            mentions: [author, jid],
-            contextInfo: { mentionedJid: [author, jid] },
+            text: `👑 @${authorJid.split('@')[0]} promote @${number} jadi admin`,
+            mentions: [authorJid, pnJid].filter(Boolean),
+            contextInfo: { mentionedJid: [authorJid, pnJid].filter(Boolean) },
           });
           break;
 
         case 'demote':
-          if (!author) return;
+          if (!authorJid) return;
           await conn.sendMessage(id, {
-            text: `🚫 @${author.split('@')[0]} demote @${number}`,
-            mentions: [author, jid],
-            contextInfo: { mentionedJid: [author, jid] },
+            text: `🚫 @${authorJid.split('@')[0]} demote @${number}`,
+            mentions: [authorJid, pnJid].filter(Boolean),
+            contextInfo: { mentionedJid: [authorJid, pnJid].filter(Boolean) },
           });
           break;
       }
