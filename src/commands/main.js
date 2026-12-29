@@ -38,6 +38,22 @@ function limitBar(cur, max) {
   return '▰'.repeat(filled) + '▱'.repeat(10 - filled);
 }
 
+/**
+ * Bingkai kotak ala Shiro — GAYA dipertahankan (owner: "kotaknya jangan
+ * dihilangkan"), tapi kata di dalamnya biasa saja (bukan small-cap
+ * Unicode / hiasan ✦ — itu bagian yang "alay").
+ */
+function box(title, lines) {
+  const inner = lines.map((l) => `┃  ${l}`.trimEnd()).join('\n');
+  return [
+    `┎━━◈ ·「 ${title} 」· ━━━━◈`,
+    '┃',
+    inner,
+    '┃',
+    '┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►',
+  ].join('\n');
+}
+
 /** Penanda fitur: 🆕 baru · Ⓛ limit · Ⓟ premium. */
 function marksOf(item) {
   return [item.baru ? '🆕' : '', item.limit ? 'Ⓛ' : '', item.prem ? 'Ⓟ' : '']
@@ -45,18 +61,12 @@ function marksOf(item) {
     .join(' ');
 }
 
-/** Tombol kategori (quick reply, maks 10) dari registry. */
-function categoryButtons(reg, plgCount) {
-  const buttons = [];
-  for (const [cat, meta] of Object.entries(CATEGORY_META)) {
-    const count = cat === 'plugin' ? plgCount : (reg[cat] || []).length;
-    if (!count) continue;
-    buttons.push({ type: 'quick_reply', id: `.menu ${cat}`, text: meta.btn });
-  }
-  return buttons.slice(0, 10);
-}
-
-/** .menu — status user + info bot + tombol kategori. */
+/**
+ * .menu — status user + info bot (kotak Shiro, kata biasa) dalam SATU
+ * tombol list. Sheet-nya = semua command per kategori; ketuk baris =
+ * command langsung jalan. Owner: tombol berbaris "kebanyakan" — list
+ * button tetap bagus dan chat tidak penuh.
+ */
 async function renderMainMenu(ctx) {
   const { sock, m, user, isOwner, isPremium, pushname } = ctx;
   const greeting = greetingByHour();
@@ -70,34 +80,51 @@ async function renderMainMenu(ctx) {
   const limitMax = user.limitMax ?? LIMIT_MAX;
   const cmdCount = Object.values(reg).reduce((a, b) => a + b.length, 0);
   const mode = state.self ? 'Self (hanya owner)' : 'Public';
-  const websiteLine = website ? `\nWebsite: ${website}` : '';
 
-  const body = `
-${greeting}, ${pushname}!
+  const infoLines = [
+    `◉ Runtime : ${runtime(process.uptime())}`,
+    `◉ Fitur   : ${cmdCount} command, ${plg.length} plugin`,
+    `◉ Mode    : ${mode}`,
+    `◉ Speed   : ±${speed} ms`,
+  ];
+  if (website) infoLines.push(`◉ Website : ${website}`);
 
-*Status kamu*
-Role: ${role}
-Saldo: ${user.balance}
-Limit: ${user.limit}/${limitMax} ${limitBar(user.limit, limitMax)}
-Reset: ${hms(msUntilLimitReset())} lagi
+  const body = `${greeting}, ${pushname}! ✦
 
-*Info bot*
-Runtime: ${runtime(process.uptime())}
-Fitur: ${cmdCount} command, ${plg.length} plugin
-Mode: ${mode}
-Speed: ±${speed} ms${websiteLine}
+${box('Status Kamu', [
+  `◉ Role   : ${role}`,
+  `◉ Saldo  : ${user.balance}`,
+  `◉ Limit  : ${user.limit}/${limitMax} ${limitBar(user.limit, limitMax)}`,
+  `◉ Reset  : ${hms(msUntilLimitReset())} lagi`,
+])}
 
-Pilih kategori di bawah.
-`.trim();
+${box('Info Bot', infoLines)}
+
+Semua command ada di dalam sheet — ketuk tombol di bawah. ✦`;
+
+  // Sheet: section = kategori, baris = command primary (ketuk = jalan).
+  const sections = [];
+  for (const [cat, meta] of Object.entries(CATEGORY_META)) {
+    const items = cat === 'plugin' ? plg : reg[cat] || [];
+    if (!items.length) continue;
+    sections.push({
+      title: meta.label,
+      rows: items.map((it) => ({
+        id: `.${it.cmd}`,
+        title: `.${it.cmd} ${marksOf(it)}`.trimEnd(),
+      })),
+    });
+  }
 
   await sock.sendMessage(
     m.chat,
     {
-      interactive: {
-        header: { image: { url: thumbnail } },
+      list: {
+        title: botName,
         body,
-        footer: 'Shiro MD',
-        nativeFlow: { buttons: categoryButtons(reg, plg.length) },
+        buttonText: '📂 Buka Menu',
+        footer: '◇ Shiro MD ◇',
+        sections,
       },
       contextInfo: styleContext(),
     },
@@ -124,25 +151,20 @@ async function renderCategory(ctx, raw) {
   }
 
   const meta = CATEGORY_META[cat];
-  const lines = items
-    .map((it) => `.${it.cmd} ${marksOf(it)}`.trimEnd())
-    .join('\n');
-
-  const body = `
-*${meta.label}*
-
-${lines}
+  const body = `${box(
+    meta.label,
+    items.map((it) => `◉ .${it.cmd} ${marksOf(it)}`.trimEnd()),
+  )}
 
 Keterangan: 🆕 baru · Ⓛ pakai limit · Ⓟ premium
-Ketik .command untuk memakai.
-`.trim();
+Ketik .command untuk memakai.`;
 
   await sock.sendMessage(
     m.chat,
     {
       interactive: {
         body,
-        footer: 'Shiro MD',
+        footer: '◇ Shiro MD ◇',
         nativeFlow: {
           buttons: [
             { type: 'quick_reply', id: '.menu', text: '🔙 Menu' },
@@ -184,15 +206,16 @@ export async function handle(ctx) {
       // (angka LID bukan nomor HP, jelek dirender) dan mention ke JID LID
       // dicurigai bikin pesan di-drop senyap oleh WhatsApp.
       const welcome = `
-${greeting}, ${pushname}!
+${greeting}, ${pushname}! ✦
 
 Selamat datang di *${botName}*.
 
-*Data kamu*
-Nama: ${pushname}
-Limit: ${user.limit}
-Saldo: ${user.balance}
-Level: ${user.level}
+${box('Data Kamu', [
+  `◉ Nama  : ${pushname}`,
+  `◉ Limit : ${user.limit}`,
+  `◉ Saldo : ${user.balance}`,
+  `◉ Level : ${user.level}`,
+])}
 
 Ketik .menu untuk lihat semua fitur.
 `.trim();
@@ -210,7 +233,7 @@ Ketik .menu untuk lihat semua fitur.
             interactive: {
               header: { image: { url: thumbnail } },
               body: welcome,
-              footer: 'Shiro MD',
+              footer: '◇ Shiro MD ◇',
               nativeFlow: {
                 buttons: [
                   { type: 'quick_reply', id: '.menu', text: '📜 Menu' },
@@ -252,27 +275,17 @@ Ketik .menu untuk lihat semua fitur.
       for (const [cat, meta] of Object.entries(CATEGORY_META)) {
         const count = cat === 'plugin' ? plg.length : (reg[cat] || []).length;
         if (!count) continue;
-        rows.push(`${meta.label}: ${count} fitur`);
+        rows.push(`◉ ${meta.label}: ${count} fitur`);
       }
 
-      const body = `
-*Semua kategori*
+      const body = `${box('Semua Kategori', rows)}
 
-${rows.join('\n')}
-
-Isi tiap kategori: ketik .menu download, atau ketuk tombol di bawah.
-`.trim();
+Isi lengkapnya ada di sheet .menu — ketuk tombol "Buka Menu" di situ.
+Atau ketik langsung per kategori: .menu download`;
 
       await sock.sendMessage(
         m.chat,
-        {
-          interactive: {
-            body,
-            footer: 'Shiro MD',
-            nativeFlow: { buttons: categoryButtons(reg, plg.length) },
-          },
-          contextInfo: styleContext(),
-        },
+        { text: body, contextInfo: styleContext() },
         { quoted: m },
       );
       return true;

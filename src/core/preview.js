@@ -193,6 +193,7 @@ async function renderMessage(sock, to, spec) {
           buttonText: spec.buttonText,
           sections: spec.sections,
         },
+        contextInfo: await resolveContext(spec),
       });
       return;
     }
