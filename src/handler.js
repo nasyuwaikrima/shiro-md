@@ -241,11 +241,18 @@ export default async function handler(sock, m) {
     // ---- Reaction feedback: pesan user direact lebih dulu (⏳), balasan
     // menyusul; ✅ kalau selesai, ❌ kalau error. User tahu command-nya
     // sedang jalan sebelum pesan bot muncul.
+    //
+    // Baileys 7 TIDAK punya sock.react() — reaction dikirim lewat
+    // sendMessage { react: { key, text } }. Key dinormalisasi ke m.chat
+    // (sudah PN-fallback) supaya tidak kena silent-drop jalur LID.
     const react = async (emoji) => {
       try {
-        await sock.react(m.key, emoji);
-      } catch {
-        // reaction = dekorasi, bukan inti — kegagalan diabaikan
+        await sock.sendMessage(m.chat, {
+          react: { key: { ...m.key, remoteJid: m.chat }, text: emoji },
+        });
+      } catch (err) {
+        // dekorasi, bukan inti — tapi kegagalan DICATAT, bukan ditelan
+        console.warn('[react] gagal:', err?.message || err);
       }
     };
     if (ctx.isCmd) await react('⏳');

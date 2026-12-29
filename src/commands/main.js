@@ -62,10 +62,14 @@ function marksOf(item) {
 }
 
 /**
- * .menu — status user + info bot (kotak Shiro, kata biasa) dalam SATU
- * tombol list. Sheet-nya = semua command per kategori; ketuk baris =
- * command langsung jalan. Owner: tombol berbaris "kebanyakan" — list
- * button tetap bagus dan chat tidak penuh.
+ * .menu — interactiveMessage utuh (banner + caption kotak Shiro + ✦)
+ * dengan SATU button list (single_select "Buka Menu"): sheet berisi
+ * semua command per kategori; ketuk baris = command langsung jalan.
+ * Tombol quick-reply berbaris pernah dianggap "kebanyakan" — ganti satu
+ * button list, struktur pesan TETAP (owner: jangan rombak message-nya).
+ *
+ * Catatan docs Baileys: single_select tidak tampil di iPhone & WhatsApp
+ * Web — Android aman.
  */
 async function renderMainMenu(ctx) {
   const { sock, m, user, isOwner, isPremium, pushname } = ctx;
@@ -100,9 +104,9 @@ ${box('Status Kamu', [
 
 ${box('Info Bot', infoLines)}
 
-Semua command ada di dalam sheet — ketuk tombol di bawah. ✦`;
+Semua command ada di sheet — ketuk tombol di bawah. ✦`;
 
-  // Sheet: section = kategori, baris = command primary (ketuk = jalan).
+  // Button list: section = kategori, baris = command primary (ketuk = jalan).
   const sections = [];
   for (const [cat, meta] of Object.entries(CATEGORY_META)) {
     const items = cat === 'plugin' ? plg : reg[cat] || [];
@@ -119,12 +123,13 @@ Semua command ada di dalam sheet — ketuk tombol di bawah. ✦`;
   await sock.sendMessage(
     m.chat,
     {
-      list: {
-        title: botName,
+      interactive: {
+        header: { image: { url: thumbnail } },
         body,
-        buttonText: '📂 Buka Menu',
         footer: '◇ Shiro MD ◇',
-        sections,
+        nativeFlow: {
+          buttons: [{ type: 'single_select', title: '📂 Buka Menu', sections }],
+        },
       },
       contextInfo: styleContext(),
     },
