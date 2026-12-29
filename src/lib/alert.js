@@ -1,19 +1,21 @@
-// Pesan notifikasi bergaya Shiro v1.2: interactiveMessage dengan header
-// image per-jenis alert + body + SATU tombol fungsional.
+// Pesan notifikasi bergaya Shiro v2.0 — kartu OG (link-preview):
+// teks + linkPreview { matched-text, title, description, jpegThumbnail }
+// + label channel. Ini bentuk yang owner minta: thumbnail + judul +
+// deskripsi, seperti preview link Open Graph di WhatsApp.
 //
 // Sejarah bentuk (jangan diulang eksperimennya):
-// - v1: kartu externalAdReply per-jenis → DITOLAK server tanpa ack (dibuang
-//   PR #16; lihat DESIGN.md v1.1).
-// - kandidat "gambar utuh + caption": ditolak owner — "fotonya jadi besar,
-//   jelek di alert".
-// - v1.2 (final): bentuk yang sama dengan .menu (di-approve owner) — banner
-//   header image + teks + tombol.
+// - v1: kartu externalAdReply → DITOLAK server tanpa ack (PR #16).
+// - v1.1: teks polos → owner: "kureng".
+// - v1.2: header image besar / gambar utuh → owner: "jelek, besar".
+// - v2.0 (final): previewType 0 extendedTextMessage — OG standar WhatsApp
+//   (mekanisme link preview asli), terbukti diterima server.
 //
-// Tombol selalu command yang bisa langsung jalan (aturan desain) — jangan
-// tombol hias. Header image gagal fetch? Alert fallback ke teks, pesan
-// tidak pernah mati cuma karena dekorasi.
+// Thumbnail per jenis alert tetap (ALERT_THUMBS). Fetch thumbnail gagal?
+// Alert tetap terkirim sebagai teks + label (URL channel di teks memicu
+// OG otomatis dari halaman channel). Dekorasi tidak boleh mematikan pesan.
 
-import { styleContext } from './style.js';
+import { styleContext, ogThumb } from './style.js';
+import { channelInvite } from '../config.js';
 
 // Thumbnail asli base Shiro per jenis alert (masih hidup).
 export const ALERT_THUMBS = {
@@ -24,37 +26,29 @@ export const ALERT_THUMBS = {
   limit: 'https://files.catbox.moe/ge5m7p',
 };
 
-const ALERT_BUTTONS = {
-  owner: { id: '.owner', text: '👑 Owner' },
-  premium: { id: '.owner', text: '👑 Owner' },
-  limit: { id: '.owner', text: '👑 Owner' },
-  processing: { id: '.menu', text: '📜 Menu' },
-  input: { id: '.menu', text: '📜 Menu' },
-};
-const DEFAULT_BUTTON = { id: '.owner', text: '👑 Owner' };
+const MAX_DESC = 140;
 
 export async function sendAlert(sock, m, title, text, thumbKind) {
   const contextInfo = styleContext();
   const label = `【 ${title} 】\n\n${text}`;
-  const thumbUrl = ALERT_THUMBS[thumbKind];
+
+  const content = { text: `${label}\n\n📢 ${channelInvite}`, contextInfo };
+
+  const thumb = await ogThumb(ALERT_THUMBS[thumbKind]);
+  if (thumb) {
+    content.linkPreview = {
+      'matched-text': channelInvite,
+      title,
+      description: text.replace(/\s*\n+\s*/g, ' ').slice(0, MAX_DESC),
+      jpegThumbnail: thumb,
+    };
+  }
 
   try {
-    return await sock.sendMessage(
-      m.chat,
-      {
-        interactive: {
-          ...(thumbUrl ? { header: { image: { url: thumbUrl } } } : {}),
-          body: label,
-          footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
-          nativeFlow: { buttons: [ALERT_BUTTONS[thumbKind] || DEFAULT_BUTTON] },
-        },
-        contextInfo,
-      },
-      { quoted: m },
-    );
+    return await sock.sendMessage(m.chat, content, { quoted: m });
   } catch (err) {
-    // Header image gagal (host mati/network) — alert tetap terkirim.
-    console.error('Alert interactive gagal, fallback teks:', err.message);
+    // OG/gambar gagal — alert wajib tetap sampai sebagai teks + label.
+    console.error('Alert OG gagal, fallback teks:', err.message);
     return sock.sendMessage(
       m.chat,
       { text: label, contextInfo },

@@ -9,11 +9,33 @@
 // teks polos, flags forwardingScore 999, label channel, interactiveMessage
 // dengan header image + tombol, dan gambar utuh.
 //
-// Kebutuhan "foto" dipindah ke header image interactiveMessage (terbukti
-// lolos di T5/T6) atau pesan gambar terpisah. Jangan menambahkan kembali
-// externalAdReply tanpa bukti server menerima bentuk barunya.
+// Foto alert v2.0: kartu OG link-preview (jpegThumbnail via ogThumb()) —
+// mekanisme preview link standar WhatsApp, BUKAN externalAdReply. Jangan
+// menambahkan kembali externalAdReply tanpa bukti server menerimanya.
 
+import axios from 'axios';
+import sharp from 'sharp';
 import { botName, idch } from '../config.js';
+
+/**
+ * Fetch + resize thumbnail untuk kartu OG link-preview (jpegThumbnail
+ * ~320px). Null kalau gagal — dekorasi OG tidak boleh mematikan pesan.
+ */
+export async function ogThumb(url) {
+  if (!url) return null;
+  try {
+    const res = await axios.get(url, {
+      responseType: 'arraybuffer',
+      timeout: 10_000,
+    });
+    return await sharp(Buffer.from(res.data))
+      .resize({ width: 320, fit: 'inside' })
+      .jpeg({ quality: 75 })
+      .toBuffer();
+  } catch {
+    return null;
+  }
+}
 
 /** Label "diteruskan dari channel" — pakai idch dari config. */
 export function newsletterInfo(name = botName) {

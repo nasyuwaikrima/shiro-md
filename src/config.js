@@ -21,6 +21,10 @@ export const autoFollowChannels = ['120363276206770314@newsletter']; // Shiro - 
  *  buang pesan senyap (silent drop). */
 export const idch = '120363276206770314@newsletter'; // Shiro - MD
 
+/** Link invite channel — dipakai di teks alert (matched-text kartu OG). */
+export const channelInvite =
+  'https://whatsapp.com/channel/0029VaeNhn28V0tllW8HWs2R';
+
 /** Prefix command. String kosong '' artinya tanpa prefix. */
 export const prefa = ['', '!', '.', ',', '/', '🐤', '🗿'];
 

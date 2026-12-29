@@ -25,7 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR } from '../paths.js';
 import { owner } from '../config.js';
-import { styleContext, newsletterInfo } from '../lib/style.js';
+import { styleContext, newsletterInfo, ogThumb } from '../lib/style.js';
 import { ALERT_THUMBS } from '../lib/alert.js';
 
 const PREVIEW_DIR = path.join(DATA_DIR, 'previews');
@@ -83,16 +83,8 @@ async function renderMessage(sock, to, spec) {
           },
         };
         if (lp.thumbUrl) {
-          const { default: axios } = await import('axios');
-          const { default: sharp } = await import('sharp');
-          const res = await axios.get(lp.thumbUrl, {
-            responseType: 'arraybuffer',
-            timeout: 10_000,
-          });
-          content.linkPreview.jpegThumbnail = await sharp(Buffer.from(res.data))
-            .resize({ width: 320, fit: 'inside' })
-            .jpeg({ quality: 75 })
-            .toBuffer();
+          const thumb = await ogThumb(lp.thumbUrl);
+          if (thumb) content.linkPreview.jpegThumbnail = thumb;
         }
         if (contextInfo) content.contextInfo = contextInfo;
         await sock.sendMessage(to, content);
