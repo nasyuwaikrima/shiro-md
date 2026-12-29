@@ -56,6 +56,28 @@ thumbnail + judul + deskripsi seperti preview link WhatsApp:
 - Link invite channel di config (`channelInvite`) — satu sumber untuk
   matched-text kartu OG dan promo channel di alert.
 
+## Revisi v2.1 — 29 Desember 2026 (OG besar + tombol alternatif + validasi seragam)
+
+Feedback owner v2.0: kartu OG bagus, tapi (1) thumbnail kurang besar,
+(2) perlu tombol alternatif.
+
+- `ogThumb`: kotak 500×500 (fit cover) — rasio kotak = kartu OG lebih
+  tinggi di client = tampil lebih besar.
+- Alert BLOKIR (owner/premium/limit/error) = STACK dua pesan: kartu OG +
+  pesan tombol (📜 Menu / 👑 Owner). Satu pesan OG + tombol tidak mungkin
+  — protokol WhatsApp memisahkan preview (extendedTextMessage) dari
+  tombol (nativeFlow/interactiveMessage).
+- Alert sesaat (processing/input): kartu OG saja, tanpa tombol.
+- `ALERT_THUMBS.error` = logo bot; SYSTEM ERROR kini alert OG ke chat
+  user (sebelumnya teks polos ke `0@s.whatsapp.net` — tak terlihat siapa
+  pun; detail teknis tetap di log server).
+- Validasi seragam lewat alert OG: penolakan owner → `OWNER ACCESS
+  ONLY`; admin group → `ADMIN GROUP ONLY`; bot bukan admin → `BOT BUKAN
+  ADMIN`; limit habis → `LIMIT HABIS` (sebelumnya judul PREMIUM yang
+  salah). Penolakan informatif (group/private) tetap reply teks biasa.
+- Cakupan wiring: owner.js (15), group.js (12), plugins plugin-add/get/del
+  (3) — semua lewat `ctx.alert`.
+
 ## Prinsip
 
 Satu sistem dekorasi untuk semua pesan: `src/lib/style.js` →

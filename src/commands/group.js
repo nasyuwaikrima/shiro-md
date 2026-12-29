@@ -9,6 +9,7 @@ export async function handle(ctx) {
     args,
     command,
     reply,
+    alert,
     isGroup,
     isOwner,
     isAdmins,
@@ -25,8 +26,8 @@ export async function handle(ctx) {
     case 'demote':
     case 'promote': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return reply(mess.admin);
-      if (!isBotAdmins) return reply(mess.botadmin);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
 
       let target;
       if (m.mentionedJid?.[0]) {
@@ -59,8 +60,8 @@ export async function handle(ctx) {
     case 'opengc':
     case 'open': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return reply(mess.admin);
-      if (!isBotAdmins) return reply(mess.botadmin);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
 
       if (/open/.test(command)) {
         if (groupMetadata.announce === false) return true;
@@ -77,8 +78,8 @@ export async function handle(ctx) {
     // ================= TAGALL =================
     case 'tagall': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return reply(mess.admin);
-      if (!isBotAdmins) return reply(mess.botadmin);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
 
       const textMessage = args.join(' ') || 'nothing';
       let teks = `—tagall message :\n> *${textMessage}*\n\n`;
@@ -101,8 +102,8 @@ export async function handle(ctx) {
     case 'h':
     case 'hidetag': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return reply(mess.admin);
-      if (!isBotAdmins) return reply(mess.botadmin);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
 
       const mentions = participants.map((a) => a.id);
 
@@ -151,8 +152,8 @@ export async function handle(ctx) {
     // ================= LINK GROUP =================
     case 'linkgc': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return reply(mess.admin);
-      if (!isBotAdmins) return reply(mess.botadmin);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
 
       const code = await sock.groupInviteCode(m.chat);
       const urlGrup = `https://chat.whatsapp.com/${code}`;
@@ -166,8 +167,8 @@ export async function handle(ctx) {
 
     case 'resetlinkgc': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return reply(mess.admin);
-      if (!isBotAdmins) return reply(mess.botadmin);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
 
       await sock.groupRevokeInvite(m.chat);
       reply('Berhasil mereset link grup ✅');

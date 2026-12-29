@@ -31,6 +31,7 @@ export async function handle(ctx) {
     command,
     cmd,
     reply,
+    alert,
     isOwn,
     isOwner,
     quoted,
@@ -43,14 +44,14 @@ export async function handle(ctx) {
   switch (command) {
     // ================= WELCOME / GOODBYE =================
     case 'welcome': {
-      if (!isOwner) return reply(messages.owner);
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
       state.welcome = args[0] === 'on';
       reply(`—Welcome ${state.welcome ? 'ON' : 'OFF'}`);
       return true;
     }
 
     case 'goodbye': {
-      if (!isOwner) return reply(messages.owner);
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
       state.goodbye = args[0] === 'on';
       reply(`—Goodbye ${state.goodbye ? 'ON' : 'OFF'}`);
       return true;
@@ -58,7 +59,7 @@ export async function handle(ctx) {
 
     // ================= PROFILE PICTURE BOT =================
     case 'delppbot': {
-      if (!isOwner) return reply(messages.owner);
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
       await sock.removeProfilePicture(sock.user.id);
       reply('Berhasil Menghapus Gambar Profil Bot');
       return true;
@@ -66,7 +67,7 @@ export async function handle(ctx) {
 
     case 'setbotpp':
     case 'setppbot': {
-      if (!isOwner) return reply(messages.owner);
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
       if (!quoted) return reply(`Kirim/kutip gambar dengan caption ${cmd}`);
       if (!/image/.test(mime)) {
         return reply(`Kirim/kutip gambar dengan caption ${cmd}`);
@@ -89,7 +90,7 @@ export async function handle(ctx) {
 
     // ================= AUTO READ =================
     case 'autoread': {
-      if (!isOwner) return reply(messages.owner);
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
       if (args[0] === 'on') {
         state.autoread = true;
         reply('✅ Auto Read Message: ON');
@@ -106,14 +107,14 @@ export async function handle(ctx) {
 
     // ================= SELF / PUBLIC =================
     case 'self': {
-      if (!isOwner) return reply(messages.owner);
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
       state.self = true;
       reply('🤖 Bot mode SELF (hanya owner)');
       return true;
     }
 
     case 'public': {
-      if (!isOwner) return reply(messages.owner);
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
       state.self = false;
       reply('🌍 Bot mode PUBLIC (semua user)');
       return true;
@@ -124,7 +125,7 @@ export async function handle(ctx) {
     // .teststyle 628xxx → kirim showcase ke nomor lain
     case 'teststyle':
     case 'previewstyle': {
-      if (!isOwner) return reply(messages.owner);
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
 
       const targetArg = (args[0] || '').replace(/[^0-9]/g, '');
       const target = targetArg ? `${targetArg}@s.whatsapp.net` : m.chat;
@@ -177,7 +178,7 @@ export async function handle(ctx) {
 
     // ================= CASE MANAGER =================
     case 'getcase': {
-      if (!isOwn) return reply(messages.owner);
+      if (!isOwn) return alert.ownerAccesAlert(messages.owner);
       if (!text) return reply('namaCase');
       try {
         reply(Case.get(text));
@@ -188,7 +189,7 @@ export async function handle(ctx) {
     }
 
     case 'addcase': {
-      if (!isOwn) return reply(messages.owner);
+      if (!isOwn) return alert.ownerAccesAlert(messages.owner);
       if (!text) return reply('case "namacase":{ ... }');
       try {
         Case.add(text);
@@ -200,7 +201,7 @@ export async function handle(ctx) {
     }
 
     case 'delcase': {
-      if (!isOwn) return reply(messages.owner);
+      if (!isOwn) return alert.ownerAccesAlert(messages.owner);
       if (!text) return reply('namaCase');
       try {
         Case.delete(text);
@@ -212,7 +213,7 @@ export async function handle(ctx) {
     }
 
     case 'listcase': {
-      if (!isOwn) return reply(messages.owner);
+      if (!isOwn) return alert.ownerAccesAlert(messages.owner);
       try {
         reply('📜 List Case:\n\n' + Case.list());
       } catch (e) {
@@ -224,7 +225,7 @@ export async function handle(ctx) {
     // ================= OWNER TAMBAHAN =================
     case 'addowner':
     case 'addown': {
-      if (!isOwner) return reply(messages.owner);
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
       if (!m.quoted && !text) return reply('Contoh: .addowner 6285xxxx');
 
       const raw = m.quoted ? m.quoted.sender.split('@')[0] : text;
@@ -245,7 +246,7 @@ export async function handle(ctx) {
 
     case 'listowner':
     case 'listown': {
-      if (!isOwner) return reply(messages.owner);
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
       const list = readOwnerList();
       if (list.length < 1) return reply('Tidak ada owner tambahan');
       let teks = '\n *#- List all owner tambahan*\n';
@@ -262,7 +263,7 @@ export async function handle(ctx) {
 
     case 'delowner':
     case 'delown': {
-      if (!isOwner) return reply(messages.owner);
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
       if (!m.quoted && !text) return reply('6285###');
 
       const input = m.quoted

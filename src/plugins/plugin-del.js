@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PLUGINS_DIR } from '../paths.js';
 
-const handler = async (m, { reply, isOwn, text, command, mess }) => {
+const handler = async (m, { reply, isOwn, text, command, mess, alert }) => {
   try {
-    if (!isOwn) return reply(mess.owner);
+    if (!isOwn) return alert.ownerAccesAlert(mess.owner);
 
     const files = fs.readdirSync(PLUGINS_DIR).filter((f) => f.endsWith('.js'));
     if (files.length < 1) return reply('Tidak ada file plugin');

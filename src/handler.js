@@ -249,22 +249,22 @@ export default async function handler(sock, m) {
     // ---- Limit untuk non-owner non-premium (perilaku lama: tiap pesan) ----
     if (!isOwner && !isPremium) {
       if (!kurangiLimit(sender, 1)) {
-        return alert.premiumAlert('Limit habis');
+        return alert.limitAlert(
+          'Limit harian kamu habis.\n\nReset otomatis besok — atau jadi premium untuk tanpa limit.',
+        );
       }
     }
 
     // ---- Command bawaan (termasuk eval owner di blok default) ----
     await dispatchCommand(ctx);
   } catch (error) {
+    // Detail teknis tetap di log server; user dapat alert OG ramah.
+    // (Dulu: kirim ke 0@s.whatsapp.net — tidak pernah terlihat siapa pun.)
     console.error(chalk.red.bold('Error in message handler:'), error);
     if (m?.chat) {
       try {
-        await sock.sendMessage(
-          '0@s.whatsapp.net',
-          {
-            text: `❌ Error occurred:\n${error.message}\n\nPlease contact the bot owner if this persists.`,
-          },
-          { quoted: m },
+        await new AlertMessage(sock, m).systemErrorAlert(
+          'Terjadi kesalahan saat memproses permintaan kamu.\n\nCoba lagi sebentar — kalau terus-menerus, lapor owner: .owner',
         );
       } catch (sendError) {
         console.error('Failed to send error message:', sendError);

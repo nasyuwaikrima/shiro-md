@@ -18,8 +18,10 @@ import sharp from 'sharp';
 import { botName, idch } from '../config.js';
 
 /**
- * Fetch + resize thumbnail untuk kartu OG link-preview (jpegThumbnail
- * ~320px). Null kalau gagal — dekorasi OG tidak boleh mematikan pesan.
+ * Fetch + resize thumbnail untuk kartu OG link-preview — KOTAK 500px
+ * (fit cover). Rasio kotak = kartu OG lebih tinggi di client = tampil
+ * lebih besar (feedback owner: 320px landscape "kurang besar"). Null
+ * kalau gagal — dekorasi OG tidak boleh mematikan pesan.
  */
 export async function ogThumb(url) {
   if (!url) return null;
@@ -29,8 +31,8 @@ export async function ogThumb(url) {
       timeout: 10_000,
     });
     return await sharp(Buffer.from(res.data))
-      .resize({ width: 320, fit: 'inside' })
-      .jpeg({ quality: 75 })
+      .resize({ width: 500, height: 500, fit: 'cover' })
+      .jpeg({ quality: 78 })
       .toBuffer();
   } catch {
     return null;
