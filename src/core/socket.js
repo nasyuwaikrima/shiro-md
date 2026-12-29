@@ -14,6 +14,7 @@ import readline from 'node:readline/promises';
 import makeWASocket, {
   useSqliteAuthState,
   DisconnectReason,
+  isJidBroadcast,
 } from '@whiskeysockets/baileys';
 import pino from 'pino';
 import { SESSION_DIR, SESSION_DB } from '../paths.js';
@@ -55,6 +56,8 @@ export async function createSocket() {
     autoConnect: false,
     logger: pino({ level: logLevel }),
     generateHighQualityLinkPreview: true,
+    // Buang pesan broadcast list di sumber (docs: production — shouldIgnoreJid).
+    shouldIgnoreJid: (jid) => !!isJidBroadcast(jid),
     // Required untuk resend/retry & quoted message (docs: data-store).
     getMessage: async (key) => getStoredMessage(key),
     // Cache member group supaya pengiriman ke group konsisten (docs: socket-config).
@@ -111,8 +114,23 @@ export async function createSocket() {
         process.exit(1);
       }
 
-      // 403 forbidden & 411 multideviceMismatch: defaultReconnectPolicy berhenti;
-      // kode lain (408, 500, 503, 515) di-reconnect otomatis oleh Baileys.
+      // Docs: 401/403/411/440 semuanya butuh tindakan manusia — policy
+      // default berhenti reconnect, jadi proses harus dihentikan dengan jelas.
+      if (statusCode === DisconnectReason.forbidden) {
+        console.log(
+          '❌ WhatsApp menolak session (403). Buka WhatsApp di HP dan cek notifikasi/ban.',
+        );
+        process.exit(1);
+      }
+
+      if (statusCode === DisconnectReason.multideviceMismatch) {
+        console.log(
+          '❌ Session multidevice tidak cocok (411). Hapus session/ dan pair ulang.',
+        );
+        process.exit(1);
+      }
+
+      // Kode lain (408, 500, 503, 515) di-reconnect otomatis oleh Baileys.
       if (statusCode) {
         console.log(`♻️  Terputus (kode ${statusCode}) — menunggu reconnect otomatis...`);
       }

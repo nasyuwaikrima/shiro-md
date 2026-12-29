@@ -114,11 +114,13 @@ export function attachSocketExtras(sock) {
   sock.sendContact = async (jid, numbers, quoted = '', opts = {}) => {
     const list = numbers.map((i) => ({
       displayName: namaown,
+      // Format vcard mengikuti contoh docs: sending-messages#contact-cards
       vcard: [
         'BEGIN:VCARD',
         'VERSION:3.0',
         `FN:${namaown}`,
-        `TEL;type=Ponsel;waid=${i}:${i}`,
+        `ORG:Bot;${botName};`,
+        `TEL;type=CELL;type=VOICE;waid=${i}:${i}`,
         `X-WA-BIZ-NAME:${namaown}`,
         `X-WA-BIZ-DESCRIPTION:Owner ${botName}`,
         'END:VCARD',

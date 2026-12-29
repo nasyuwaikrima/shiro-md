@@ -8,7 +8,12 @@
 
 import { createSocket } from './core/socket.js';
 import { smsg } from './core/serializer.js';
-import { storeMessage, invalidateGroupMetadata } from './core/store.js';
+import {
+  storeMessage,
+  applyMessageUpdate,
+  applyReaction,
+  cacheGroupMetadata,
+} from './core/store.js';
 import GroupParticipants from './lib/participants.js';
 import handler from './handler.js';
 import { botName } from './config.js';
@@ -23,14 +28,11 @@ console.log(`
 const sock = await createSocket();
 
 // ---- Pesan masuk ----
+// Semua pesan disimpan ke store (docs: data-store — resend & quoted).
 // Hanya type 'notify' (real-time) yang diproses sebagai command.
-// History sync masuk lewat event terpisah di bawah.
 sock.ev.on('messages.upsert', async ({ messages, type }) => {
-  if (type !== 'notify') return;
-
   for (const mek of messages) {
     if (!mek.message) continue;
-    if (mek.key?.remoteJid === 'status@broadcast') continue;
 
     // Buka bungkus ephemeral (disappearing messages).
     let msg = mek;
@@ -39,6 +41,9 @@ sock.ev.on('messages.upsert', async ({ messages, type }) => {
     }
 
     storeMessage(msg);
+
+    if (type !== 'notify') continue;
+    if (msg.key?.remoteJid === 'status@broadcast') continue;
 
     try {
       const m = smsg(sock, msg);
@@ -49,20 +54,40 @@ sock.ev.on('messages.upsert', async ({ messages, type }) => {
   }
 });
 
+// ---- Update pesan: status, delete, vote poll (docs: data-store) ----
+sock.ev.on('messages.update', (updates) => {
+  for (const change of updates || []) applyMessageUpdate(change);
+});
+
+sock.ev.on('messages.reaction', (reactions) => {
+  for (const item of reactions || []) applyReaction(item);
+});
+
 // ---- History sync: simpan ke store (untuk quoted message & resend) ----
 sock.ev.on('messaging-history.set', ({ messages }) => {
   for (const msg of messages || []) storeMessage(msg);
 });
 
 // ---- Event group ----
+// Cache metadata group di-refresh (bukan cuma di-invalidate) supaya
+// cachedGroupMetadata selalu berisi data segar — pola docs: production.
+async function refreshGroupMetadata(id) {
+  if (!id) return;
+  try {
+    cacheGroupMetadata(id, await sock.groupMetadata(id));
+  } catch {
+    // group mungkin sudah ditinggalkan / tidak bisa dibaca
+  }
+}
+
 sock.ev.on('group-participants.update', async (update) => {
-  invalidateGroupMetadata(update.id);
+  await refreshGroupMetadata(update.id);
   await GroupParticipants(sock, update);
 });
 
-sock.ev.on('groups.update', (updates) => {
-  for (const u of updates) {
-    if (u.id) invalidateGroupMetadata(u.id);
+sock.ev.on('groups.update', async (updates) => {
+  for (const { id } of updates || []) {
+    await refreshGroupMetadata(id);
   }
 });
 
