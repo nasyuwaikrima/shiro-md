@@ -39,6 +39,23 @@ Channel utama diganti ke **Shiro - MD** (`120363276206770314@newsletter`,
 invite `0029VaeNhn28V0tllW8HWs2R`); channel lama dihapus dari config.
 `idch` dan `autoFollowChannels` kini channel yang sama.
 
+## Revisi v2.0 — 29 Desember 2026 (alert OG — bentuk final)
+
+Owner menolak thumbnail besar (v1.2 header image) dan semua gaya teks
+(opsi A/B/C). Bentuk final = **kartu OG (Open Graph link-preview)** —
+thumbnail + judul + deskripsi seperti preview link WhatsApp:
+
+- `sendAlert()` → teks + `linkPreview` { matched-text (link channel),
+  title, description ≤140 karakter, jpegThumbnail ~320px } + label channel.
+- Bentuk wire = `extendedTextMessage` previewType 0 — preview link OG
+  standar WhatsApp, BUKAN externalAdReply (yang masih terlarang).
+- Thumbnail per jenis alert tetap (ALERT_THUMBS); fetch gagal → fallback
+  teks + label (URL channel di teks memicu OG otomatis).
+- `ogThumb()` (sharp + axios) kembali ke style.js — khusus thumbnail OG,
+  bukan byte externalAdReply yang dulu mati.
+- Link invite channel di config (`channelInvite`) — satu sumber untuk
+  matched-text kartu OG dan promo channel di alert.
+
 ## Prinsip
 
 Satu sistem dekorasi untuk semua pesan: `src/lib/style.js` →

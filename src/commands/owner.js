@@ -6,6 +6,7 @@ import { OWNER_DB } from '../paths.js';
 import { owner as configOwner, mess, thumbnail } from '../config.js';
 import { state } from '../state.js';
 import { styleContext } from '../lib/style.js';
+import { AlertMessage } from '../lib/alert.js';
 import { Case } from '../lib/case-manager.js';
 
 function readOwnerList() {
@@ -159,21 +160,9 @@ export async function handle(ctx) {
         opts,
       );
 
-      // 3/3 — contoh alert v1.2: banner header image + tombol fungsional
-      await sock.sendMessage(
-        target,
-        {
-          interactive: {
-            header: { image: { url: 'https://files.catbox.moe/7ollwi' } },
-            body: '【 3/3 】Contoh alert v1.2: banner header image per-jenis + teks + tombol fungsional. Tiap jenis (premium, limit, owner-access, processing, input) punya gambar sendiri.',
-            footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
-            nativeFlow: {
-              buttons: [{ type: 'quick_reply', id: '.owner', text: '👑 Owner' }],
-            },
-          },
-          contextInfo: styleContext(),
-        },
-        opts,
+      // 3/3 — contoh alert v2.0 (kartu OG): jalur produksi persis
+      await new AlertMessage(sock, { ...m, chat: target }).premiumAlert(
+        'Fitur ini khusus pengguna PREMIUM.\n\nHubungi owner untuk upgrade — akses unlimited + prioritas.',
       );
 
       if (target === m.chat) {
