@@ -315,7 +315,7 @@ export default async function handler(sock, m) {
       // Prefix jelas = dia memanggil command, bukan nanya ke AI.
       if (tanya && prefix === '') {
         if (bolehTanya(sender) || isOwner) {
-          await lightFeedback(ctx);
+          const stopAnimasi = await lightFeedback(ctx);
           try {
             const jawaban = await tanyaShiro({
               chatId: m.chat,
@@ -323,9 +323,12 @@ export default async function handler(sock, m) {
               pushname,
               groupName: groupMetadata.subject || '',
             });
+            // Animasi jam berhenti dulu — tick jangan menimpa emoji akhir.
+            stopAnimasi();
             await reply(jawaban);
             await reactOnly(ctx, '✅');
           } catch (err) {
+            stopAnimasi();
             console.error('[ai] gagal:', err?.message || err);
             await reply('Aduh, otakku lagi nyetel ulang 🫠 Coba tanya lagi sebentar ya!').catch(() => {});
             await reactOnly(ctx, '❌');
