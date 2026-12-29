@@ -22,6 +22,7 @@ import { AlertMessage } from './lib/alert.js';
 import { startFeedback, endFeedback } from './lib/feedback.js';
 import { cekJawaban } from './lib/games.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
+import { isPremiumGroup, getGroup } from './lib/groups.js';
 import { cacheGroupMetadata } from './core/store.js';
 import { wasSentByUs } from './core/socket-extras.js';
 import { handlePlugins, pluginMatches, loadPlugins } from './core/plugin-loader.js';
@@ -210,6 +211,27 @@ export default async function handler(sock, m) {
     // ---- Helpers ----
     const reply = (teks) => sock.sendMessage(m.chat, { text: teks }, { quoted: m });
     const alert = new AlertMessage(sock, m);
+
+    // ---- Antilink (fitur grup premium) ----
+    // Link invite grup dari non-admin dihapus. Butuh bot admin (wewenang
+    // delete). Admin & owner lolos — mereka berhak share link.
+    if (
+      isGroup &&
+      !isAdmins &&
+      !isOwner &&
+      isBotAdmins &&
+      isPremiumGroup(m.chat) &&
+      getGroup(m.chat).antilink &&
+      /chat\.whatsapp\.com\/\w+/i.test(m.body || '')
+    ) {
+      try {
+        await sock.sendMessage(m.chat, { delete: m.key });
+      } catch {
+        // delete gagal (permission berubah) — lanjut kirim peringatan
+      }
+      await reply('⚠️ Link grup terdeteksi & dihapus (antilink ON).').catch(() => {});
+      return;
+    }
 
     // ---- Log pesan masuk ----
     console.log(

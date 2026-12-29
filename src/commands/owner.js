@@ -14,6 +14,11 @@ import {
   parseDuration,
   sisaWaktu,
 } from '../lib/bans.js';
+import {
+  setGroupPremium,
+  unsetGroupPremium,
+  isPremiumGroup,
+} from '../lib/groups.js';
 
 function readOwnerList() {
   try {
@@ -261,6 +266,46 @@ export async function handle(ctx) {
         `◉ ${b.jid.split('@')[0]}\n  sisa ${sisaWaktu(b.until)} · oleh ${b.by.split('@')[0]} · ${b.reason}`,
       );
       return reply(`🚫 *Daftar Ban (${bans.length})*\n\n${lines.join('\n')}`);
+    }
+
+    // ================= TIER GRUP (PREMIUM) =================
+    case 'setgroupprem': {
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
+      if (!m.isGroup) return reply('Jalankan di dalam grup yang mau di-upgrade.');
+
+      // .setgroupprem / .setgroupprem 30d / .setgroupprem perm
+      const durationMs = args[0] ? parseDuration(args[0]) : null;
+      if (args[0] && durationMs === undefined) {
+        return reply('Durasi nggak valid. Contoh: .setgroupprem 30d · .setgroupprem perm');
+      }
+
+      const until = setGroupPremium(m.chat, durationMs);
+      return reply(
+        `💎 Grup ini sekarang *premium*.\n` +
+          (until ? `Sewa berlaku sisa: ${sisaWaktu(until)}` : 'Berlaku permanen.'),
+      );
+    }
+
+    case 'unsetgroupprem': {
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
+      if (!m.isGroup) return reply('Jalankan di dalam grupnya.');
+
+      const removed = unsetGroupPremium(m.chat);
+      return reply(
+        removed
+          ? '✅ Grup ini diturunkan ke tier gratis.'
+          : 'Grup ini memang bukan premium.',
+      );
+    }
+
+    case 'cekpremgroup': {
+      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
+      if (!m.isGroup) return reply('Jalankan di dalam grupnya.');
+      return reply(
+        isPremiumGroup(m.chat)
+          ? '💎 Grup ini premium.'
+          : '🆓 Grup ini tier gratis.',
+      );
     }
 
     // ================= OWNER TAMBAHAN =================
