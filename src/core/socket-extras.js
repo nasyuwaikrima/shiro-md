@@ -10,18 +10,50 @@ import path from 'node:path';
 import { jidDecode } from '@whiskeysockets/baileys';
 import { getBuffer, getSizeMedia } from '../utils/message.js';
 import { botName, namaown } from '../config.js';
-import { ROOT } from '../paths.js';
+import { ROOT, SESSION_DIR } from '../paths.js';
 
+// ID pesan yang dikirim bot disimpan PERSISTEN ke session/sent-ids.json.
+// Kenapa? Setelah restart, cache memory kosong — WhatsApp bisa merahdelivered
+// pesan lama (termasuk balasan bot sendiri) dan tanpa catatan ini bot akan
+// membalas pesan basi = spam. File kecil, di-debounce, cap 2000 entri.
 const MAX_SENT_IDS = 2000;
+const SENT_IDS_FILE = path.join(SESSION_DIR, 'sent-ids.json');
 const sentIds = new Set();
+let saveTimer = null;
+
+export function initSentCache() {
+  try {
+    const arr = JSON.parse(fs.readFileSync(SENT_IDS_FILE, 'utf8'));
+    if (Array.isArray(arr)) {
+      for (const id of arr) sentIds.add(id);
+    }
+  } catch {
+    // belum ada / korup — mulai kosong
+  }
+}
+
+function scheduleSaveSentIds() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    try {
+      fs.mkdirSync(SESSION_DIR, { recursive: true });
+      fs.writeFileSync(SENT_IDS_FILE, JSON.stringify([...sentIds]));
+    } catch {
+      // abaikan gagal tulis cache
+    }
+  }, 2000);
+  saveTimer.unref?.();
+}
 
 function recordSentId(id) {
-  if (!id) return;
+  if (!id || sentIds.has(id)) return;
   sentIds.add(id);
   if (sentIds.size > MAX_SENT_IDS) {
     const oldest = sentIds.values().next().value;
     sentIds.delete(oldest);
   }
+  scheduleSaveSentIds();
 }
 
 /** True kalau ID pesan ini dibuat oleh bot sendiri (via sendMessage). */

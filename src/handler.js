@@ -42,6 +42,16 @@ export default async function handler(sock, m) {
     // Echo pesan kiriman bot sendiri (pesan ketikan owner dari HP tetap diproses).
     if (m.fromMe && wasSentByUs(m.id)) return;
 
+    // Age guard: setelah restart/redelivery, WhatsApp bisa menghantarkan
+    // pesan lama lagi. Membalas pesan basi = spam. Lewati yang lebih tua
+    // dari 10 menit.
+    const rawTs = m.messageTimestamp;
+    const tsSec =
+      typeof rawTs === 'object' && rawTs?.toNumber
+        ? rawTs.toNumber()
+        : Number(rawTs ?? 0);
+    if (tsSec && Date.now() - tsSec * 1000 > 10 * 60 * 1000) return;
+
     // ---- Identitas pengirim (bisa JIDPN atau LID) ----
     const sender = m.sender;
     const senderNumbers = [sender, m.senderAlt].filter(Boolean);
