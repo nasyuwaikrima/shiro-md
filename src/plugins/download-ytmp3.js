@@ -45,5 +45,7 @@ async function handler(m, { text, usedPrefix, command, sock }) {
 handler.help = ['ytmp3 <url>'];
 handler.tags = ['downloader'];
 handler.command = /^(ytmp3)$/i;
+// Konsisten dengan MARKERS Ⓟ di registry — plugin-loader menegakkan.
+handler.premium = true;
 
 export default handler;
