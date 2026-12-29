@@ -1,49 +1,14 @@
 // Sistem dekorasi pesan gaya Shiro: externalAdReply (kartu foto) +
 // forwardedNewsletterMessageInfo (label channel) + contextInfo lengkap.
 //
-// Kenapa tidak cukup kirim contextInfo mentah seperti base Baileys 6?
-// Baileys 7 TIDAK lagi memproses gula `externalAdReply.thumbnailUrl` —
-// tidak ada kode processing di library-nya. Field proto-nya masih ada
-// (protococktail), jadi kita bangun sendiri: fetch thumbnail → resize
-// JPEG via sharp → kirim sebagai `thumbnail` (Uint8Array) + `thumbnailUrl`
-// sekaligus, supaya klien mana pun yang bisa merender tetap merender.
-//
-// Gagal fetch thumbnail? Kartu tetap dikirim dengan thumbnailUrl saja —
-// pesan tidak pernah gagal cuma karena dekorasi.
+// Kartu pakai thumbnailUrl SAJA — mekanisme standar: klien penerima yang
+// fetch gambarnya. Byte thumbnail mentah (sugar buatan base lama: fetch →
+// sharp → field `thumbnail`) DIHUJAN setelah bisect .dbg membuktikan
+// server menolak tanpa ack (zero status=2) setiap pesan yang memuat
+// externalAdReply berisi byte mentah. Jangan pasang kembali tanpa bukti
+// server menerima bentuk itu.
 
-import axios from 'axios';
-import sharp from 'sharp';
 import { botName, idch, thumbnail as botThumbnail, website } from '../config.js';
-
-const THUMB_CACHE = new Map();
-const MAX_CACHE = 20;
-const FETCH_TIMEOUT_MS = 10_000;
-
-/** Fetch + resize thumbnail jadi JPEG 640x360 (16:9). Cache per URL. */
-async function makeThumbnail(url) {
-  if (!url) return null;
-  if (THUMB_CACHE.has(url)) return THUMB_CACHE.get(url);
-
-  const job = (async () => {
-    try {
-      const res = await axios.get(url, {
-        responseType: 'arraybuffer',
-        timeout: FETCH_TIMEOUT_MS,
-      });
-      const jpeg = await sharp(Buffer.from(res.data))
-        .resize(640, 360, { fit: 'cover' })
-        .jpeg({ quality: 70 })
-        .toBuffer();
-      if (THUMB_CACHE.size > MAX_CACHE) THUMB_CACHE.clear();
-      return new Uint8Array(jpeg);
-    } catch {
-      return null; // dekorasi gagal ≠ pesan gagal
-    }
-  })();
-
-  THUMB_CACHE.set(url, job);
-  return job;
-}
 
 /** Label "diteruskan dari channel" — pakai idch dari config. */
 export function newsletterInfo(name = botName) {
@@ -82,8 +47,6 @@ export async function adReply({
   };
   if (sourceUrl || website) info.sourceUrl = sourceUrl || website;
 
-  const thumb = await makeThumbnail(url);
-  if (thumb) info.thumbnail = thumb;
   return info;
 }
 
