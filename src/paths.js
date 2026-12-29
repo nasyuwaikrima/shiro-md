@@ -17,4 +17,5 @@ export const USERS_DB = path.join(DATA_DIR, 'users.json');
 export const OWNER_DB = path.join(DATA_DIR, 'owner.json');
 export const PREMIUM_DB = path.join(DATA_DIR, 'premium.json');
 export const BANS_DB = path.join(DATA_DIR, 'bans.json');
+export const GROUPS_DB = path.join(DATA_DIR, 'groups.json');
 export const SESSION_DB = path.join(SESSION_DIR, 'shiro.db');

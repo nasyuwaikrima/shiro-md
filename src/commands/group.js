@@ -1,4 +1,23 @@
-// Command group: promote/demote, buka/tutup, tagall, hidetag, kick, link.
+// Command group: promote/demote, buka/tutup, tagall, hidetag, kick, link,
+// plus pengelolaan tier (groupinfo, antilink, welcome custom).
+
+import {
+  getGroup,
+  isPremiumGroup,
+  setAntilink,
+  setCustomWelcome,
+} from '../lib/groups.js';
+import { parseDuration, sisaWaktu } from '../lib/bans.js';
+
+/** Grup premium? Kalau bukan, kirim promosi upgrade — return true. */
+function tolakGrupFree(alert, namafitur) {
+  alert.premiumAlert(
+    `${namafitur} ini fitur grup *premium* 💎\n\n` +
+      'Grup kamu masih tier gratis — command dasar tetap jalan semua.\n' +
+      'Mau upgrade grup ini? Owner saja: ketik .owner',
+  );
+  return true;
+}
 
 export async function handle(ctx) {
   const {
@@ -16,6 +35,7 @@ export async function handle(ctx) {
     isBotAdmins,
     participants,
     groupMetadata,
+    groupName,
     mess,
     quoted,
     q,
@@ -175,6 +195,77 @@ export async function handle(ctx) {
 
       await sock.groupRevokeInvite(m.chat);
       reply('Berhasil mereset link grup ✅');
+      return true;
+    }
+
+    // ================= GROUP INFO =================
+    case 'groupinfo': {
+      if (!isGroup) return reply(mess.group);
+
+      const g = getGroup(m.chat);
+      const prem = isPremiumGroup(m.chat);
+      const tierLine = prem
+        ? `💎 Premium${g.premiumUntil ? ` (sewa sisa ${sisaWaktu(g.premiumUntil)})` : ''}`
+        : '🆓 Gratis — fitur dasar terbuka semua';
+
+      const lines = [
+        `◉ Nama  : ${groupName}`,
+        `◉ Tier  : ${tierLine}`,
+        `◉ Member: ${participants.length}`,
+        `◉ Antilink: ${g.antilink ? 'ON' : 'OFF'}${prem ? '' : ' (premium)'}`,
+        `◉ Welcome custom: ${g.customWelcome ? 'ada' : 'default'}${prem ? '' : ' (premium)'}`,
+      ];
+
+      await sock.sendMessage(
+        m.chat,
+        {
+          text: `┎━━◈ ·「 Info Grup 」· ━━━━◈\n┃\n${lines.map((l) => `┃  ${l}`).join('\n')}\n┃\n┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►`,
+          contextInfo: { mentionedJid: [] },
+        },
+        { quoted: m },
+      );
+      return true;
+    }
+
+    // ================= ANTILINK (premium grup) =================
+    case 'antilink': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Antilink');
+
+      const on = /on|aktif/i.test(text);
+      const off = /off|mati/i.test(text);
+      if (!on && !off) {
+        return reply(`Antilink saat ini: *${getGroup(m.chat).antilink ? 'ON' : 'OFF'}*\nContoh: .antilink on`);
+      }
+
+      setAntilink(m.chat, on);
+      reply(
+        on
+          ? '✅ Antilink ON — link grup dari non-admin akan dihapus otomatis.'
+          : '❌ Antilink OFF.',
+      );
+      return true;
+    }
+
+    // ================= WELCOME CUSTOM (premium grup) =================
+    case 'welcomeset': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Welcome custom');
+
+      if (!text) {
+        return reply(
+          'Teks welcome-nya mana?\nPlaceholder: {user} {grup} {total}\nContoh: .welcomeset Selamat datang {user} di {grup}! Sekarang kita {total} orang.',
+        );
+      }
+      if (/^(hapus|reset|default)$/i.test(text.trim())) {
+        setCustomWelcome(m.chat, null);
+        return reply('✅ Welcome kembali ke default.');
+      }
+
+      setCustomWelcome(m.chat, text);
+      reply('✅ Welcome custom tersimpan.');
       return true;
     }
 

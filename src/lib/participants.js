@@ -1,7 +1,10 @@
 // Handler event group-participants.update: welcome, goodbye, promote, demote.
+// Welcome bisa custom per grup (fitur premium — placeholder {user} {grup}
+// {total} dipakai di sini).
 
 import { thumb } from '../config.js';
 import { state } from '../state.js';
+import { getGroup } from './groups.js';
 
 export default async function GroupParticipants(conn, { id, participants, action, author }) {
   try {
@@ -21,14 +24,22 @@ export default async function GroupParticipants(conn, { id, participants, action
       const number = jid.split('@')[0];
 
       switch (action) {
-        case 'add':
+        case 'add': {
           if (!state.welcome) return;
+          const custom = getGroup(id).customWelcome;
+          const teks = custom
+            ? custom
+                .replaceAll('{user}', `@${number}`)
+                .replaceAll('{grup}', subject)
+                .replaceAll('{total}', String(sisaMember))
+            : `👋 Selamat datang @${number} di *${subject}*\n\n👥 Total member: ${sisaMember}`;
           await conn.sendMessage(id, {
-            text: `👋 Selamat datang @${number} di *${subject}*\n\n👥 Total member: ${sisaMember}`,
+            text: teks,
             mentions: [jid],
             contextInfo: { mentionedJid: [jid] },
           });
           break;
+        }
 
         case 'remove':
           if (!state.goodbye) return;
