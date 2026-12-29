@@ -13,10 +13,12 @@ import { owner as configOwner, mess, prefa } from './config.js';
 import { state } from './state.js';
 import { getUser, createUser, kurangiLimit } from './lib/users.js';
 import { AlertMessage } from './lib/alert.js';
+import { startFeedback, endFeedback } from './lib/feedback.js';
 import { cacheGroupMetadata } from './core/store.js';
 import { wasSentByUs } from './core/socket-extras.js';
-import { handlePlugins } from './core/plugin-loader.js';
+import { handlePlugins, pluginMatches, loadPlugins } from './core/plugin-loader.js';
 import { dispatchCommand } from './commands/index.js';
+import { isKnownCommand } from './lib/registry.js';
 import { fetchJson, sleep, formatSize } from './utils/message.js';
 import { styleContext, newsletterInfo } from './lib/style.js';
 import { smsg } from './core/serializer.js';
@@ -238,33 +240,25 @@ export default async function handler(sock, m) {
       style: { styleContext, newsletterInfo },
     };
 
-    // ---- Reaction feedback: pesan user direact lebih dulu (⏳), balasan
-    // menyusul; ✅ kalau selesai, ❌ kalau error.
-    //
-    // Baileys 7 TIDAK punya sock.react() — reaction dikirim lewat
-    // sendMessage { react: { key, text } }. Dan KEY WAJIB key asli pesan:
-    // remoteJid jangan dinormalisasi ke PN — referensinya jadi tidak match
-    // dan reaction diam-diam tidak tampil (insiden 29 Des 22.39, log tanpa
-    // [react] gagal = terkirim tapi tidak match).
-    const react = async (emoji) => {
-      try {
-        await sock.sendMessage(m.key.remoteJid, {
-          react: { key: m.key, text: emoji },
-        });
-      } catch (err) {
-        console.warn('[react] gagal:', err?.message || err);
-      }
-    };
-    if (ctx.isCmd) await react('⏳');
+    // ---- Command beneran? ----
+    // prefa memuat '' sehingga isCmd true untuk SEMUA teks — tanpa gate
+    // tambahan, obrolan biasa ("halo") ikut dapat sticker + jeda + potong
+    // limit. Feedback lengkap hanya untuk: berprefix jelas, ATAU kata
+    // pertamanya memang command yang dikenal (registry/plugin).
+    const plugins = await loadPlugins();
+    const isRealCommand =
+      isCmd && (prefix !== '' || isKnownCommand(command) ||
+        plugins.some((p) => pluginMatches(p, command)));
 
-    // ---- Sticker processing untuk SEMUA command — visual "sedang proses"
-    // muncul sebelum hasil (owner: "semua proses kirim sticker dulu sama
-    // reaction"). Aset data/stickers/processing.webp. ----
-    if (ctx.isCmd) await alert.sendProcessingSticker();
+    // ---- Pacing & loading: ⏳ → sticker processing → typing → jeda acak
+    // → hasil → ✅/❌. Semua di modul lib/feedback.js supaya rangkaiannya
+    // satu sumber dan konsisten (reaction pakai key asli pesan — remoteJid
+    // jangan dinormalisasi, insiden 29 Des 22.39). ----
+    if (isRealCommand) await startFeedback(ctx);
 
     try {
       // ---- Plugin (command tambahan komunitas, tanpa edit core) ----
-      await handlePlugins(m, command, ctx);
+      await handlePlugins(m, command, ctx, plugins);
 
       // ---- Auto read ----
       if (state.autoread) {
@@ -274,7 +268,7 @@ export default async function handler(sock, m) {
       // ---- Limit untuk non-owner non-premium (perilaku lama: tiap pesan) ----
       if (!isOwner && !isPremium) {
         if (!kurangiLimit(sender, 1)) {
-          await react('✅');
+          await endFeedback(ctx, false);
           return alert.limitAlert(
             'Limit harian kamu habis.\n\nReset otomatis besok — atau jadi premium untuk tanpa limit.',
           );
@@ -283,9 +277,9 @@ export default async function handler(sock, m) {
 
       // ---- Command bawaan (termasuk eval owner di blok default) ----
       await dispatchCommand(ctx);
-      if (ctx.isCmd) await react('✅');
+      if (isRealCommand) await endFeedback(ctx, true);
     } catch (err) {
-      if (ctx.isCmd) await react('❌');
+      if (isRealCommand) await endFeedback(ctx, false);
       throw err;
     }
   } catch (error) {
