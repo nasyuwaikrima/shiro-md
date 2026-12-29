@@ -19,8 +19,11 @@ export const autoFollowChannels = [
   '120363424163797384@newsletter',
 ];
 
-/** Channel info utama (dipakai di template pesan). */
-export const idch = '120363426852106510@newsletter';
+/** Channel info utama (dipakai di template pesan).
+ *  HARUS salah satu channel di autoFollowChannels — label "diteruskan dari
+ *  channel" yang menunjuk channel asing/tidak dikenal bikin klien WhatsApp
+ *  buang pesan senyap (silent drop). */
+export const idch = '120363423625415506@newsletter';
 
 /** Prefix command. String kosong '' artinya tanpa prefix. */
 export const prefa = ['', '!', '.', ',', '/', '🐤', '🗿'];

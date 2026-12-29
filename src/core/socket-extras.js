@@ -68,6 +68,26 @@ export function attachSocketExtras(sock) {
     const result = await originalSendMessage(...args);
     const sent = Array.isArray(result) ? result : [result];
     for (const msg of sent) recordSentId(msg?.key?.id);
+
+    // [DIAG-SEND] jenis konten + dekorasi per kiriman — dikorelasikan dengan
+    // log [DIAG] receipt (messages.update) lewat id pesan, supaya ketemu
+    // persis kombinasi konten yang di-drop server/klien.
+    try {
+      const [jid, content] = args;
+      const kind =
+        Object.keys(content || {}).find((k) => k !== 'contextInfo') || '?';
+      const ctx = content?.contextInfo;
+      const deco = ctx?.forwardedNewsletterMessageInfo
+        ? 'newsletter'
+        : ctx?.externalAdReply
+          ? 'card'
+          : 'plain';
+      console.log(
+        `[DIAG-SEND] → ${jid} kind=${kind} deco=${deco} id=${sent[0]?.key?.id || '?'}`,
+      );
+    } catch {
+      // diagnostik saja — jangan pernah gagalkan pengiriman
+    }
     return result;
   };
 
