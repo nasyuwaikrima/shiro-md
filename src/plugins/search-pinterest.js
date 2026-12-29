@@ -2,7 +2,7 @@
 // Command: .pin <query>
 
 const handler = async (m, { conn, text, command }) => {
-  if (!text) return m.reply(`Example: .${command} furina`);
+  if (!text) return m.reply(`Contoh: .${command} cat aesthetic`);
 
   await conn.sendMessage(m.chat, { react: { text: '🕓', key: m.key } });
 

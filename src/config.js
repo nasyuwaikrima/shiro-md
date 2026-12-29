@@ -7,7 +7,7 @@
 export const owner = ['6282224406499'];
 
 /** Nama owner, dipakai di menu dan vcard. */
-export const namaown = 'nasyuwa';
+export const namaown = 'nasyuwaikrima';
 
 /** Nama bot yang tampil di menu. */
 export const botName = 'Shiro MD';
