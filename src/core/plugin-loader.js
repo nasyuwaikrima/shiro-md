@@ -50,10 +50,19 @@ function matchCommand(plugin, commandText) {
   return plugin.command.some((c) => c.toLowerCase() === commandText.toLowerCase());
 }
 
-export async function handlePlugins(m, commandText, ctx) {
-  const plugins = await loadPlugins();
+/** Command plugin cocok dengan nama/teks? (dipakai handler untuk gate). */
+export function pluginMatches(plugin, commandText) {
+  try {
+    return matchCommand(plugin, commandText);
+  } catch {
+    return false;
+  }
+}
 
-  for (const plugin of plugins) {
+export async function handlePlugins(m, commandText, ctx, plugins = null) {
+  // Daftar plugin boleh dipass dari handler yang sudah memuatnya sekali
+  // per pesan (hot-reload tetap jalan karena loadPlugins cache-busting).
+  for (const plugin of plugins ?? (await loadPlugins())) {
     if (!matchCommand(plugin, commandText)) continue;
 
     // Permission otomatis berdasarkan property di plugin — penolakan lewat

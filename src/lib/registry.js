@@ -93,6 +93,35 @@ export function buildRegistry() {
   return byCategory;
 }
 
+/** Lookup: nama command → entri registry-nya (dengan alias ter-map). */
+let commandIndex = null;
+export function commandIndexCache() {
+  if (commandIndex) return commandIndex;
+  commandIndex = new Map();
+  for (const items of Object.values(buildRegistry())) {
+    for (const it of items) {
+      commandIndex.set(it.cmd.toLowerCase(), it);
+      for (const a of it.aliases) commandIndex.set(a.toLowerCase(), it);
+    }
+  }
+  return commandIndex;
+}
+
+/**
+ * True kalau nama command dikenal (bawaan atau plugin).
+ * Cache registry dibuang lewat invalidateCommandIndex() saat case ditambah
+ * lewat .addcase — tanpa ini index bisa basi sampai bot restart.
+ */
+export function invalidateCommandIndex() {
+  commandIndex = null;
+}
+
+/** Command dikenal registry bawaan? (plugin dicek terpisah — async). */
+export function isKnownCommand(name) {
+  if (!name) return false;
+  return commandIndexCache().has(name.toLowerCase());
+}
+
 /** Nama command dari properti .command plugin (array atau regex). */
 function namesFromCommand(command) {
   if (Array.isArray(command)) return command.map(String);
