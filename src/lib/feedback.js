@@ -36,6 +36,11 @@ async function react(ctx, emoji) {
   }
 }
 
+/** React satu emoji — dipakai modul lain (mis. pacing ringan AI). */
+export async function reactOnly(ctx, emoji) {
+  return react(ctx, emoji);
+}
+
 /** Presence typing — best effort, gagal diabaikan. */
 async function presence(ctx, mode) {
   try {
@@ -43,6 +48,13 @@ async function presence(ctx, mode) {
   } catch {
     // beberapa server menolak presence di chat tertentu — bukan fatal
   }
+}
+
+/** Pacing ringan tanpa sticker: ⏳ + typing + jeda pendek. */
+export async function lightFeedback(ctx) {
+  await react(ctx, '⏳');
+  await jeda(JEDA_STICKER);
+  await presence(ctx, 'composing');
 }
 
 /**
