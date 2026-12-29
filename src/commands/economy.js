@@ -81,9 +81,12 @@ Balik besok lagi — streak makin panjang, reward makin besar.`,
     }
 
     // ================= REFERRAL =================
+    // Registry menemukan case dari pola "case 'nama'" yang diikuti kurung
+    // buka — tanpa blok {}, .ref/.referral tidak muncul di menu.
     case 'ref':
-    case 'referral':
+    case 'referral': {
       return handleReferral(ctx);
+    }
 
     // ================= GAME TEBAK =================
     case 'tebak': {
