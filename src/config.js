@@ -23,7 +23,7 @@ export const autoFollowChannels = [
 export const idch = '120363426852106510@newsletter';
 
 /** Prefix command. String kosong '' artinya tanpa prefix. */
-export const prefa = ['', '!', '.', ',', '🐤', '🗿'];
+export const prefa = ['', '!', '.', ',', '/', '🐤', '🗿'];
 
 /** Thumbnail default untuk pesan interaktif. */
 export const thumbnail = 'https://lunara.drizznesiasite.biz.id/f/ApAdiHpYChQf.jpg';
