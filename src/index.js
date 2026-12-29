@@ -61,6 +61,17 @@ sock.ev.on('messages.upsert', async ({ messages, type }) => {
 // ---- Update pesan: status, delete, vote poll (docs: data-store) ----
 sock.ev.on('messages.update', (updates) => {
   for (const change of updates || []) applyMessageUpdate(change);
+
+  // [DIAG] receipt pesan kiriman bot — bukti nyata sampai/tidaknya balasan
+  // ke server. Status: 2=server_ack, 3=delivered, 4=read. Habis nanti
+  // diagnosa, blok ini boleh dihapus.
+  for (const change of updates || []) {
+    if (change.key?.fromMe && change.update?.status !== undefined) {
+      console.log(
+        `[DIAG] → ${change.key.remoteJid} id=${change.key.id} status=${change.update.status}`,
+      );
+    }
+  }
 });
 
 sock.ev.on('messages.reaction', (reactions) => {
