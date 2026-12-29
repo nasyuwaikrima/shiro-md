@@ -92,19 +92,25 @@ export class AlertMessage {
     return this.send(text, '👑 OWNER ACCESS ONLY', 'owner');
   }
 
-  proccessAlert(text) {
-    // Sticker animasi processing (aset: data/stickers/processing.webp —
-    // hasil konversi GIF owner via sharp). Sticker tidak bisa bawa teks —
-    // visual loading bicara sendiri; reaction ⏳ di pesan user tetap.
-    // Aset hilang? Fallback ke alert interaktif statis.
+  /** Kirim sticker processing; false kalau aset hilang/kirim gagal. */
+  async sendProcessingSticker() {
     const stickerPath = path.join(DATA_DIR, 'stickers', 'processing.webp');
-    if (fs.existsSync(stickerPath)) {
-      return this.sock.sendMessage(
+    if (!fs.existsSync(stickerPath)) return false;
+    try {
+      return await this.sock.sendMessage(
         this.m.chat,
         { sticker: fs.readFileSync(stickerPath) },
         { quoted: this.m },
       );
+    } catch (err) {
+      console.warn('[processing sticker] gagal:', err?.message || err);
+      return false;
     }
+  }
+
+  async proccessAlert(text) {
+    const sent = await this.sendProcessingSticker();
+    if (sent) return sent;
     return this.send(text, '⏳ PROCESSING REQUEST', 'processing');
   }
 
