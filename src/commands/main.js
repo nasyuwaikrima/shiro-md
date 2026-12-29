@@ -1,36 +1,17 @@
-// Command utama: menu, ping, runtime, owner, saldo, info channel, fitur.
+// Command utama: menu (kategori + status user + info bot), ping, runtime,
+// owner, saldo, info channel, fitur.
 
-import fs from 'node:fs';
-import { botName, thumbnail, owner } from '../config.js';
+import { botName, thumbnail, owner, website } from '../config.js';
 import { runtime } from '../utils/message.js';
 import { styleContext } from '../lib/style.js';
-import { COMMANDS_DIR, PLUGINS_DIR } from '../paths.js';
-
-/** Hitung jumlah case di semua file command. */
-function countCases() {
-  let total = 0;
-  for (const file of fs.readdirSync(COMMANDS_DIR)) {
-    if (!file.endsWith('.js')) continue;
-    const source = fs.readFileSync(`${COMMANDS_DIR}/${file}`, 'utf8');
-    const matches = source.match(/case\s+['"`][^'"`]+['"`]\s*:/g);
-    total += matches ? matches.length : 0;
-  }
-  return total;
-}
-
-/** Hitung jumlah file plugin. */
-function countPlugins() {
-  if (!fs.existsSync(PLUGINS_DIR)) return 0;
-  return fs
-    .readdirSync(PLUGINS_DIR)
-    .filter((f) => f.endsWith('.js') && !f.startsWith('_')).length;
-}
-
-function totalFiturText() {
-  const CASE = countCases();
-  const PLG = countPlugins();
-  return `CASE : ${CASE}\nPLUGIN : ${PLG}\n\nTOTAL FITUR : ${CASE + PLG}`;
-}
+import { state } from '../state.js';
+import { msUntilLimitReset, LIMIT_MAX } from '../lib/users.js';
+import {
+  buildRegistry,
+  pluginCommands,
+  CATEGORY_META,
+  CATEGORY_ALIAS,
+} from '../lib/registry.js';
 
 function greetingByHour() {
   const hours = new Date().getHours();
@@ -43,8 +24,166 @@ function greetingByHour() {
   return { greeting: 'ꜱᴇʟᴀᴍᴀᴛ ᴍᴀʟᴀᴍ', mood: 'ɴɪᴋᴍᴀᴛɪ ᴍᴀʟᴀᴍᴍᴜ ◉' };
 }
 
+
+/** Format ms → "HH:MM:SS" (countdown reset limit). */
+function hms(ms) {
+  const s = Math.floor(ms / 1000);
+  const h = String(Math.floor(s / 3600)).padStart(2, '0');
+  const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const sec = String(s % 60).padStart(2, '0');
+  return `${h}:${m}:${sec}`;
+}
+
+/** Bar limit 10 blok: ▰▰▰▱▱▱▱▱▱▱. */
+function limitBar(cur, max) {
+  const ratio = max > 0 ? Math.max(0, Math.min(1, cur / max)) : 0;
+  const filled = Math.round(ratio * 10);
+  return '▰'.repeat(filled) + '▱'.repeat(10 - filled);
+}
+
+/** Penanda fitur: 🆕 baru · Ⓛ limit · Ⓟ premium. */
+function marksOf(item) {
+  return [item.baru ? '🆕' : '', item.limit ? 'Ⓛ' : '', item.prem ? 'Ⓟ' : '']
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** Tombol kategori (quick reply, maks 10) dari registry. */
+function categoryButtons(reg, plgCount) {
+  const buttons = [];
+  for (const [cat, meta] of Object.entries(CATEGORY_META)) {
+    const count = cat === 'plugin' ? plgCount : (reg[cat] || []).length;
+    if (!count) continue;
+    buttons.push({ type: 'quick_reply', id: `.menu ${cat}`, text: meta.btn });
+  }
+  return buttons.slice(0, 10);
+}
+
+/** .menu — status user + info bot + tombol kategori. */
+async function renderMainMenu(ctx) {
+  const { sock, m, user, isOwner, isPremium, pushname } = ctx;
+  const { greeting, mood } = greetingByHour();
+
+  const t0 = Date.now();
+  const reg = buildRegistry();
+  const plg = await pluginCommands();
+  const speed = Date.now() - t0;
+
+  const role = isOwner ? 'Owner 👑' : isPremium ? 'Premium 💎' : 'Free';
+  const limitMax = user.limitMax ?? LIMIT_MAX;
+  const cmdCount = Object.values(reg).reduce((a, b) => a + b.length, 0);
+  const mode = state.self ? 'Self (owner only)' : 'Public';
+  const websiteLine = website ? `\n┃  ◉ 🌐 Website : ${website}` : '';
+
+  const body = `
+${greeting}, ${pushname}! ✦
+${mood}
+
+┎━━◈ ·「 ꜱᴛᴀᴛᴜꜱ ᴋᴀᴍᴜ 」· ━━━━◈
+┃
+┃  ◉ Role   : ${role}
+┃  ◉ Saldo  : ${user.balance}
+┃  ◉ Limit  : ${limitBar(user.limit, limitMax)} ${user.limit}/${limitMax}
+┃  ◉ Reset  : ${hms(msUntilLimitReset())} lagi
+┃
+┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
+
+┎━━◈ ·「 ɪɴꜰᴏ ʙᴏᴛ 」· ━━━━◈
+┃
+┃  ◉ Runtime : ${runtime(process.uptime())}
+┃  ◉ Fitur   : ${cmdCount} command + ${plg.length} plugin
+┃  ◉ Mode    : ${mode}
+┃  ◉ Speed   : ±${speed} ms${websiteLine}
+┃
+┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
+
+📂 Pilih kategori di bawah 👇`.trim();
+
+  await sock.sendMessage(
+    m.chat,
+    {
+      interactive: {
+        header: { image: { url: thumbnail } },
+        body,
+        footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+        nativeFlow: { buttons: categoryButtons(reg, plg.length) },
+      },
+      contextInfo: styleContext(),
+    },
+    { quoted: m },
+  );
+  return true;
+}
+
+/** .menu <kategori> — isi kategori + penanda fitur. */
+async function renderCategory(ctx, raw) {
+  const { sock, m, reply } = ctx;
+  const cat = CATEGORY_ALIAS[raw] || raw;
+
+  if (!CATEGORY_META[cat]) {
+    return reply(
+      `Kategori "${raw}" tidak ditemukan.\nKetik .menu untuk daftar kategori.`,
+    );
+  }
+
+  const reg = buildRegistry();
+  const items = cat === 'plugin' ? await pluginCommands() : reg[cat] || [];
+  if (!items.length) {
+    return reply(`Kategori ${CATEGORY_META[cat].label} masih kosong.`);
+  }
+
+  const meta = CATEGORY_META[cat];
+  const lines = items
+    .map((it) => `┃  [ ◈ ] .${it.cmd} ${marksOf(it)}`.trimEnd())
+    .join('\n');
+
+  const body = `
+${meta.icon} *KATEGORI ${meta.label.toUpperCase()}*
+
+┎━━◈ ·「 ${meta.label.toUpperCase()} 」· ━━━━◈
+┃
+${lines}
+┃
+┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
+
+🆕 Fitur baru · Ⓛ Pakai limit · Ⓟ Premium
+Ketuk tombol di bawah, atau ketik .command untuk memakai.`.trim();
+
+  await sock.sendMessage(
+    m.chat,
+    {
+      interactive: {
+        body,
+        footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+        nativeFlow: {
+          buttons: [
+            { type: 'quick_reply', id: '.menu', text: '🔙 Menu' },
+            { type: 'quick_reply', id: '.allmenu', text: '📋 Semua' },
+          ],
+        },
+      },
+      contextInfo: styleContext(),
+    },
+    { quoted: m },
+  );
+  return true;
+}
+
 export async function handle(ctx) {
-  const { m, sock, text, command, reply, user, isOwn, pushname, mess } = ctx;
+  const {
+    m,
+    sock,
+    text,
+    args,
+    command,
+    reply,
+    user,
+    isOwn,
+    isOwner,
+    isPremium,
+    pushname,
+    mess,
+  } = ctx;
 
   switch (command) {
     // ================= START / HELP =================
@@ -115,190 +254,44 @@ Pilih command di bawah, atau ketik manual 👇
 
     // ================= MENU =================
     case 'menu': {
-      const { greeting, mood } = greetingByHour();
-      const date = new Date().toLocaleDateString('id-ID', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      });
-
-      const menuText = `
-${greeting}, ${pushname} ✦
-${mood}
-
-┎━━◈ ·「 ɪɴꜰᴏ ᴜꜱᴇʀ 」· ━━━━◈
-┃
-┃  ◉ Nama     : ${pushname}
-┃  ◉ Saldo    : ${user.balance}
-┃  ◉ Level    : ${user.level}
-┃  ◉ Exp      : ${user.exp}
-┃  ◉ Limit    : ${user.limit}
-┃  ◉ Tanggal  : ${date}
-┃
-┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
-
-┎━━◈ ·「 ᴀʙᴏᴜᴛ ʙᴏᴛ 」· ━━━━◈
-┃
-┃  ◉ Nama Bot  : ${botName}
-┃  ◉ Runtime   : ${runtime(process.uptime())}
-┃  ◉ Feature   : ${countCases() + countPlugins()} command
-┃
-┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
-
-Klik tombol di bawah, atau ketik .allmenu
-untuk daftar lengkap semua command.
-`.trim();
-
-      const contextInfo = await styleContext({
-        title: botName,
-        body: 'Menu utama',
-        thumbnailUrl: thumbnail,
-      });
-
-      try {
-        await sock.sendMessage(
-          m.chat,
-          {
-            interactive: {
-              header: { image: { url: thumbnail } },
-              body: menuText,
-              footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
-              nativeFlow: {
-                buttons: [
-                  { type: 'quick_reply', id: '.allmenu', text: '🗒️ All Menu' },
-                  { type: 'quick_reply', id: '.ping', text: '🏓 Ping' },
-                  { type: 'quick_reply', id: '.owner', text: '👑 Owner' },
-                  { type: 'quick_reply', id: '.runtime', text: '🕒 Runtime' },
-                  { type: 'quick_reply', id: '.saldo', text: '💰 Saldo' },
-                ],
-              },
-            },
-            contextInfo,
-          },
-          { quoted: m },
-        );
-      } catch (err) {
-        // Header image gagal (host mati/network) — menu tetap terkirim sebagai teks.
-        console.error('Menu interactive gagal, fallback teks:', err.message);
-        await sock.sendMessage(
-          m.chat,
-          { text: menuText, contextInfo },
-          { quoted: m },
-        );
-      }
-      return true;
+      const category = (args[0] || '').toLowerCase();
+      if (category) return renderCategory(ctx, category);
+      return renderMainMenu(ctx);
     }
 
-    // ================= ALL MENU =================
+    // ================= ALL MENU (ringkas) =================
     case 'allmenu': {
-      const date = new Date().toLocaleDateString('id-ID', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      });
+      const reg = buildRegistry();
+      const plg = await pluginCommands();
 
-      const text = `
-◈━━━━━·「 ${botName.toUpperCase()} 」·━━━━━◈
+      const rows = [];
+      for (const [cat, meta] of Object.entries(CATEGORY_META)) {
+        const count = cat === 'plugin' ? plg.length : (reg[cat] || []).length;
+        if (!count) continue;
+        rows.push(`┃  ${meta.btn.padEnd(14, ' ')} (${count} fitur)`);
+      }
 
-┎━━◈ ·「 ɪɴꜰᴏ ᴜꜱᴇʀ 」· ━━━━◈
+      const body = `
+📋 *SEMUA KATEGORI*
+
+┎━━◈ ·「 ᴋᴀᴛᴇɢᴏʀɪ 」· ━━━━◈
 ┃
-┃  ◉ Tanggal  : ${date}
-┃  ◉ Saldo    : ${user.balance}
-┃  ◉ Limit    : ${user.limit}
-┃
+${rows.join('\n')}
 ┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
 
-┎━━◈ ·「 ᴍᴀɪɴ 」· ━━━━◈
-┃
-┃  [ ◈ ] .start
-┃  [ ◈ ] .menu
-┃  [ ◈ ] .ping
-┃  [ ◈ ] .runtime
-┃  [ ◈ ] .totalfitur
-┃  [ ◈ ] .owner
-┃  [ ◈ ] .saldo
-┃
-┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
-
-┎━━◈ ·「 ᴏᴡɴᴇʀ 」· ━━━━◈
-┃
-┃  [ ◈ ] .goodbye on/off
-┃  [ ◈ ] .welcome on/off
-┃  [ ◈ ] .setppbot
-┃  [ ◈ ] .delppbot
-┃  [ ◈ ] .autoread
-┃  [ ◈ ] .self / .public
-┃  [ ◈ ] .backup
-┃  [ ◈ ] .addplugin
-┃  [ ◈ ] .delplugin
-┃  [ ◈ ] .listplugin
-┃  [ ◈ ] .getplugin
-┃  [ ◈ ] .addowner
-┃  [ ◈ ] .listowner
-┃  [ ◈ ] .delowner
-┃  [ ◈ ] .addcase
-┃  [ ◈ ] .delcase
-┃  [ ◈ ] .listcase
-┃  [ ◈ ] .getcase
-┃
-┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
-
-┎━━◈ ·「 ɢʀᴏᴜᴘ 」· ━━━━◈
-┃
-┃  [ ◈ ] .promote
-┃  [ ◈ ] .demote
-┃  [ ◈ ] .open
-┃  [ ◈ ] .close
-┃  [ ◈ ] .tagall
-┃  [ ◈ ] .hidetag
-┃  [ ◈ ] .linkgc
-┃  [ ◈ ] .resetlinkgc
-┃  [ ◈ ] .kick
-┃
-┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
-
-┎━━◈ ·「 ᴛᴏᴏʟꜱ 」· ━━━━◈
-┃
-┃  [ ◈ ] .case2plugin
-┃  [ ◈ ] .esm2cjs
-┃  [ ◈ ] .cjs2esm
-┃  [ ◈ ] .tourl
-┃  [ ◈ ] .remini
-┃
-┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
-
-┎━━◈ ·「 ꜱᴇᴀʀᴄʜ 」· ━━━━◈
-┃
-┃  [ ◈ ] .spotifyplay
-┃  [ ◈ ] .pin
-┃  [ ◈ ] .ytsearch
-┃
-┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
-
-┎━━◈ ·「 ᴅᴏᴡɴʟᴏᴀᴅ 」· ━━━━◈
-┃
-┃  [ ◈ ] .play         [ ◈ ] .ytmp3
-┃  [ ◈ ] .ytmp4        [ ◈ ] .download
-┃  [ ◈ ] .tiktok       [ ◈ ] .instagram
-┃  [ ◈ ] .facebook     [ ◈ ] .twitter
-┃  [ ◈ ] .youtube      [ ◈ ] .aio
-┃
-┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
-
-  ◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇
-`.trim();
-
-      const contextInfo = await styleContext({
-        title: botName,
-        body: 'Daftar lengkap command',
-        thumbnailUrl: thumbnail,
-      });
+Isi lengkap disembunyikan supaya chat tidak penuh.
+Ketuk kategori di bawah, atau ketik .menu download.`.trim();
 
       await sock.sendMessage(
         m.chat,
-        { text, contextInfo },
+        {
+          interactive: {
+            body,
+            footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+            nativeFlow: { buttons: categoryButtons(reg, plg.length) },
+          },
+          contextInfo: styleContext(),
+        },
         { quoted: m },
       );
       return true;
@@ -337,7 +330,12 @@ untuk daftar lengkap semua command.
     case 'fitur':
     case 'ttf':
     case 'totalfitur': {
-      reply(totalFiturText());
+      const reg = buildRegistry();
+      const plg = await pluginCommands();
+      const cmdCount = Object.values(reg).reduce((a, b) => a + b.length, 0);
+      reply(
+        `CASE : ${cmdCount}\nPLUGIN : ${plg.length}\n\nTOTAL FITUR : ${cmdCount + plg.length}`,
+      );
       return true;
     }
 
@@ -371,7 +369,8 @@ untuk daftar lengkap semua command.
 Balance : ${user.balance}
 Level   : ${user.level}
 Exp     : ${user.exp}
-Limit   : ${user.limit}
+Limit   : ${user.limit}/${user.limitMax ?? LIMIT_MAX}
+Reset   : ${hms(msUntilLimitReset())} lagi (00:00 WIB)
 `);
       return true;
     }
