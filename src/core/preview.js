@@ -25,12 +25,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR } from '../paths.js';
 import { owner } from '../config.js';
-import { styleContext } from '../lib/style.js';
+import { styleContext, newsletterInfo } from '../lib/style.js';
 import { ALERT_THUMBS } from '../lib/alert.js';
 
 const PREVIEW_DIR = path.join(DATA_DIR, 'previews');
 const SENT_DIR = path.join(PREVIEW_DIR, 'sent');
 const WRITE_DEBOUNCE_MS = 400;
+// Docs: production — "queue what you send": beri jarak antar kiriman supaya
+// bukan burst; burst adalah pola spam di mata WhatsApp.
+const SEND_GAP_MS = 600;
 
 async function buildCard(card) {
   if (card === false || card === undefined) return undefined;
@@ -41,15 +44,33 @@ async function buildCard(card) {
   });
 }
 
+// Preset contextInfo untuk uji delivery: 'plain' | 'flags' | 'newsletter' |
+// 'flags-newsletter', atau objek contextInfo mentah.undefined = ikut kartu.
+function resolveContext(spec) {
+  const c = spec.context;
+  if (c === undefined) return buildCard(spec.card);
+  if (c === false || c === 'plain') return undefined;
+  if (c === 'flags') return { forwardingScore: 999, isForwarded: true };
+  if (c === 'newsletter') return { forwardedNewsletterMessageInfo: newsletterInfo() };
+  if (c === 'flags-newsletter') {
+    return {
+      forwardingScore: 999,
+      isForwarded: true,
+      forwardedNewsletterMessageInfo: newsletterInfo(),
+    };
+  }
+  return c; // objek mentah
+}
+
 async function renderMessage(sock, to, spec) {
   switch (spec.kind) {
     case 'text': {
-      const contextInfo = await buildCard(spec.card);
+      const contextInfo = await resolveContext(spec);
       await sock.sendMessage(to, { text: spec.text, contextInfo });
       return;
     }
     case 'image': {
-      const contextInfo = await buildCard(spec.card);
+      const contextInfo = await resolveContext(spec);
       await sock.sendMessage(to, {
         image: { url: spec.url },
         caption: spec.caption,
@@ -58,7 +79,7 @@ async function renderMessage(sock, to, spec) {
       return;
     }
     case 'interactive': {
-      const contextInfo = await buildCard(spec.card);
+      const contextInfo = await resolveContext(spec);
       await sock.sendMessage(
         to,
         {
@@ -96,7 +117,7 @@ async function renderMessage(sock, to, spec) {
       return;
     }
     case 'buttons': {
-      const contextInfo = await buildCard(spec.card);
+      const contextInfo = await resolveContext(spec);
       await sock.sendMessage(
         to,
         {
@@ -141,13 +162,19 @@ export function startPreviewQueue(sock) {
     inFlight.add(file);
     try {
       const spec = JSON.parse(fs.readFileSync(file, 'utf8'));
-      const to = spec.to
-        ? `${String(spec.to).replace(/[^0-9]/g, '')}@s.whatsapp.net`
+      // spec.to: nomor polos (→ @s.whatsapp.net) atau JID penuh (dipakai
+      // apa adanya — mis. 628xxx:0@s.whatsapp.net / xxxx@lid).
+      const rawTo = spec.to ? String(spec.to) : '';
+      const to = rawTo
+        ? rawTo.includes('@')
+          ? rawTo
+          : `${rawTo.replace(/[^0-9]/g, '')}@s.whatsapp.net`
         : defaultTo;
       if (!to) throw new Error('tidak ada nomor tujuan (config.owner kosong)');
 
       for (const msg of spec.messages || []) {
         await renderMessage(sock, to, msg);
+        await new Promise((r) => setTimeout(r, SEND_GAP_MS));
       }
       fs.renameSync(file, path.join(SENT_DIR, path.basename(file)));
       console.log(
