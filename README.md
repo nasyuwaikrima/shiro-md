@@ -170,6 +170,11 @@ Lihat [`CONTRIBUTING.md`](CONTRIBUTING.md). Ringkasnya:
 Semua commit memakai [Conventional Commits](https://www.conventionalcommits.org/):
 `feat(commands): add .ytmp3 downloader`.
 
+## Credit
+
+Dibuat & dipelihara oleh **[nasyuwaikrima](https://github.com/nasyuwaikrima)**.
+Dibangun di atas [Baileys](https://baileys.wiki) (WhiskeySockets) — MIT licensed.
+
 ## Lisensi
 
 [MIT](LICENSE) — lihat `package.json`.

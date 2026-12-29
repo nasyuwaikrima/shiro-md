@@ -16,7 +16,7 @@
     "bot",
     "baileys"
   ],
-  "author": "Nasyuwa",
+  "author": "nasyuwaikrima",
   "license": "MIT",
   "dependencies": {
     "@whiskeysockets/baileys": "^7.3.1",

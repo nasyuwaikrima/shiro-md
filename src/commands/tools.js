@@ -112,8 +112,8 @@ export async function handle(ctx) {
 
       try {
         const media = await sock.downloadAndSaveMediaMessage(quoted);
-        const kyzoo = await CatBox(media);
-        const result = `https://api.deline.web.id/tools/hd?url=${kyzoo}`;
+        const uploaded = await CatBox(media);
+        const result = `https://api.deline.web.id/tools/hd?url=${uploaded}`;
 
         await sock.sendMessage(
           m.chat,
