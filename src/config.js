@@ -28,8 +28,9 @@ export const channelInvite =
 /** Prefix command. String kosong '' artinya tanpa prefix. */
 export const prefa = ['', '!', '.', ',', '/', '🐤', '🗿'];
 
-/** Thumbnail default untuk pesan interaktif (banner menu + alert error). */
-export const thumbnail = 'https://shirocloud.nasyuwaikrima.cv/f/818303.png';
+/** Thumbnail default untuk pesan interaktif (banner menu + alert error).
+ *  Jangan pakai path lama /f/818303.png — sudah 404 (29 Des). */
+export const thumbnail = 'https://shirocloud.nasyuwaikrima.cv/f/shiro/menu';
 
 /** Avatar fallback kalau user tidak punya foto profil. */
 export const thumb = 'https://files.catbox.moe/3l75pp';

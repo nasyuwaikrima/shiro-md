@@ -120,22 +120,35 @@ Semua command ada di sheet — ketuk tombol di bawah. ✦`;
     });
   }
 
-  await sock.sendMessage(
-    m.chat,
-    {
-      interactive: {
-        header: { image: { url: thumbnail } },
-        body,
-        footer: '◇ Shiro MD ◇',
-        nativeFlow: {
-          buttons: [{ type: 'single_select', title: '📂 Buka Menu', sections }],
+  try {
+    return await sock.sendMessage(
+      m.chat,
+      {
+        interactive: {
+          header: { image: { url: thumbnail } },
+          body,
+          footer: '◇ Shiro MD ◇',
+          nativeFlow: {
+            buttons: [
+              { type: 'single_select', title: '📂 Buka Menu', sections },
+            ],
+          },
         },
+        contextInfo: styleContext(),
       },
-      contextInfo: styleContext(),
-    },
-    { quoted: m },
-  );
-  return true;
+      { quoted: m },
+    );
+  } catch (err) {
+    // Host thumbnail mati/404 (kejadian 29 Des: .menu → SYSTEM ERROR) —
+    // dekorasi tidak boleh membunuh command; menu tetap sampai sebagai
+    // teks + label, tanpa tombol.
+    console.error('Menu interactive gagal, fallback teks:', err.message);
+    return sock.sendMessage(
+      m.chat,
+      { text: body, contextInfo: styleContext() },
+      { quoted: m },
+    );
+  }
 }
 
 /** .menu <kategori> — isi kategori + penanda fitur. */
