@@ -19,7 +19,21 @@ export async function handle(ctx) {
     mess,
     quoted,
     q,
+    botNumber,
   } = ctx;
+
+  /**
+   * Target user dari tag/reply/nomor. Return null kalau tidak ada target
+   * valid — pemanggil yang membuat pesan penolakannya.
+   */
+  const resolveTarget = () => {
+    if (m.mentionedJid?.[0]) return m.mentionedJid[0];
+    if (m.quoted?.sender) return m.quoted.sender;
+    const num = (text || '').replace(/[^0-9]/g, '');
+    // Nomor terlalu pendek pasti bukan JID WA valid (biar tidak jadi
+    // "@s.whatsapp.net" kosong yang membuat API error).
+    return num.length >= 6 ? `${num}@s.whatsapp.net` : null;
+  };
 
   switch (command) {
     // ================= PROMOTE / DEMOTE =================
@@ -29,16 +43,8 @@ export async function handle(ctx) {
       if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
 
-      let target;
-      if (m.mentionedJid?.[0]) {
-        target = m.mentionedJid[0];
-      } else if (m.quoted) {
-        target = m.quoted.sender;
-      } else if (text) {
-        target = `${text.replace(/[^0-9]/g, '')}@s.whatsapp.net`;
-      } else {
-        return reply('@tag/6285###');
-      }
+      const target = resolveTarget();
+      if (!target) return reply('Tag orangnya, reply pesannya, atau tulis nomornya (628xxx).');
 
       const action = /demote/.test(command) ? 'demote' : 'promote';
       await sock.groupParticipantsUpdate(m.chat, [target], action);
@@ -130,21 +136,18 @@ export async function handle(ctx) {
     // ================= KICK =================
     case 'kick': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return reply('Khusus Admin!!');
-      if (!isBotAdmins) return reply('_Bot Harus Menjadi Admin Terlebih Dahulu_');
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
 
-      let users;
-      if (m.mentionedJid?.[0]) {
-        users = m.mentionedJid[0];
-      } else if (m.quoted) {
-        users = m.quoted.sender;
-      } else if (text) {
-        users = `${text.replace(/[^0-9]/g, '')}@s.whatsapp.net`;
-      } else {
-        return reply('Siapa yang mau di kick? @tag atau reply pesan nya.');
-      }
+      const target = resolveTarget();
+      if (!target) return reply('Siapa yang mau di kick? @tag, reply pesannya, atau tulis nomornya.');
 
-      await conn.groupParticipantsUpdate(m.chat, [users], 'remove');
+      // Jangan sampai bot meng-kick dirinya sendiri gara-gara user reply
+      // pesan bot lalu .kick tanpa tag.
+      if (target === botNumber) return reply('Aku nggak bisa kick diri sendiri 😅');
+      if (target === groupOwner) return reply('Dia superadmin group — tidak bisa di-kick.');
+
+      await conn.groupParticipantsUpdate(m.chat, [target], 'remove');
       await reply('*[ Done ]*');
       return true;
     }

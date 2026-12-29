@@ -129,13 +129,21 @@ export async function handle(ctx) {
 
     // ================= UPLOAD TO URL =================
     case 'tourl': {
-      if (!quoted) {
-        return reply('Reply media (foto/video/file) yang mau di upload!');
+      // quoted dari ctx fallback ke m sendiri (selalu truthy), jadi
+      // validasinya lewat mime: kosong = tidak ada media yang di-reply.
+      if (!/image|video|audio|document|sticker/.test(mime)) {
+        return reply('Reply media (foto/video/audio/file) yang mau di upload!');
       }
 
       reply('⏳ Uploading ke semua platform...');
 
-      let media = await quoted.download();
+      let media;
+      try {
+        media = await quoted.download();
+      } catch (e) {
+        console.error('tourl download gagal:', e?.message || e);
+        return reply('Gagal mengunduh media yang di-reply, coba kirim ulang.');
+      }
       const filePath = `./temp_${Date.now()}`;
       fs.writeFileSync(filePath, media);
 
@@ -158,7 +166,7 @@ export async function handle(ctx) {
         console.log(e);
         reply('Upload gagal ❌');
       } finally {
-        fs.unlinkSync(filePath);
+        await fs.promises.unlink(filePath).catch(() => {});
       }
       return true;
     }

@@ -394,9 +394,11 @@ Reset: ${hms(msUntilLimitReset())} lagi (00:00 WIB)
         );
       }
 
-      const code = text.split('/channel/')[1];
+      // Ambil kode channel dari bentuk link apa pun (dengan/without query,
+      // spasi, atau teks tambahan di belakangnya).
+      const code = text.match(/channel\/([0-9A-Za-z_-]+)/)?.[1];
       if (!code) {
-        return reply('Link channel tidak valid.');
+        return reply('Link channel tidak valid.\nContoh: https://whatsapp.com/channel/0029Vb...');
       }
 
       try {
