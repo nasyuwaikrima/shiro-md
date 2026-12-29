@@ -1,7 +1,12 @@
-// Database user sederhana berbasis JSON (limit, saldo, level, exp).
+// Database user sederhana berbasis JSON — pondasi ekonomi Shiro:
+// saldo, exp/level, limit harian, checkin streak, dan referral.
 // File dibuat otomatis saat pertama kali dipakai.
+//
+// Tulis selalu atomic (tmp + rename) — crash di tengah penulisan tidak
+// boleh meninggalkan users.json setengah jadi (database satu-satunya).
 
 import fs from 'node:fs';
+import path from 'node:path';
 import { DATA_DIR, USERS_DB } from '../paths.js';
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -12,6 +17,33 @@ let db = JSON.parse(fs.readFileSync(USERS_DB, 'utf8'));
 /** Limit harian default user baru. */
 export const LIMIT_MAX = 20;
 
+/** Exp per command fitur (bukan owner). */
+export const EXP_PER_COMMAND = 5;
+
+/** Exp yang dibutuhkan untuk naik dari level `level`. */
+export const expForNext = (level) => level * 250;
+
+/** Reward saldo tiap naik level. */
+export const LEVEL_UP_REWARD = 200;
+
+// ---- Checkin ----
+export const CHECKIN_BASE = 100;
+export const CHECKIN_STREAK_BONUS = 25;
+/** Streak ke-berapa berhenti bertambah (bonus maks = base + cap*bonus). */
+export const CHECKIN_STREAK_CAP = 10;
+export const CHECKIN_EXP = 50;
+/** Tiap streak kelipatan berapa dapat bonus limit +1. */
+export const CHECKIN_LIMIT_EVERY = 2;
+
+// ---- Referral ----
+export const REF_REWARD_REFERRER = { balance: 500, limit: 5, exp: 100 };
+export const REF_REWARD_CLAIMER = { balance: 250, limit: 3, exp: 50 };
+/** Umur akun maksimal (ms) untuk boleh klaim referral. */
+export const REF_CLAIM_WINDOW = 7 * 24 * 3600_000;
+
+// Abjad kode referral tanpa karakter rancu (0/O, 1/I/L).
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
 /** Timestamp 00:00 WIB (UTC+7) berikutnya — momen reset limit. */
 function nextWibMidnight() {
   const now = new Date();
@@ -20,6 +52,18 @@ function nextWibMidnight() {
     Date.UTC(wib.getUTCFullYear(), wib.getUTCMonth(), wib.getUTCDate() + 1) -
     7 * 3600_000
   );
+}
+
+/** Tanggal hari ini (zona WIB) sebagai 'YYYY-MM-DD' — kunci streak. */
+function wibToday() {
+  return new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+}
+
+/** Tanggal kemarin (zona WIB) sebagai 'YYYY-MM-DD'. */
+function wibYesterday() {
+  return new Date(Date.now() + 7 * 3600_000 - 24 * 3600_000)
+    .toISOString()
+    .slice(0, 10);
 }
 
 /** Reset limit harian 00:00 WIB — mutasi user bila waktunya telah tiba. */
@@ -40,12 +84,19 @@ export function loadDB() {
   }
 }
 
+// db in-memory = satu sumber kebenaran selama proses hidup; bot adalah
+// penulis tunggal file ini. loadDB() dipanggil HANYA di init — memanggil
+// ulang di tengah operasi membuat referensi user yang sudah dipegang
+// pemanggil menjadi stale (mutasinya hilang saat saveDB menulis objek baru).
+
+/** Tulis atomic: tmp lalu rename — rename di POSIX itu atomik. */
 export function saveDB() {
-  fs.writeFileSync(USERS_DB, JSON.stringify(db, null, 2));
+  const tmp = `${USERS_DB}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
+  fs.renameSync(tmp, USERS_DB);
 }
 
 export function getUser(id) {
-  loadDB();
   const user = db[id];
   if (!user) return null;
   applyDailyReset(user);
@@ -53,7 +104,6 @@ export function getUser(id) {
 }
 
 export function createUser(id) {
-  loadDB();
   if (!db[id]) {
     db[id] = {
       id,
@@ -66,16 +116,163 @@ export function createUser(id) {
       premium: false,
       registered: true,
       joinDate: Date.now(),
+      // Reward & engagement
+      refCode: null,
+      refBy: null,
+      refCount: 0,
+      checkinStreak: 0,
+      checkinLast: null,
+      gameWins: 0,
     };
     saveDB();
   }
   return db[id];
 }
 
+/**
+ * Tambah saldo. Jumlah negatif boleh (potong saldo) tapi saldo tidak
+ * pernah minus — kembalikan saldo akhir.
+ */
 export function addBalance(id, amount) {
   const user = createUser(id);
-  user.balance += amount;
+  user.balance = Math.max(0, (user.balance ?? 0) + amount);
   saveDB();
+  return user.balance;
+}
+
+/**
+ * Bonus limit hari ini (mis. dari checkin/referral). Menambah limit
+ * berjalan — TIDAK mengubah limitMax, jadi hilang saat reset harian
+ * (bonus terpakai hari itu, tidak menumpuk selamanya).
+ */
+export function addLimitBonus(id, amount = 1) {
+  const user = createUser(id);
+  user.limit += amount;
+  saveDB();
+  return user.limit;
+}
+
+/**
+ * Tambah exp; naik level otomatis + reward saldo per kenaikan.
+ * Return { leveledUp, level, exp, reward } — reward total saldo yang
+ * masuk bila naik level (0 kalau tidak).
+ */
+export function addExp(id, amount = EXP_PER_COMMAND) {
+  const user = createUser(id);
+  user.exp = Math.max(0, (user.exp ?? 0) + amount);
+
+  let leveledUp = false;
+  let reward = 0;
+  while (user.exp >= expForNext(user.level)) {
+    user.exp -= expForNext(user.level);
+    user.level += 1;
+    leveledUp = true;
+    reward += LEVEL_UP_REWARD;
+  }
+  if (leveledUp) user.balance += reward;
+  saveDB();
+  return { leveledUp, level: user.level, exp: user.exp, reward };
+}
+
+/**
+ * Checkin harian. Return:
+ * - { ok:false, already:true, nextAt } — sudah checkin hari ini
+ * - { ok:true, streak, reward: {balance, exp, limit} }
+ */
+export function doCheckin(id) {
+  const user = createUser(id);
+  const today = wibToday();
+
+  if (user.checkinLast === today) {
+    return { ok: false, already: true, nextAt: user.limitResetAt };
+  }
+
+  // Nyambung dengan kemarin → streak lanjut; bolong → mulai dari 1.
+  user.checkinStreak =
+    user.checkinLast === wibYesterday() ? (user.checkinStreak || 0) + 1 : 1;
+  user.checkinLast = today;
+
+  const bonusStreak = Math.min(user.checkinStreak, CHECKIN_STREAK_CAP);
+  const balance = CHECKIN_BASE + CHECKIN_STREAK_BONUS * (bonusStreak - 1);
+  const limit =
+    user.checkinStreak % CHECKIN_LIMIT_EVERY === 0 ? 1 : 0;
+
+  user.balance += balance;
+  user.exp += CHECKIN_EXP;
+  if (limit) user.limit += limit;
+  saveDB();
+
+  return {
+    ok: true,
+    streak: user.checkinStreak,
+    reward: { balance, exp: CHECKIN_EXP, limit },
+  };
+}
+
+/** Kode referral user — dibuat sekali dan tersimpan. */
+export function refCodeFor(id) {
+  const user = createUser(id);
+  if (user.refCode) return user.refCode;
+
+  const taken = new Set(
+    Object.values(db)
+      .map((u) => u.refCode)
+      .filter(Boolean),
+  );
+  let code;
+  do {
+    code =
+      'SHIRO-' +
+      Array.from(
+        { length: 4 },
+        () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)],
+      ).join('');
+  } while (taken.has(code));
+
+  user.refCode = code;
+  saveDB();
+  return code;
+}
+
+/** Cari user berdasarkan kode referral (atau null). */
+export function findReferrer(code) {
+  const want = String(code || '').trim().toUpperCase();
+  return Object.values(db).find((u) => u.refCode === want) || null;
+}
+
+/**
+ * Klaim kode referral. Return:
+ * - { ok:true, referrer }
+ * - { ok:false, reason } — 'format' | 'not-found' | 'self' | 'claimed' |
+ *   'too-old'
+ */
+export function claimReferral(id, code) {
+  const user = createUser(id);
+  const clean = String(code || '').trim().toUpperCase();
+  if (!/^SHIRO-[A-Z0-9]{4}$/.test(clean)) return { ok: false, reason: 'format' };
+
+  const referrer = findReferrer(clean);
+  if (!referrer) return { ok: false, reason: 'not-found' };
+  if (referrer.id === user.id) return { ok: false, reason: 'self' };
+  if (user.refBy) return { ok: false, reason: 'claimed' };
+  if (Date.now() - (user.joinDate ?? Date.now()) > REF_CLAIM_WINDOW) {
+    return { ok: false, reason: 'too-old' };
+  }
+
+  user.refBy = referrer.id;
+  user.balance += REF_REWARD_CLAIMER.balance;
+  user.limit += REF_REWARD_CLAIMER.limit;
+  user.exp += REF_REWARD_CLAIMER.exp;
+
+  // Referrer boleh sudah tidak ada lagi di db (dihapus manual) — tetap
+  // aman karena findReferrer mengembalikan objek dari db yang sama.
+  referrer.refCount = (referrer.refCount || 0) + 1;
+  referrer.balance += REF_REWARD_REFERRER.balance;
+  referrer.limit += REF_REWARD_REFERRER.limit;
+  referrer.exp += REF_REWARD_REFERRER.exp;
+
+  saveDB();
+  return { ok: true, referrer };
 }
 
 /** Kurangi limit user. Return false kalau limit tidak cukup. */

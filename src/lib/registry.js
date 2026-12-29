@@ -122,6 +122,12 @@ export function isKnownCommand(name) {
   return commandIndexCache().has(name.toLowerCase());
 }
 
+/** Entri registry untuk nama command (termasuk alias) — atau null. */
+export function commandMeta(name) {
+  if (!name) return null;
+  return commandIndexCache().get(name.toLowerCase()) || null;
+}
+
 /** Nama command dari properti .command plugin (array atau regex). */
 function namesFromCommand(command) {
   if (Array.isArray(command)) return command.map(String);

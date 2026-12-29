@@ -7,7 +7,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(__dirname, '..');
 
 export const SRC = __dirname;
-export const DATA_DIR = path.join(ROOT, 'data');
+// SHIRO_DATA_DIR: override lokasi data (dipakai test supaya tidak menyentuh
+// data asli, atau saat deploy dengan direktori data terpisah).
+export const DATA_DIR = process.env.SHIRO_DATA_DIR || path.join(ROOT, 'data');
 export const SESSION_DIR = path.join(ROOT, 'session');
 export const PLUGINS_DIR = path.join(SRC, 'plugins');
 export const COMMANDS_DIR = path.join(SRC, 'commands');

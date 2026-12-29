@@ -11,14 +11,20 @@ import { getInteractiveResponse } from '@whiskeysockets/baileys';
 import { OWNER_DB, PREMIUM_DB } from './paths.js';
 import { owner as configOwner, mess, prefa } from './config.js';
 import { state } from './state.js';
-import { getUser, createUser, kurangiLimit } from './lib/users.js';
+import {
+  getUser,
+  createUser,
+  kurangiLimit,
+  addExp,
+  EXP_PER_COMMAND,
+} from './lib/users.js';
 import { AlertMessage } from './lib/alert.js';
 import { startFeedback, endFeedback } from './lib/feedback.js';
 import { cacheGroupMetadata } from './core/store.js';
 import { wasSentByUs } from './core/socket-extras.js';
 import { handlePlugins, pluginMatches, loadPlugins } from './core/plugin-loader.js';
 import { dispatchCommand } from './commands/index.js';
-import { isKnownCommand } from './lib/registry.js';
+import { isKnownCommand, commandMeta } from './lib/registry.js';
 import { fetchJson, sleep, formatSize } from './utils/message.js';
 import { styleContext, newsletterInfo } from './lib/style.js';
 import { smsg } from './core/serializer.js';
@@ -257,6 +263,20 @@ export default async function handler(sock, m) {
     if (isRealCommand) await startFeedback(ctx);
 
     try {
+      // ---- Premium gate: command bawaan bertanda Ⓟ (MARKERS) khusus
+      // premium/owner. Pesan penolakan sekaligus promosi upgrade. Plugin
+      // menegakkan sendiri lewat property .premium (plugin-loader). ----
+      const meta = commandMeta(command);
+      const isPluginCmd = plugins.some((p) => pluginMatches(p, command));
+      if (isRealCommand && meta?.prem && !isOwner && !isPremium) {
+        await endFeedback(ctx, false);
+        return alert.premiumAlert(
+          'Fitur ini khusus pengguna premium 💎\n\n' +
+            'Premium: tanpa limit harian, semua fitur terbuka.\n' +
+            'Mau upgrade? Ketik .owner dan chat aku.',
+        );
+      }
+
       // ---- Plugin (command tambahan komunitas, tanpa edit core) ----
       await handlePlugins(m, command, ctx, plugins);
 
@@ -265,18 +285,39 @@ export default async function handler(sock, m) {
         await sock.readMessages([m.key]).catch(() => {});
       }
 
-      // ---- Limit untuk non-owner non-premium (perilaku lama: tiap pesan) ----
-      if (!isOwner && !isPremium) {
-        if (!kurangiLimit(sender, 1)) {
-          await endFeedback(ctx, false);
-          return alert.limitAlert(
-            'Limit harian kamu habis.\n\nReset otomatis besok — atau jadi premium untuk tanpa limit.',
-          );
-        }
+      // ---- Limit: hanya command fitur yang memotong (bertanda limit di
+      // registry atau command plugin). .menu/.start/.saldo gratis, command
+      // tak dikenal tidak memotong — kebijakan lama "tiap pesan" memotong
+      // limit sampai untuk obrolan biasa. ----
+      const pakaiLimit =
+        isRealCommand &&
+        !isOwner &&
+        !isPremium &&
+        (isPluginCmd || (meta && meta.limit !== false));
+      if (pakaiLimit && !kurangiLimit(sender, 1)) {
+        await endFeedback(ctx, false);
+        return alert.limitAlert(
+          'Limit harian kamu habis.\n\nReset otomatis besok 00:00 WIB — atau isi lewat checkin & referral, atau jadi premium untuk tanpa limit.',
+        );
+      }
+
+      // ---- Exp per command → naik level → reward saldo (dikabari setelah
+      // hasil command, bukan sebelum). ----
+      const beriExp = isRealCommand && !isOwner && (isPluginCmd || meta);
+      let levelUp = null;
+      if (beriExp) {
+        const up = addExp(sender, EXP_PER_COMMAND);
+        if (up.leveledUp) levelUp = up;
       }
 
       // ---- Command bawaan (termasuk eval owner di blok default) ----
       await dispatchCommand(ctx);
+
+      if (levelUp) {
+        await reply(
+          `🎉 Naik level! Sekarang *level ${levelUp.level}*.\nReward +${levelUp.reward} saldo masuk ke akunmu.`,
+        );
+      }
       if (isRealCommand) await endFeedback(ctx, true);
     } catch (err) {
       if (isRealCommand) await endFeedback(ctx, false);
