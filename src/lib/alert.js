@@ -1,37 +1,29 @@
-// Pesan notifikasi bergaya Shiro v2.3 — FINAL (dipilih owner dari opsi
-// A/B/C/D): SATU pesan interaktif — banner album-art (latar blur +
-// thumbnail tajam di tengah) + body + footer + tombol. Tanpa link channel
-// di teks (feedback: "lebih rapi tanpa link") — branding channel tetap
-// lewat label forwardedNewsletterMessageInfo.
+// Pesan notifikasi bergaya Shiro v2.4 — FINAL: SATU pesan interaktif,
+// header FOTO PENUH apa adanya (perlakuan sama dengan banner .menu yang
+// owner bilang "bersih") + body + footer + tombol. TANPA komposisi blur.
 //
 // Sejarah bentuk (jangan diulang eksperimennya):
 // - v1: kartu externalAdReply → DITOLAK server tanpa ack (PR #16).
-// - v1.1: teks polos → "kureng". v1.2: header landscape besar → "jelek".
-// - v2.0: kartu OG (previewType 0) → "bagus tapi kurang besar + kurang
-//   tombol". v2.1: stack OG + pesan tombol → "kurang menyatu, 2 pesan".
-// - v2.2: SATU interactive header kotak → "kebesaran thumbnail".
-// - v2.3 (kini): opsi B yang di-approve — banner album-art ogBanner()
-//   (thumbnail proper di tengah latar blur) + tombol, link channel di
-//   teks dibuang.
+// - v1.1: teks polos → "kureng". v1.2: header besar → "jelek".
+// - v2.0: kartu OG → "bagus tapi kurang tombol". v2.1: stack 2 pesan →
+//   "kurang menyatu". v2.2: header kotak → "kebesaran thumbnail".
+// - v2.3: banner album-art (kotak kecil di tengah latar blur besar) →
+//   owner: "jelek banget, latar blur apaan".
+// - v2.4 (kini): foto penuh apa adanya — tanpa sharp, tanpa komposisi.
 //
-// Protokol WhatsApp tidak mengizinkan link-preview (extendedTextMessage)
-// digabung tombol (nativeFlow) dalam satu pesan — interactiveMessage
-// satu-satunya bentuk "gambar + tombol = 1 bubble".
-//
-// Banner gagal (host mati)? Interactive tanpa header tetap terkirim
+// Header gagal (host mati)? Interactive tanpa header tetap terkirim
 // (gambar + tombol); kalau kirim interaktif gagal total → fallback teks
 // + label. Dekorasi tidak boleh mematikan pesan.
 
-import { styleContext, ogBanner } from './style.js';
+import { styleContext } from './style.js';
 import { thumbnail } from '../config.js';
 
-// Thumbnail asli base Shiro per jenis alert (masih hidup) + logo bot
-// untuk SYSTEM ERROR.
+// Foto per jenis alert — dipakai apa adanya sebagai header (standar
+// ukuran bebas, ideal 1200–1920 px lebar, JPG/PNG ≤ 2MB). Foto Shiro
+// owner di shirocloud; sisanya art lama base (ganti kapan saja).
 export const ALERT_THUMBS = {
   owner: 'https://files.catbox.moe/i5djoy',
   processing: 'https://files.catbox.moe/hfsd1x',
-  // Standar owner (29 Des): master KOTAK 1:1 di shirocloud — bot crops
-  // otomatis (500² kartu OG, 380² + latar blur 1200×675 banner).
   input: 'https://shirocloud.nasyuwaikrima.cv/f/shiro/inputrequired',
   premium: 'https://files.catbox.moe/7ollwi',
   limit: 'https://files.catbox.moe/ge5m7p',
@@ -41,17 +33,14 @@ export const ALERT_THUMBS = {
 export async function sendAlert(sock, m, title, text, thumbKind) {
   const contextInfo = styleContext();
   const body = `【 ${title} 】\n\n${text}`;
-
-  // Banner album-art: thumbnail tajam di tengah latar blur — proper,
-  // tidak melebar seperti header biasa (keputusan owner: opsi B).
-  const banner = await ogBanner(ALERT_THUMBS[thumbKind]);
+  const thumbUrl = ALERT_THUMBS[thumbKind];
 
   try {
     return await sock.sendMessage(
       m.chat,
       {
         interactive: {
-          ...(banner ? { header: { image: banner } } : {}),
+          ...(thumbUrl ? { header: { image: { url: thumbUrl } } } : {}),
           body,
           footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
           nativeFlow: {

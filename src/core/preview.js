@@ -25,12 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR } from '../paths.js';
 import { owner } from '../config.js';
-import {
-  styleContext,
-  newsletterInfo,
-  ogThumb,
-  ogBanner,
-} from '../lib/style.js';
+import { styleContext, newsletterInfo, ogThumb } from '../lib/style.js';
 import { ALERT_THUMBS } from '../lib/alert.js';
 
 const PREVIEW_DIR = path.join(DATA_DIR, 'previews');
@@ -141,30 +136,24 @@ async function renderMessage(sock, to, spec) {
         return;
       }
 
-      // blurBanner: header "album art" (latar blur + thumbnail tajam
-      // tengah) — thumbnail proper di dalam banner, bukan melebar.
-      const banner =
-        spec.blurBanner && spec.image ? await ogBanner(spec.image) : null;
       await sock.sendMessage(
         to,
         {
           interactive: {
-            // Header: banner album-art, gambar URL (spec.image), atau
-            // teks kecil (headerTitle + headerSubtitle) — tanpa gambar.
-            ...(banner
-              ? { header: { image: banner } }
-              : spec.image
-                ? { header: { image: { url: spec.image } } }
-                : spec.headerTitle
-                  ? {
-                      header: {
-                        title: spec.headerTitle,
-                        ...(spec.headerSubtitle
-                          ? { subtitle: spec.headerSubtitle }
-                          : {}),
-                      },
-                    }
-                  : {}),
+            // Header: gambar URL (spec.image), atau teks kecil
+            // (headerTitle + headerSubtitle) — tanpa gambar sama sekali.
+            ...(spec.image
+              ? { header: { image: { url: spec.image } } }
+              : spec.headerTitle
+                ? {
+                    header: {
+                      title: spec.headerTitle,
+                      ...(spec.headerSubtitle
+                        ? { subtitle: spec.headerSubtitle }
+                        : {}),
+                    },
+                  }
+                : {}),
             body: spec.body,
             ...(spec.footer ? { footer: spec.footer } : {}),
             nativeFlow: {
