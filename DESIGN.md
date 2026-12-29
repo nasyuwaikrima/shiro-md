@@ -22,6 +22,23 @@ Dampak pada desain:
 - Baris "foto thumbnail (JPEG 640×360 via sharp)" pada tabel di bawah:
   tidak berlaku lagi — sharp/axios keluar dari `src/lib/style.js`.
 
+## Revisi v1.2 — 29 Desember 2026 (visual alert + channel utama)
+
+Feedback owner atas alert v1.1: teks polos = "kureng", gambar utuh +
+caption = "fotonya jadi besar, jelek". Bentuk final alert = **interaktif
+dengan header image** — persis bentuk `.menu` yang di-approve owner:
+
+- Banner header image per jenis alert (ALERT_THUMBS) + body + footer.
+- SATU tombol quick reply fungsional per jenis: owner/premium/limit →
+  `.owner`; processing/input → `.menu`. Interactive message WAJIB punya
+  tombol (aturan Baileys: nativeFlow wajib, maksimal 10 quick reply).
+- Header image gagal fetch → fallback teks + label (dekorasi tidak boleh
+  mematikan pesan).
+
+Channel utama diganti ke **Shiro - MD** (`120363276206770314@newsletter`,
+invite `0029VaeNhn28V0tllW8HWs2R`); channel lama dihapus dari config.
+`idch` dan `autoFollowChannels` kini channel yang sama.
+
 ## Prinsip
 
 Satu sistem dekorasi untuk semua pesan: `src/lib/style.js` →
