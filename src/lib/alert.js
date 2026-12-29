@@ -1,26 +1,29 @@
-// Pesan notifikasi bergaya Shiro v2.2 — SATU pesan interaktif utuh:
-// header image (thumbnail kotak per jenis) + body + footer + tombol.
+// Pesan notifikasi bergaya Shiro v2.3 — FINAL (dipilih owner dari opsi
+// A/B/C/D): SATU pesan interaktif — banner album-art (latar blur +
+// thumbnail tajam di tengah) + body + footer + tombol. Tanpa link channel
+// di teks (feedback: "lebih rapi tanpa link") — branding channel tetap
+// lewat label forwardedNewsletterMessageInfo.
 //
 // Sejarah bentuk (jangan diulang eksperimennya):
 // - v1: kartu externalAdReply → DITOLAK server tanpa ack (PR #16).
 // - v1.1: teks polos → "kureng". v1.2: header landscape besar → "jelek".
 // - v2.0: kartu OG (previewType 0) → "bagus tapi kurang besar + kurang
-//   tombol". v2.1: stack OG + pesan tombol → "kurang menyatu, dipisah
-//   2 pesan".
-// - v2.2 (kini): SATU interactiveMessage — bentuk yang sama dengan .menu
-//   (yang di-approve owner): header image KOTAK 500px (bukan landscape
-//   lebar) + body + footer + tombol quick reply. Satu bubble, menyatu.
+//   tombol". v2.1: stack OG + pesan tombol → "kurang menyatu, 2 pesan".
+// - v2.2: SATU interactive header kotak → "kebesaran thumbnail".
+// - v2.3 (kini): opsi B yang di-approve — banner album-art ogBanner()
+//   (thumbnail proper di tengah latar blur) + tombol, link channel di
+//   teks dibuang.
 //
 // Protokol WhatsApp tidak mengizinkan link-preview (extendedTextMessage)
-// digabung tombol (nativeFlow) dalam satu pesan — jadi satu-satunya bentuk
-// "gambar + tombol = 1 pesan" ya interactiveMessage. Thumbnail kotak,
-// bukan landscape = header tidak melebar.
+// digabung tombol (nativeFlow) dalam satu pesan — interactiveMessage
+// satu-satunya bentuk "gambar + tombol = 1 bubble".
 //
-// Header image gagal (host mati)? Alert fallback teks + label — dekorasi
-// tidak boleh mematikan pesan.
+// Banner gagal (host mati)? Interactive tanpa header tetap terkirim
+// (gambar + tombol); kalau kirim interaktif gagal total → fallback teks
+// + label. Dekorasi tidak boleh mematikan pesan.
 
-import { styleContext, ogThumb } from './style.js';
-import { channelInvite, thumbnail } from '../config.js';
+import { styleContext, ogBanner } from './style.js';
+import { thumbnail } from '../config.js';
 
 // Thumbnail asli base Shiro per jenis alert (masih hidup) + logo bot
 // untuk SYSTEM ERROR.
@@ -35,19 +38,18 @@ export const ALERT_THUMBS = {
 
 export async function sendAlert(sock, m, title, text, thumbKind) {
   const contextInfo = styleContext();
-  const label = `【 ${title} 】\n\n${text}`;
-  const body = `${label}\n\n📢 ${channelInvite}`;
+  const body = `【 ${title} 】\n\n${text}`;
 
-  // Thumbnail kotak 500px — buffer, bukan URL: kontrol rasio supaya
-  // header tidak render landscape melebar (keluhan v1.2).
-  const thumb = await ogThumb(ALERT_THUMBS[thumbKind]);
+  // Banner album-art: thumbnail tajam di tengah latar blur — proper,
+  // tidak melebar seperti header biasa (keputusan owner: opsi B).
+  const banner = await ogBanner(ALERT_THUMBS[thumbKind]);
 
   try {
     return await sock.sendMessage(
       m.chat,
       {
         interactive: {
-          ...(thumb ? { header: { image: thumb } } : {}),
+          ...(banner ? { header: { image: banner } } : {}),
           body,
           footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
           nativeFlow: {
@@ -62,7 +64,7 @@ export async function sendAlert(sock, m, title, text, thumbKind) {
       { quoted: m },
     );
   } catch (err) {
-    // Header image gagal — alert wajib tetap sampai sebagai teks + label.
+    // Interaktif gagal total — alert wajib tetap sampai sebagai teks + label.
     console.error('Alert interactive gagal, fallback teks:', err.message);
     return sock.sendMessage(
       m.chat,

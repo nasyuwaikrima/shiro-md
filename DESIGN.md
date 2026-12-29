@@ -95,6 +95,23 @@ Feedback owner v2.1: stack 2 pesan "kurang menyatu". Bentuk final =
 - Header image gagal → fallback teks + label (dekorasi tidak boleh
   mematikan pesan).
 
+## Revisi v2.3 — 29 Desember 2026 (FINAL — opsi B di-approve owner)
+
+Owner memilih **opsi B** dari batch perbandingan (A kartu OG+link /
+B album-art+tombol / C kartu OG 640 / D carousel), dengan satu revisi:
+**link channel di teks dibuang — "lebih rapi"**.
+
+- `sendAlert()` = SATU interactiveMessage: banner album-art
+  (`ogBanner()`: thumbnail tajam 380px di tengah latar blur 16:9) +
+  body `【 TITLE 】` + teks + footer + tombol 📜 Menu / 👑 Owner +
+  label channel (contextInfo). Tanpa URL channel di teks.
+- Branding channel tetap via `forwardedNewsletterMessageInfo` (label),
+  bukan link telanjang.
+- Banner gagal → interactive tanpa header tetap terkirim; interaktif
+  gagal total → fallback teks + label.
+- Command demo `.previewstyle`/`.teststyle` DIHAPUS — desain sudah
+  final, showcase tidak diperlukan lagi (codebase bersih untuk publik).
+
 ## Prinsip
 
 Satu sistem dekorasi untuk semua pesan: `src/lib/style.js` →
