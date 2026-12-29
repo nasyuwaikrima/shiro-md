@@ -96,7 +96,7 @@ function convertEsmToCjs(code) {
 }
 
 export async function handle(ctx) {
-  const { m, sock, text, command, reply, quoted, isOwn } = ctx;
+  const { m, sock, text, command, reply, quoted, isOwn, mime, cmd } = ctx;
 
   switch (command) {
     // ================= REMINI / HD =================
@@ -105,8 +105,8 @@ export async function handle(ctx) {
     case 'Enhanced':
     case 'remini': {
       if (!quoted) return reply('Fotonya mana?');
-      if (!/image/.test(ctx.mime)) {
-        return reply(`Send/Reply Foto dengan caption ${ctx.cmd}`);
+      if (!/image/.test(mime)) {
+        return reply(`Send/Reply Foto dengan caption ${cmd}`);
       }
       reply('Enhancing foto, tunggu sebentar...');
 
