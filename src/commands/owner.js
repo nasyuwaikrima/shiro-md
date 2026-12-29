@@ -3,8 +3,9 @@
 
 import fs from 'node:fs';
 import { OWNER_DB } from '../paths.js';
-import { owner as configOwner, mess } from '../config.js';
+import { owner as configOwner, mess, thumbnail } from '../config.js';
 import { state } from '../state.js';
+import { styleContext } from '../lib/style.js';
 import { Case } from '../lib/case-manager.js';
 
 function readOwnerList() {
@@ -114,6 +115,81 @@ export async function handle(ctx) {
       if (!isOwner) return reply(messages.owner);
       state.self = false;
       reply('🌍 Bot mode PUBLIC (semua user)');
+      return true;
+    }
+
+    // ================= PREVIEW DEKORASI PESAN =================
+    // .teststyle        → kirim showcase ke chat ini
+    // .teststyle 628xxx → kirim showcase ke nomor lain
+    case 'teststyle':
+    case 'previewstyle': {
+      if (!isOwner) return reply(messages.owner);
+
+      const targetArg = (args[0] || '').replace(/[^0-9]/g, '');
+      const target = targetArg ? `${targetArg}@s.whatsapp.net` : m.chat;
+      const opts = target === m.chat ? { quoted: m } : {};
+
+      // 1/3 — pesan teks + kartu externalAdReply (foto) + label channel
+      const ctxCard = await styleContext({
+        title: '🎨 TEST STYLE',
+        body: 'Kartu dekorasi',
+        thumbnailUrl: thumbnail,
+      });
+      await sock.sendMessage(
+        target,
+        {
+          text: '【 1/3 】Kartu pesan: externalAdReply (foto thumbnail) + label channel + forwarding score.\n\nSemua dekorasi ini dari contextInfo — sekali build, bisa dipakai di pesan mana pun.',
+          contextInfo: ctxCard,
+        },
+        opts,
+      );
+
+      // 2/3 — pesan interaktif: foto header + teks + tombol quick reply
+      const ctxBtn = await styleContext({
+        title: '🎨 TEST STYLE',
+        body: 'Interaktif + tombol',
+        thumbnailUrl: thumbnail,
+      });
+      await sock.sendMessage(
+        target,
+        {
+          interactive: {
+            header: { image: { url: thumbnail } },
+            body: '【 2/3 】Pesan interaktif: foto header + teks + tombol quick reply yang bisa diklik.',
+            footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+            nativeFlow: {
+              buttons: [
+                { type: 'quick_reply', id: '.menu', text: '📜 Menu' },
+                { type: 'quick_reply', id: '.ping', text: '🏓 Ping' },
+              ],
+            },
+          },
+          contextInfo: ctxBtn,
+        },
+        opts,
+      );
+
+      // 3/3 — contoh alert bergaya (premium/limit/owner-access)
+      const ctxAlert = await styleContext({
+        title: '💎 PREMIUM FEATURE',
+        thumbnailUrl: 'https://files.catbox.moe/7ollwi',
+      });
+      await sock.sendMessage(
+        target,
+        {
+          text: '【 3/3 】Contoh alert: tiap jenis (premium, limit, owner-access, processing, input) punya kartunya sendiri.',
+          contextInfo: ctxAlert,
+        },
+        opts,
+      );
+
+      if (target === m.chat) {
+        await reply(
+          '✅ Itu 3 gaya pesan utama bot. Kalau suit tinggal bilang; kalau ada yang mau diubah, sebut bagiannya.',
+        );
+      } else {
+        await reply(`✅ Preview dikirim ke ${targetArg}.`);
+      }
       return true;
     }
 
