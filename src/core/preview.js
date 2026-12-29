@@ -90,7 +90,7 @@ async function renderMessage(sock, to, spec) {
             timeout: 10_000,
           });
           content.linkPreview.jpegThumbnail = await sharp(Buffer.from(res.data))
-            .resize(320, -1)
+            .resize({ width: 320, fit: 'inside' })
             .jpeg({ quality: 75 })
             .toBuffer();
         }
