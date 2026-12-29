@@ -33,7 +33,10 @@ export async function ogThumb(url, size = 500) {
       .resize({ width: size, height: size, fit: 'cover' })
       .jpeg({ quality: 78 })
       .toBuffer();
-  } catch {
+  } catch (err) {
+    // Dekorasi gagal ≠ pesan gagal — tapi WAJIB tercatat (kejadian 29 Des:
+    // thumbnail kosong tanpa jejak sebabnya).
+    console.warn('[ogThumb] fetch/decode gagal:', err?.message || err);
     return null;
   }
 }
@@ -66,7 +69,8 @@ export async function ogBanner(url) {
       .composite([{ input: fg, gravity: 'centre' }])
       .jpeg({ quality: 85 })
       .toBuffer();
-  } catch {
+  } catch (err) {
+    console.warn('[ogBanner] fetch/decode gagal:', err?.message || err);
     return null;
   }
 }
