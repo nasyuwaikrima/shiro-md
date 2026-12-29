@@ -28,14 +28,15 @@ export const channelInvite =
 /** Prefix command. String kosong '' artinya tanpa prefix. */
 export const prefa = ['', '!', '.', ',', '/', '🐤', '🗿'];
 
-/** Thumbnail default untuk pesan interaktif. */
-export const thumbnail = 'https://i.ibb.co.com/ZRLdWCnJ/IMG-20260316-WA0023.jpg';
+/** Thumbnail default untuk pesan interaktif (banner menu + alert error). */
+export const thumbnail = 'https://shirocloud.nasyuwaikrima.cv/f/818303.png';
 
 /** Avatar fallback kalau user tidak punya foto profil. */
 export const thumb = 'https://files.catbox.moe/3l75pp';
 
-/** Website/URL yang dilampirkan di external preview (kosongkan jika tidak ada). */
-export const website = '';
+/** Website — tampil di baris "Website" pada Info Bot di .menu.
+ *  Kosongkan untuk menyembunyikan barisnya. */
+export const website = 'https://shirocloud.nasyuwaikrima.cv';
 
 /** Pairing code 8 karakter saat login pertama kali. */
 export const pairingCode = 'SHIROOMD';
