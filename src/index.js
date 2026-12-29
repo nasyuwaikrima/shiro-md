@@ -17,6 +17,7 @@ import {
 } from './core/store.js';
 import GroupParticipants from './lib/participants.js';
 import handler from './handler.js';
+import { sweepBans } from './lib/bans.js';
 import { botName } from './config.js';
 
 console.log(`
@@ -94,6 +95,11 @@ sock.ev.on('groups.update', async (updates) => {
     await refreshGroupMetadata(id);
   }
 });
+
+// ---- Sweep ban kedaluwarsa tiap jam (lazy check di handler tetap ada;
+// sweep ini merapikan bans.json tanpa menunggu dibaca). ----
+const banSweeper = setInterval(sweepBans, 3600_000);
+banSweeper.unref?.();
 
 // ---- Safety net ----
 sock.ev.on('error', (err) => {

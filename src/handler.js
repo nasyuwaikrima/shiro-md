@@ -21,6 +21,7 @@ import {
 import { AlertMessage } from './lib/alert.js';
 import { startFeedback, endFeedback } from './lib/feedback.js';
 import { cekJawaban } from './lib/games.js';
+import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
 import { cacheGroupMetadata } from './core/store.js';
 import { wasSentByUs } from './core/socket-extras.js';
 import { handlePlugins, pluginMatches, loadPlugins } from './core/plugin-loader.js';
@@ -130,6 +131,27 @@ export default async function handler(sock, m) {
     const args = body.trim().split(/ +/).slice(1);
     const text = args.join(' ');
     const q = text;
+
+    // ---- Ban enforcement (fase 6) ----
+    // User banned ditolak di sini — SEBELUM group metadata & user DB
+    // diproses (hemat kerja, spam ban tidak membebani). Satu pintu yang
+    // tetap terbuka: command .owner, biar ada jalur lapor/minta ampun.
+    // Owner tidak pernah kena (ban menyasar user biasa).
+    if (!isOwner) {
+      const ban = senderNumbers.map(getBan).find(Boolean);
+      if (ban && command !== 'owner') {
+        if (bolehNotifikasi(sender)) {
+          await new AlertMessage(sock, m).send(
+            `Kamu dibanned oleh owner.\n\n` +
+              `Sisa: ${sisaWaktu(ban.until)}\nAlasan: ${ban.reason}\n\n` +
+              `Kira-kira salah? Chat owner: .owner`,
+            '🚫 KAMU DIBANNED',
+            'limit',
+          );
+        }
+        return;
+      }
+    }
 
     const pushname = m.pushName || 'No Name';
 
