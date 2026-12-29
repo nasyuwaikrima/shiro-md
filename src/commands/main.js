@@ -15,13 +15,10 @@ import {
 
 function greetingByHour() {
   const hours = new Date().getHours();
-  if (hours < 12)
-    return { greeting: 'ꜱᴇʟᴀᴍᴀᴛ ᴘᴀɢɪ', mood: 'ꜱᴇᴍᴏɢᴀ ʜᴀʀɪᴍᴜ ᴍᴇɴʏᴇɴᴀɴɢᴋᴀɴ ✦' };
-  if (hours < 15)
-    return { greeting: 'ꜱᴇʟᴀᴍᴀᴛ ꜱɪᴀɴɢ', mood: 'ꜱᴇᴍᴏɢᴀ ʜᴀʀɪᴍᴜ ʙᴀɪᴋ ʜᴀʀɪ ɪɴɪ ◉' };
-  if (hours < 18)
-    return { greeting: 'ꜱᴇʟᴀᴍᴀᴛ ꜱᴏʀᴇ', mood: 'ɴɪᴋᴍᴀᴛɪ ꜱᴏʀᴇᴍᴜ ✦' };
-  return { greeting: 'ꜱᴇʟᴀᴍᴀᴛ ᴍᴀʟᴀᴍ', mood: 'ɴɪᴋᴍᴀᴛɪ ᴍᴀʟᴀᴍᴍᴜ ◉' };
+  if (hours < 12) return 'Selamat pagi';
+  if (hours < 15) return 'Selamat siang';
+  if (hours < 18) return 'Selamat sore';
+  return 'Selamat malam';
 }
 
 
@@ -62,42 +59,36 @@ function categoryButtons(reg, plgCount) {
 /** .menu — status user + info bot + tombol kategori. */
 async function renderMainMenu(ctx) {
   const { sock, m, user, isOwner, isPremium, pushname } = ctx;
-  const { greeting, mood } = greetingByHour();
+  const greeting = greetingByHour();
 
   const t0 = Date.now();
   const reg = buildRegistry();
   const plg = await pluginCommands();
   const speed = Date.now() - t0;
 
-  const role = isOwner ? 'Owner 👑' : isPremium ? 'Premium 💎' : 'Free';
+  const role = isOwner ? 'Owner' : isPremium ? 'Premium' : 'Free';
   const limitMax = user.limitMax ?? LIMIT_MAX;
   const cmdCount = Object.values(reg).reduce((a, b) => a + b.length, 0);
-  const mode = state.self ? 'Self (owner only)' : 'Public';
-  const websiteLine = website ? `\n┃  ◉ 🌐 Website : ${website}` : '';
+  const mode = state.self ? 'Self (hanya owner)' : 'Public';
+  const websiteLine = website ? `\nWebsite: ${website}` : '';
 
   const body = `
-${greeting}, ${pushname}! ✦
-${mood}
+${greeting}, ${pushname}!
 
-┎━━◈ ·「 ꜱᴛᴀᴛᴜꜱ ᴋᴀᴍᴜ 」· ━━━━◈
-┃
-┃  ◉ Role   : ${role}
-┃  ◉ Saldo  : ${user.balance}
-┃  ◉ Limit  : ${limitBar(user.limit, limitMax)} ${user.limit}/${limitMax}
-┃  ◉ Reset  : ${hms(msUntilLimitReset())} lagi
-┃
-┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
+*Status kamu*
+Role: ${role}
+Saldo: ${user.balance}
+Limit: ${user.limit}/${limitMax} ${limitBar(user.limit, limitMax)}
+Reset: ${hms(msUntilLimitReset())} lagi
 
-┎━━◈ ·「 ɪɴꜰᴏ ʙᴏᴛ 」· ━━━━◈
-┃
-┃  ◉ Runtime : ${runtime(process.uptime())}
-┃  ◉ Fitur   : ${cmdCount} command + ${plg.length} plugin
-┃  ◉ Mode    : ${mode}
-┃  ◉ Speed   : ±${speed} ms${websiteLine}
-┃
-┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
+*Info bot*
+Runtime: ${runtime(process.uptime())}
+Fitur: ${cmdCount} command, ${plg.length} plugin
+Mode: ${mode}
+Speed: ±${speed} ms${websiteLine}
 
-📂 Pilih kategori di bawah 👇`.trim();
+Pilih kategori di bawah.
+`.trim();
 
   await sock.sendMessage(
     m.chat,
@@ -105,7 +96,7 @@ ${mood}
       interactive: {
         header: { image: { url: thumbnail } },
         body,
-        footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+        footer: 'Shiro MD',
         nativeFlow: { buttons: categoryButtons(reg, plg.length) },
       },
       contextInfo: styleContext(),
@@ -134,27 +125,24 @@ async function renderCategory(ctx, raw) {
 
   const meta = CATEGORY_META[cat];
   const lines = items
-    .map((it) => `┃  [ ◈ ] .${it.cmd} ${marksOf(it)}`.trimEnd())
+    .map((it) => `.${it.cmd} ${marksOf(it)}`.trimEnd())
     .join('\n');
 
   const body = `
-${meta.icon} *KATEGORI ${meta.label.toUpperCase()}*
+*${meta.label}*
 
-┎━━◈ ·「 ${meta.label.toUpperCase()} 」· ━━━━◈
-┃
 ${lines}
-┃
-┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
 
-🆕 Fitur baru · Ⓛ Pakai limit · Ⓟ Premium
-Ketuk tombol di bawah, atau ketik .command untuk memakai.`.trim();
+Keterangan: 🆕 baru · Ⓛ pakai limit · Ⓟ premium
+Ketik .command untuk memakai.
+`.trim();
 
   await sock.sendMessage(
     m.chat,
     {
       interactive: {
         body,
-        footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+        footer: 'Shiro MD',
         nativeFlow: {
           buttons: [
             { type: 'quick_reply', id: '.menu', text: '🔙 Menu' },
@@ -190,27 +178,23 @@ export async function handle(ctx) {
     case 'start':
     case 'help':
     case 'bantuan': {
-      const { greeting, mood } = greetingByHour();
+      const greeting = greetingByHour();
 
       // Sapa pakai pushName, bukan @nomor — pengirim bisa berupa JID LID
       // (angka LID bukan nomor HP, jelek dirender) dan mention ke JID LID
       // dicurigai bikin pesan di-drop senyap oleh WhatsApp.
       const welcome = `
-${greeting}, ${pushname}! ✦
-${mood}
+${greeting}, ${pushname}!
 
-Selamat datang di *${botName}* 🤖
+Selamat datang di *${botName}*.
 
-┎━━◈ ·「 ɪɴꜰᴏ ᴋᴀᴍᴜ 」· ━━━━◈
-┃
-┃  ◉ Nama     : ${pushname}
-┃  ◉ Limit    : ${user.limit}
-┃  ◉ Saldo    : ${user.balance}
-┃  ◉ Level    : ${user.level}
-┃
-┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
+*Data kamu*
+Nama: ${pushname}
+Limit: ${user.limit}
+Saldo: ${user.balance}
+Level: ${user.level}
 
-Pilih command di bawah, atau ketik manual 👇
+Ketik .menu untuk lihat semua fitur.
 `.trim();
 
       const contextInfo = await styleContext({
@@ -226,7 +210,7 @@ Pilih command di bawah, atau ketik manual 👇
             interactive: {
               header: { image: { url: thumbnail } },
               body: welcome,
-              footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+              footer: 'Shiro MD',
               nativeFlow: {
                 buttons: [
                   { type: 'quick_reply', id: '.menu', text: '📜 Menu' },
@@ -268,26 +252,23 @@ Pilih command di bawah, atau ketik manual 👇
       for (const [cat, meta] of Object.entries(CATEGORY_META)) {
         const count = cat === 'plugin' ? plg.length : (reg[cat] || []).length;
         if (!count) continue;
-        rows.push(`┃  ${meta.btn.padEnd(14, ' ')} (${count} fitur)`);
+        rows.push(`${meta.label}: ${count} fitur`);
       }
 
       const body = `
-📋 *SEMUA KATEGORI*
+*Semua kategori*
 
-┎━━◈ ·「 ᴋᴀᴛᴇɢᴏʀɪ 」· ━━━━◈
-┃
 ${rows.join('\n')}
-┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
 
-Isi lengkap disembunyikan supaya chat tidak penuh.
-Ketuk kategori di bawah, atau ketik .menu download.`.trim();
+Isi tiap kategori: ketik .menu download, atau ketuk tombol di bawah.
+`.trim();
 
       await sock.sendMessage(
         m.chat,
         {
           interactive: {
             body,
-            footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+            footer: 'Shiro MD',
             nativeFlow: { buttons: categoryButtons(reg, plg.length) },
           },
           contextInfo: styleContext(),
@@ -364,13 +345,12 @@ Ketuk kategori di bawah, atau ketik .menu download.`.trim();
     // ================= SALDO =================
     case 'saldo': {
       reply(`
-💰 SALDO USER
-
-Balance : ${user.balance}
-Level   : ${user.level}
-Exp     : ${user.exp}
-Limit   : ${user.limit}/${user.limitMax ?? LIMIT_MAX}
-Reset   : ${hms(msUntilLimitReset())} lagi (00:00 WIB)
+*Saldo kamu*
+Balance: ${user.balance}
+Level: ${user.level}
+Exp: ${user.exp}
+Limit: ${user.limit}/${user.limitMax ?? LIMIT_MAX}
+Reset: ${hms(msUntilLimitReset())} lagi (00:00 WIB)
 `);
       return true;
     }
