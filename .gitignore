@@ -4,6 +4,8 @@ node_modules/
 # Session & database runtime
 session/
 data/users.json
+data/groups.json
+data/bans.json
 data/previews/
 
 # Environment & secrets

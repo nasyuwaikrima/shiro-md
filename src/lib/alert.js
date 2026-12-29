@@ -44,38 +44,11 @@ function alertHeader(thumbUrl) {
 }
 
 export async function sendAlert(sock, m, title, text, thumbKind) {
-  const contextInfo = styleContext();
-  const body = `【 ${title} 】\n\n${text}`;
-  const thumbUrl = ALERT_THUMBS[thumbKind];
-
-  try {
-    return await sock.sendMessage(
-      m.chat,
-      {
-        interactive: {
-          ...(thumbUrl ? { header: alertHeader(thumbUrl) } : {}),
-          body,
-          footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
-          nativeFlow: {
-            buttons: [
-              { type: 'quick_reply', id: '.menu', text: '📜 Menu' },
-              { type: 'quick_reply', id: '.owner', text: '👑 Owner' },
-            ],
-          },
-        },
-        contextInfo,
-      },
-      { quoted: m },
-    );
-  } catch (err) {
-    // Interaktif gagal total — alert wajib tetap sampai sebagai teks + label.
-    console.error('Alert interactive gagal, fallback teks:', err.message);
-    return sock.sendMessage(
-      m.chat,
-      { text: body, contextInfo },
-      { quoted: m },
-    );
-  }
+  return new AlertMessage(sock, m).card({
+    title,
+    body: text,
+    thumbUrl: ALERT_THUMBS[thumbKind],
+  });
 }
 
 export class AlertMessage {
@@ -84,8 +57,48 @@ export class AlertMessage {
     this.m = m;
   }
 
+  /**
+   * Kartu interaktif: header foto + body + footer + tombol quick reply.
+   * Dipakai hasil command (saldo, groupinfo, dll) supaya balasan bukan
+   * teks polosan. Header isian bebas (foto grup, banner bot, foto alert);
+   * kirim interaktif gagal → fallback teks biasa — dekorasi tidak boleh
+   * mematikan pesan. Return pesan terkirim.
+   */
+  async card({ title, body, thumbUrl, buttons }) {
+    const isi = title ? `【 ${title} 】\n\n${body}` : body;
+    const tombol = buttons?.length
+      ? buttons
+      : [
+          { type: 'quick_reply', id: '.menu', text: '📜 Menu' },
+          { type: 'quick_reply', id: '.owner', text: '👑 Owner' },
+        ];
+
+    try {
+      return await this.sock.sendMessage(
+        this.m.chat,
+        {
+          interactive: {
+            ...(thumbUrl ? { header: alertHeader(thumbUrl) } : {}),
+            body: isi,
+            footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+            nativeFlow: { buttons: tombol },
+          },
+          contextInfo: styleContext(),
+        },
+        { quoted: this.m },
+      );
+    } catch (err) {
+      console.error('Card interactive gagal, fallback teks:', err.message);
+      return this.sock.sendMessage(
+        this.m.chat,
+        { text: isi, contextInfo: styleContext() },
+        { quoted: this.m },
+      );
+    }
+  }
+
   send(text, title, thumbKind) {
-    return sendAlert(this.sock, this.m, title, text, thumbKind);
+    return this.card({ title, body: text, thumbUrl: ALERT_THUMBS[thumbKind] });
   }
 
   ownerAccesAlert(text) {

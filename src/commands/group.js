@@ -8,6 +8,8 @@ import {
   setCustomWelcome,
 } from '../lib/groups.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
+import { thumbnail } from '../config.js';
+import { box } from '../lib/style.js';
 
 /** Grup premium? Kalau bukan, kirim promosi upgrade — return true. */
 function tolakGrupFree(alert, namafitur) {
@@ -240,15 +242,19 @@ export async function handle(ctx) {
           : null,
       ].filter(Boolean);
 
-      await sock.sendMessage(
-        m.chat,
-        {
-          text: `┎━━◈ ·「 Info Grup 」· ━━━━◈\n┃\n${lines.map((l) => `┃  ${l}`).join('\n')}\n┃\n┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►`,
-          mentions: groupOwner ? [groupOwner] : [],
-          contextInfo: { mentionedJid: groupOwner ? [groupOwner] : [] },
-        },
-        { quoted: m },
-      );
+      // Header kartu: foto grup asli; gagal/null → banner bot.
+      let header = thumbnail;
+      try {
+        header = (await sock.profilePictureUrl(m.chat, 'image')) || thumbnail;
+      } catch {
+        // grup tanpa foto / API menolak — pakai banner bot
+      }
+
+      await alert.card({
+        title: groupName,
+        thumbUrl: header,
+        body: box('Info Grup', lines),
+      });
       return true;
     }
 
