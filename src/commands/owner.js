@@ -3,10 +3,8 @@
 
 import fs from 'node:fs';
 import { OWNER_DB } from '../paths.js';
-import { owner as configOwner, mess, thumbnail } from '../config.js';
+import { owner as configOwner, mess } from '../config.js';
 import { state } from '../state.js';
-import { styleContext } from '../lib/style.js';
-import { AlertMessage } from '../lib/alert.js';
 import { Case } from '../lib/case-manager.js';
 
 function readOwnerList() {
@@ -117,62 +115,6 @@ export async function handle(ctx) {
       if (!isOwner) return alert.ownerAccesAlert(messages.owner);
       state.self = false;
       reply('🌍 Bot mode PUBLIC (semua user)');
-      return true;
-    }
-
-    // ================= PREVIEW DEKORASI PESAN =================
-    // .teststyle        → kirim showcase ke chat ini
-    // .teststyle 628xxx → kirim showcase ke nomor lain
-    case 'teststyle':
-    case 'previewstyle': {
-      if (!isOwner) return alert.ownerAccesAlert(messages.owner);
-
-      const targetArg = (args[0] || '').replace(/[^0-9]/g, '');
-      const target = targetArg ? `${targetArg}@s.whatsapp.net` : m.chat;
-      const opts = target === m.chat ? { quoted: m } : {};
-
-      // 1/3 — teks + flags forwarding + label channel (v1.1)
-      await sock.sendMessage(
-        target,
-        {
-          text: '【 1/3 】Pesan teks: label channel + forwarding flags dari contextInfo — sekali build, bisa dipakai di pesan mana pun.\n\n(v1.1: kartu externalAdReply dihapus — dibuktikan ditolak server WhatsApp.)',
-          contextInfo: styleContext(),
-        },
-        opts,
-      );
-
-      // 2/3 — pesan interaktif: foto header + teks + tombol quick reply
-      await sock.sendMessage(
-        target,
-        {
-          interactive: {
-            header: { image: { url: thumbnail } },
-            body: '【 2/3 】Pesan interaktif: foto header + teks + tombol quick reply yang bisa diklik.',
-            footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
-            nativeFlow: {
-              buttons: [
-                { type: 'quick_reply', id: '.menu', text: '📜 Menu' },
-                { type: 'quick_reply', id: '.ping', text: '🏓 Ping' },
-              ],
-            },
-          },
-          contextInfo: styleContext(),
-        },
-        opts,
-      );
-
-      // 3/3 — contoh alert v2.0 (kartu OG): jalur produksi persis
-      await new AlertMessage(sock, { ...m, chat: target }).premiumAlert(
-        'Fitur ini khusus pengguna PREMIUM.\n\nHubungi owner untuk upgrade — akses unlimited + prioritas.',
-      );
-
-      if (target === m.chat) {
-        await reply(
-          '✅ Itu 3 gaya pesan utama bot. Kalau suit tinggal bilang; kalau ada yang mau diubah, sebut bagiannya.',
-        );
-      } else {
-        await reply(`✅ Preview dikirim ke ${targetArg}.`);
-      }
       return true;
     }
 
