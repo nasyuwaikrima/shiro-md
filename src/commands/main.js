@@ -43,9 +43,48 @@ function greetingByHour() {
 }
 
 export async function handle(ctx) {
-  const { m, sock, text, command, reply, user, isOwn, pushname, mess } = ctx;
+  const { m, sock, text, command, reply, user, isOwn, pushname, senderNumber, mess } =
+    ctx;
 
   switch (command) {
+    // ================= START / HELP =================
+    case 'start':
+    case 'help':
+    case 'bantuan': {
+      const welcome = `
+Hai @${senderNumber}! 👋
+
+Selamat datang di *${botName}* 🤖
+
+┎━━◈ ·「 ɪɴꜰᴏ ᴋᴀᴍᴜ 」· ━━━━◈
+┃
+┃  ◉ Limit    : ${user.limit}
+┃  ◉ Saldo    : ${user.balance}
+┃  ◉ Level    : ${user.level}
+┃
+┖━━◇ ⟩ ━━━━━━━━━ ⟨ ◇━━►
+
+Command utama:
+• .menu — tampilkan menu
+• .ping — cek speed bot
+• .owner — kontak owner
+• .allmenu — semua fitur
+
+Ketik .menu untuk mulai! 🚀
+`.trim();
+
+      await sock.sendMessage(
+        m.chat,
+        {
+          text: welcome,
+          mentions: [m.sender],
+          contextInfo: { mentionedJid: [m.sender] },
+        },
+        { quoted: m },
+      );
+      return true;
+    }
+
     // ================= MENU =================
     case 'menu': {
       const { greeting, mood } = greetingByHour();
@@ -128,6 +167,7 @@ untuk daftar lengkap semua command.
 
 ┎━━◈ ·「 ᴍᴀɪɴ 」· ━━━━◈
 ┃
+┃  [ ◈ ] .start
 ┃  [ ◈ ] .menu
 ┃  [ ◈ ] .ping
 ┃  [ ◈ ] .runtime
