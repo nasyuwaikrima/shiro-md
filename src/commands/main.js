@@ -44,8 +44,7 @@ function greetingByHour() {
 }
 
 export async function handle(ctx) {
-  const { m, sock, text, command, reply, user, isOwn, pushname, senderNumber, mess } =
-    ctx;
+  const { m, sock, text, command, reply, user, isOwn, pushname, mess } = ctx;
 
   switch (command) {
     // ================= START / HELP =================
@@ -54,8 +53,11 @@ export async function handle(ctx) {
     case 'bantuan': {
       const { greeting, mood } = greetingByHour();
 
+      // Sapa pakai pushName, bukan @nomor — pengirim bisa berupa JID LID
+      // (angka LID bukan nomor HP, jelek dirender) dan mention ke JID LID
+      // dicurigai bikin pesan di-drop senyap oleh WhatsApp.
       const welcome = `
-${greeting}, @${senderNumber}! ✦
+${greeting}, ${pushname}! ✦
 ${mood}
 
 Selamat datang di *${botName}* 🤖
@@ -77,7 +79,6 @@ Pilih command di bawah, atau ketik manual 👇
         body: 'Welcome message',
         thumbnailUrl: thumbnail,
       });
-      contextInfo.mentionedJid = [m.sender];
 
       try {
         await sock.sendMessage(
@@ -96,7 +97,6 @@ Pilih command di bawah, atau ketik manual 👇
                 ],
               },
             },
-            mentions: [m.sender],
             contextInfo,
           },
           { quoted: m },
@@ -106,7 +106,7 @@ Pilih command di bawah, atau ketik manual 👇
         console.error('Start interactive gagal, fallback teks:', err.message);
         await sock.sendMessage(
           m.chat,
-          { text: welcome, mentions: [m.sender], contextInfo },
+          { text: welcome, contextInfo },
           { quoted: m },
         );
       }
@@ -155,7 +155,6 @@ untuk daftar lengkap semua command.
         body: 'Menu utama',
         thumbnailUrl: thumbnail,
       });
-      contextInfo.mentionedJid = [m.sender];
 
       try {
         await sock.sendMessage(
@@ -175,7 +174,6 @@ untuk daftar lengkap semua command.
                 ],
               },
             },
-            mentions: [m.sender],
             contextInfo,
           },
           { quoted: m },
@@ -185,7 +183,7 @@ untuk daftar lengkap semua command.
         console.error('Menu interactive gagal, fallback teks:', err.message);
         await sock.sendMessage(
           m.chat,
-          { text: menuText, mentions: [m.sender], contextInfo },
+          { text: menuText, contextInfo },
           { quoted: m },
         );
       }
@@ -297,11 +295,10 @@ untuk daftar lengkap semua command.
         body: 'Daftar lengkap command',
         thumbnailUrl: thumbnail,
       });
-      contextInfo.mentionedJid = [m.sender];
 
       await sock.sendMessage(
         m.chat,
-        { text, mentions: [m.sender], contextInfo },
+        { text, contextInfo },
         { quoted: m },
       );
       return true;
@@ -355,12 +352,10 @@ untuk daftar lengkap semua command.
         body: 'Kontak owner bot',
         thumbnailUrl: thumbnail,
       });
-      contextInfo.mentionedJid = [m.sender];
       await sock.sendMessage(
         m.chat,
         {
-          text: `Hai @${m.sender.split('@')[0]} ini adalah owner aku`,
-          mentions: [m.sender],
+          text: `Hai ${pushname}, ini owner aku 👆 (kartu kontaknya di atas)`,
           contextInfo,
         },
         { quoted: m },

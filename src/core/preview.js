@@ -67,11 +67,15 @@ async function renderMessage(sock, to, spec) {
             body: spec.body,
             ...(spec.footer ? { footer: spec.footer } : {}),
             nativeFlow: {
-              buttons: (spec.buttons || []).map((b) => ({
-                type: 'quick_reply',
-                id: b.id,
-                text: b.text,
-              })),
+              buttons: (spec.buttons || []).map((b) =>
+                b.type === 'single_select'
+                  ? {
+                      type: 'single_select',
+                      title: b.title,
+                      sections: b.sections,
+                    }
+                  : { type: 'quick_reply', id: b.id, text: b.text },
+              ),
             },
           },
           contextInfo,
