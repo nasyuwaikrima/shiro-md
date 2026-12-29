@@ -9,6 +9,29 @@ if (!fs.existsSync(USERS_DB)) fs.writeFileSync(USERS_DB, '{}');
 
 let db = JSON.parse(fs.readFileSync(USERS_DB, 'utf8'));
 
+/** Limit harian default user baru. */
+export const LIMIT_MAX = 20;
+
+/** Timestamp 00:00 WIB (UTC+7) berikutnya — momen reset limit. */
+function nextWibMidnight() {
+  const now = new Date();
+  const wib = new Date(now.getTime() + 7 * 3600_000);
+  return (
+    Date.UTC(wib.getUTCFullYear(), wib.getUTCMonth(), wib.getUTCDate() + 1) -
+    7 * 3600_000
+  );
+}
+
+/** Reset limit harian 00:00 WIB — mutasi user bila waktunya telah tiba. */
+function applyDailyReset(user) {
+  const now = Date.now();
+  if (!user.limitResetAt || now >= user.limitResetAt) {
+    user.limit = user.limitMax ?? LIMIT_MAX;
+    user.limitResetAt = nextWibMidnight();
+    saveDB();
+  }
+}
+
 export function loadDB() {
   try {
     db = JSON.parse(fs.readFileSync(USERS_DB, 'utf8'));
@@ -23,7 +46,10 @@ export function saveDB() {
 
 export function getUser(id) {
   loadDB();
-  return db[id] || null;
+  const user = db[id];
+  if (!user) return null;
+  applyDailyReset(user);
+  return user;
 }
 
 export function createUser(id) {
@@ -34,7 +60,9 @@ export function createUser(id) {
       exp: 0,
       level: 1,
       balance: 0,
-      limit: 20,
+      limit: LIMIT_MAX,
+      limitMax: LIMIT_MAX,
+      limitResetAt: nextWibMidnight(),
       premium: false,
       registered: true,
       joinDate: Date.now(),
@@ -52,9 +80,14 @@ export function addBalance(id, amount) {
 
 /** Kurangi limit user. Return false kalau limit tidak cukup. */
 export function kurangiLimit(id, amount = 1) {
-  const user = createUser(id);
+  const user = getUser(id) ?? createUser(id);
   if (user.limit < amount) return false;
   user.limit -= amount;
   saveDB();
   return true;
+}
+
+/** Millisecond menuju reset limit berikutnya (00:00 WIB) — untuk menu. */
+export function msUntilLimitReset() {
+  return Math.max(0, nextWibMidnight() - Date.now());
 }

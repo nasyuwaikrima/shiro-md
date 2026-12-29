@@ -112,6 +112,21 @@ B album-art+tombol / C kartu OG 640 / D carousel), dengan satu revisi:
 - Command demo `.previewstyle`/`.teststyle` DIHAPUS — desain sudah
   final, showcase tidak diperlukan lagi (codebase bersih untuk publik).
 
+## Menu v3 — 29 Desember 2026 (kategori + status + ringkas)
+
+- `.menu` = status user (role Free/Premium/Owner, saldo, bar limit
+  `▰▰▱▱`, countdown reset harian 00:00 WIB) + info bot (runtime, total
+  fitur, mode public/self, speed) + tombol kategori.
+- `.menu <kategori>` (alias: dl/gc/tool/own/plg) = daftar fitur kategori
+  itu dengan penanda 🆕 baru · Ⓛ limit · Ⓟ premium.
+- `.allmenu` = ringkasan kategori compact — isi lengkap disembunyikan
+  (pola read-more) supaya chat tidak penuh.
+- `src/lib/registry.js` = sumber kebenaran tunggal: nama command
+  dienumerasi otomatis dari grup case file command + properti .command
+  plugin (array & regex); penanda kurasi manual di MARKERS.
+- Reset limit harian 00:00 WIB di users.js (`limitMax`, `limitResetAt`,
+  `msUntilLimitReset`) — sebelumnya limit tidak pernah reset.
+
 ## Prinsip
 
 Satu sistem dekorasi untuk semua pesan: `src/lib/style.js` →
