@@ -1,0 +1,182 @@
+// Preview queue: jembatan desain pesan → WhatsApp owner.
+//
+// Cara kerja: spec JSON ditulis ke data/previews/ (oleh maintainer/AI dari
+// luar proses bot), watcher di bawah membacanya dan mengirim pesan-pesan
+// desain ke nomor owner (config.owner[0]) untuk di-approve. File yang sudah
+// diproses dipindah ke data/previews/sent/; yang gagal → .failed (tidak
+// di-retry looping).
+//
+// Format spec:
+// {
+//   "to": "628xxx",            // opsional, default owner pertama
+//   "title": "Design menu v2", // label log
+//   "messages": [ ...spec pesan... ]
+// }
+//
+// Jenis pesan (kind):
+// { kind:'text', text, card?: {title?, body?, thumbnailUrl?} | false }
+// { kind:'image', url, caption?, card? }
+// { kind:'interactive', body, footer?, image?, buttons?: [{id,text}], card? }
+// { kind:'list', title?, body, buttonText, sections:[{title?,rows:[{id,title,description?}]}], footer? }
+// { kind:'buttons', body, footer?, header?, buttons?: [{id,text}], card? }
+// { kind:'alert', title, text, thumb?: nama jenis alert | thumbUrl?: URL }
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { DATA_DIR } from '../paths.js';
+import { owner } from '../config.js';
+import { styleContext } from '../lib/style.js';
+import { ALERT_THUMBS } from '../lib/alert.js';
+
+const PREVIEW_DIR = path.join(DATA_DIR, 'previews');
+const SENT_DIR = path.join(PREVIEW_DIR, 'sent');
+const WRITE_DEBOUNCE_MS = 400;
+
+async function buildCard(card) {
+  if (card === false || card === undefined) return undefined;
+  return styleContext({
+    title: card?.title,
+    body: card?.body ?? '',
+    thumbnailUrl: card?.thumbnailUrl,
+  });
+}
+
+async function renderMessage(sock, to, spec) {
+  switch (spec.kind) {
+    case 'text': {
+      const contextInfo = await buildCard(spec.card);
+      await sock.sendMessage(to, { text: spec.text, contextInfo });
+      return;
+    }
+    case 'image': {
+      const contextInfo = await buildCard(spec.card);
+      await sock.sendMessage(to, {
+        image: { url: spec.url },
+        caption: spec.caption,
+        contextInfo,
+      });
+      return;
+    }
+    case 'interactive': {
+      const contextInfo = await buildCard(spec.card);
+      await sock.sendMessage(
+        to,
+        {
+          interactive: {
+            ...(spec.image ? { header: { image: { url: spec.image } } } : {}),
+            body: spec.body,
+            ...(spec.footer ? { footer: spec.footer } : {}),
+            nativeFlow: {
+              buttons: (spec.buttons || []).map((b) => ({
+                type: 'quick_reply',
+                id: b.id,
+                text: b.text,
+              })),
+            },
+          },
+          contextInfo,
+        },
+      );
+      return;
+    }
+    case 'list': {
+      await sock.sendMessage(to, {
+        list: {
+          ...(spec.title ? { title: spec.title } : {}),
+          body: spec.body,
+          ...(spec.footer ? { footer: spec.footer } : {}),
+          buttonText: spec.buttonText,
+          sections: spec.sections,
+        },
+      });
+      return;
+    }
+    case 'buttons': {
+      const contextInfo = await buildCard(spec.card);
+      await sock.sendMessage(
+        to,
+        {
+          replyButtons: {
+            body: spec.body,
+            ...(spec.footer ? { footer: spec.footer } : {}),
+            ...(spec.header ? { header: { title: spec.header } } : {}),
+            buttons: (spec.buttons || []).map((b) => ({ id: b.id, text: b.text })),
+          },
+          contextInfo,
+        },
+      );
+      return;
+    }
+    case 'alert': {
+      const thumbUrl =
+        spec.thumbUrl || ALERT_THUMBS[spec.thumb] || undefined;
+      const contextInfo = await styleContext({
+        title: spec.title,
+        thumbnailUrl: thumbUrl,
+      });
+      await sock.sendMessage(to, {
+        text: `【 ${spec.title} 】\n\n${spec.text}`,
+        contextInfo,
+      });
+      return;
+    }
+    default:
+      throw new Error(`kind tidak dikenal: ${spec.kind}`);
+  }
+}
+
+export function startPreviewQueue(sock) {
+  fs.mkdirSync(PREVIEW_DIR, { recursive: true });
+  fs.mkdirSync(SENT_DIR, { recursive: true });
+
+  const inFlight = new Set();
+  const defaultTo = owner[0] ? `${owner[0]}@s.whatsapp.net` : null;
+
+  async function processFile(file) {
+    if (inFlight.has(file)) return;
+    inFlight.add(file);
+    try {
+      const spec = JSON.parse(fs.readFileSync(file, 'utf8'));
+      const to = spec.to
+        ? `${String(spec.to).replace(/[^0-9]/g, '')}@s.whatsapp.net`
+        : defaultTo;
+      if (!to) throw new Error('tidak ada nomor tujuan (config.owner kosong)');
+
+      for (const msg of spec.messages || []) {
+        await renderMessage(sock, to, msg);
+      }
+      fs.renameSync(file, path.join(SENT_DIR, path.basename(file)));
+      console.log(
+        `🎨 Design preview "${spec.title || path.basename(file)}" terkirim ke ${to}`,
+      );
+    } catch (err) {
+      console.error(`Gagal proses design preview ${path.basename(file)}:`, err.message);
+      try {
+        fs.renameSync(file, `${file}.failed`);
+      } catch {
+        // biarkan
+      }
+    } finally {
+      inFlight.delete(file);
+    }
+  }
+
+  function scheduleProcess(file) {
+    // Debounce: file mungkin masih ditulis saat event pertama menyala.
+    setTimeout(() => {
+      if (fs.existsSync(file)) processFile(file);
+    }, WRITE_DEBOUNCE_MS).unref?.();
+  }
+
+  // Spec yang ditulis saat bot mati tetap terkirim saat startup.
+  for (const f of fs.readdirSync(PREVIEW_DIR)) {
+    if (f.endsWith('.json')) scheduleProcess(path.join(PREVIEW_DIR, f));
+  }
+
+  fs.watch(PREVIEW_DIR, (_event, filename) => {
+    if (!filename || !String(filename).endsWith('.json')) return;
+    scheduleProcess(path.join(PREVIEW_DIR, String(filename)));
+  });
+
+  console.log('🎨 Preview queue aktif: data/previews/ → nomor owner');
+}
