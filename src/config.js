@@ -26,7 +26,7 @@ export const idch = '120363426852106510@newsletter';
 export const prefa = ['', '!', '.', ',', '/', '🐤', '🗿'];
 
 /** Thumbnail default untuk pesan interaktif. */
-export const thumbnail = 'https://lunara.drizznesiasite.biz.id/f/ApAdiHpYChQf.jpg';
+export const thumbnail = 'https://i.ibb.co.com/ZRLdWCnJ/IMG-20260316-WA0023.jpg';
 
 /** Avatar fallback kalau user tidak punya foto profil. */
 export const thumb = 'https://files.catbox.moe/3l75pp';
