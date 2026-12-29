@@ -78,6 +78,23 @@ Feedback owner v2.0: kartu OG bagus, tapi (1) thumbnail kurang besar,
 - Cakupan wiring: owner.js (15), group.js (12), plugins plugin-add/get/del
   (3) — semua lewat `ctx.alert`.
 
+## Revisi v2.2 — 29 Desember 2026 (alert SATU pesan utuh)
+
+Feedback owner v2.1: stack 2 pesan "kurang menyatu". Bentuk final =
+**SATU interactiveMessage** — persis bentuk `.menu` yang di-approve:
+
+- Header image **kotak 500px** (buffer hasil `ogThumb`, bukan URL
+  landscape) — satu bubble: gambar + teks + tombol, tidak ada pesan
+  kedua.
+- Body: `【 TITLE 】` + teks + baris promo channel; footer Shiro;
+  tombol quick reply 📜 Menu + 👑 Owner (fungsional).
+- Kenapa bukan OG card + tombol: protokol memisahkan preview
+  (extendedTextMessage) dari tombol (nativeFlow) — tidak bisa satu pesan.
+  InteractiveMessage adalah satu-satunya bentuk "gambar + tombol = 1
+  bubble".
+- Header image gagal → fallback teks + label (dekorasi tidak boleh
+  mematikan pesan).
+
 ## Prinsip
 
 Satu sistem dekorasi untuk semua pesan: `src/lib/style.js` →
