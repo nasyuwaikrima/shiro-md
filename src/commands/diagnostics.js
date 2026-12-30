@@ -14,6 +14,7 @@ import { messageQueue } from '../core/message-processing.js';
 import { pluginRegistry } from '../core/plugin-runtime.js';
 import { metricSnapshot } from '../infrastructure/metrics/metrics.js';
 import { logFilePath, createLogger } from '../infrastructure/logger/logger.js';
+import { listIncidents, countIncidents } from '../lib/incidents.js';
 
 const log = createLogger('cmd:diagnostics');
 
@@ -129,6 +130,32 @@ export async function handle(ctx) {
         log.error('gagal mengirim log', { error: err });
         reply(`Gagal kirim log: ${err.message}`);
       }
+      return true;
+    }
+
+    case 'incidents': {
+      if (!isOwner) return alert.ownerAccesAlert(mess.owner);
+      const n = Number(ctx.args[0]) || 10;
+      const daftar = listIncidents(n);
+      if (!daftar.length) {
+        return reply('Belum ada insiden tercatat. Semua aman ✅');
+      }
+
+      const waktu = (at) =>
+        new Date(at).toLocaleString('id-ID', {
+          timeZone: 'Asia/Jakarta',
+          dateStyle: 'short',
+          timeStyle: 'short',
+        });
+      const lines = daftar.map((i) => {
+        const label = { antilink: '🔗', ban: '🚫', unban: '♻️' }[i.type] || '•';
+        return `${label} ${waktu(i.at)}\n   ${i.type} — ${i.detail}\n   ${i.actor} → ${i.target}`;
+      });
+      await ctx.alert.card({
+        title: '🛡️ Incident Log',
+        thumbUrl: thumbnail,
+        body: `${box(`Inciden terakhir (${countIncidents()} tersimpan)`, lines)}`,
+      });
       return true;
     }
 

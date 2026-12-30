@@ -9,6 +9,7 @@
 
 import { BANS_DB } from '../paths.js';
 import { JsonStore } from '../infrastructure/storage/json-store.js';
+import { recordIncident } from './incidents.js';
 
 // JsonStore: atomic write, recovery dari .bak saat korup, snapshot migrasi.
 const store = new JsonStore({ file: BANS_DB });
@@ -67,6 +68,12 @@ export function banUser(jid, { durationMs = null, reason = '-', by = 'owner' } =
   };
   db[id] = record;
   save();
+  recordIncident({
+    type: 'ban',
+    actor: record.by,
+    target: id,
+    detail: durationMs == null ? 'permanen' : 'sementera',
+  });
   return record;
 }
 
@@ -76,6 +83,7 @@ export function unbanUser(jid) {
   if (!db[id]) return false;
   delete db[id];
   save();
+  recordIncident({ type: 'unban', target: id, detail: 'ban dicabut' });
   return true;
 }
 
