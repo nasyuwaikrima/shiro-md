@@ -24,6 +24,7 @@ import {
   GAME_DURATION,
 } from '../lib/games.js';
 import { box, bar, hms, styleContext } from '../lib/style.js';
+import { claimOperation } from '../lib/idempotency.js';
 
 /** Alasan gagal klaim referral → pesan ramah. */
 const REF_FAIL_TEXT = {
@@ -184,6 +185,12 @@ Jawab langsung di chat ini, siapa cepat dia dapat! ✦`,
       }
       if (!target) {
         return reply('Penerima tidak ditemukan. Tag, reply, atau tulis nomornya: .tf 100 628xxx');
+      }
+
+      // Idempotency: kunci per pesan (chatJid:messageId). Redelivery/replay
+      // pesan yang sama setelah restart tidak boleh mengirim saldo dua kali.
+      if (!claimOperation(`${m.chat}:${m.key?.id}`)) {
+        return reply('Transfer ini sudah pernah diproses (pesan yang sama terkirim dua kali).');
       }
 
       const res = transferBalance(sender, target, amount);
