@@ -7,7 +7,12 @@
 // sini gratis & tanpa limit (kategori ekonomi).
 
 import { listPlans, getPlan } from '../lib/subscription-plan.js';
-import { getActiveSubscription, claimTrial } from '../lib/subscription.js';
+import {
+  getActiveSubscription,
+  claimTrial,
+  claimGroupTrial,
+  GROUP_TRIAL_LIMIT,
+} from '../lib/subscription.js';
 import {
   createOrder,
   findPendingOrder,
@@ -27,6 +32,7 @@ function subjectOf(ctx) {
 }
 
 function labelTombol(p) {
+  if (p.trial && p.target === 'group') return '🎁 Trial Grup 7 Hari';
   if (p.trial) return '🎁 Trial 3 Hari';
   if (p.target === 'group') return '👥 Group Pro';
   if (p.durationDays <= 7) return '🛒 Mingguan';
@@ -43,6 +49,10 @@ function tombolBeli(ctx, extras = []) {
       id: p.trial ? '.claim' : `.subscribe ${p.id}`,
       text: labelTombol(p),
     }));
+  // Di grup, trial user tetap tersedia via tombol ketiga (klaim per nomor).
+  if (ctx.isGroup) {
+    tombol.push({ type: 'quick_reply', id: '.claim', text: '🎁 Trial Grup 7 Hari' });
+  }
   return [...tombol, ...extras].slice(0, 3);
 }
 
@@ -127,6 +137,8 @@ async function kirimOrder(ctx, order) {
 }
 
 async function klaim(ctx) {
+  if (ctx.isGroup) return klaimGrup(ctx);
+
   const hasil = claimTrial({
     subjectType: 'user',
     subjectId: ctx.senderPn || ctx.m.sender,
@@ -175,6 +187,85 @@ async function klaim(ctx) {
   await ctx.alert.card({
     title: 'ℹ️ Trial Tidak Tersedia',
     body: 'Paket trial tidak bisa diklaim sekarang.',
+    thumbUrl: PREMIUM_THUMB,
+    buttons: [{ type: 'quick_reply', id: '.plans', text: '🛍️ Lihat Paket' }],
+  });
+  return true;
+}
+
+/** Klaim trial Group Pro (7 hari) untuk grup ini — admin grup saja. */
+async function klaimGrup(ctx) {
+  if (!ctx.isAdmins && !ctx.isOwner) {
+    await ctx.alert.card({
+      title: '🛡️ Admin Grup Saja',
+      body: 'Trial Group Pro mengaktifkan fitur untuk seluruh grup — keputusan admin.',
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [{ type: 'quick_reply', id: '.plans', text: '🛍️ Lihat Paket' }],
+    });
+    return true;
+  }
+
+  const actorId = ctx.senderPn || ctx.m.sender;
+  const hasil = claimGroupTrial({
+    subjectType: 'group',
+    subjectId: ctx.m.chat,
+    actorId,
+  });
+
+  if (hasil.ok) {
+    await ctx.alert.card({
+      title: '🎁 Group Pro Trial Aktif!',
+      body: [
+        `7 hari Full Control untuk grup ini — berakhir *${sisaWaktu(hasil.sub.expiresAt)}* lagi.`,
+        ``,
+        `Fitur yang langsung kebuka:`,
+        `◉ Mute member: *.mutebot on* — bot hanya nurut admin`,
+        `◉ Antilink, welcome custom, jam tenang`,
+        `◉ Grup premium penuh`,
+      ].join('\n'),
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [
+        { type: 'quick_reply', id: '.mutebot on', text: '🔇 Mute Member' },
+        { type: 'quick_reply', id: '.myplan', text: '💎 Cek Status' },
+      ],
+    });
+    return true;
+  }
+
+  if (hasil.reason === 'aktif') {
+    const aktif = getActiveSubscription(ctx.m.chat);
+    await ctx.alert.card({
+      title: '💎 Grup Ini Sudah Premium',
+      body: `Langganan grup masih *${aktif?.status}* — tidak perlu trial.`,
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [{ type: 'quick_reply', id: '.myplan', text: '💎 Cek Status' }],
+    });
+    return true;
+  }
+
+  if (hasil.reason === 'pernah') {
+    await ctx.alert.card({
+      title: '🎁 Trial Grup Sudah Dipakai',
+      body: 'Trial Group Pro cuma sekali per grup. Lanjut ke Group Pro biar fitur tetap jalan:',
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [{ type: 'quick_reply', id: '.subscribe group_monthly', text: '👥 Group Pro' }],
+    });
+    return true;
+  }
+
+  if (hasil.reason === 'cap') {
+    await ctx.alert.card({
+      title: '🎁 Batas Trial Tercapai',
+      body: `Kamu sudah klaim trial untuk *${GROUP_TRIAL_LIMIT} grup* (batas maksimal). Grup lainnya lewat Group Pro:`,
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [{ type: 'quick_reply', id: '.subscribe group_monthly', text: '👥 Group Pro' }],
+    });
+    return true;
+  }
+
+  await ctx.alert.card({
+    title: 'ℹ️ Trial Tidak Tersedia',
+    body: 'Trial grup tidak bisa diklaim sekarang.',
     thumbUrl: PREMIUM_THUMB,
     buttons: [{ type: 'quick_reply', id: '.plans', text: '🛍️ Lihat Paket' }],
   });

@@ -21,7 +21,7 @@ import { startFeedback, endFeedback, lightFeedback, reactOnly } from './lib/feed
 import { cekJawaban } from './lib/games.js';
 import { tanyaShiro, teksDariMention, bolehTanya } from './lib/ai.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
-import { isPremiumGroup } from './lib/groups.js';
+import { isPremiumGroup, effectiveBotMode } from './lib/groups.js';
 import { hasEntitlement } from './lib/subscription.js';
 import { getGroupConfig, isQuietHours, resolveGroupOrg } from './lib/organization.js';
 import { recordIncident, countByIncident } from './lib/incidents.js';
@@ -418,6 +418,21 @@ export default async function handler(sock, m) {
     if (isRealCommand) await startFeedback(ctx);
 
     try {
+      // ---- Mode mute member (Full Control, Group Pro): bot mengabaikan
+      // perintah dari member biasa — hanya admin grup & owner bot bisa
+      // memerintah. Fitur pasif (antilink, jam tenang) tetap jalan. Mode
+      // hanya efektif selama grup premium — hangus → otomatis 'all'. ----
+      if (
+        isRealCommand &&
+        isGroup &&
+        !isOwner &&
+        !isAdmins &&
+        effectiveBotMode(m.chat) === 'admin'
+      ) {
+        await endFeedback(ctx, false);
+        return true; // diabaikan senyap — member tidak memakai bot
+      }
+
       // ---- Premium gate: command bawaan bertanda Ⓟ (MARKERS) khusus
       // premium/owner. Pesan penolakan sekaligus promosi upgrade. Plugin
       // menegakkan sendiri lewat property .premium (plugin-loader). ----

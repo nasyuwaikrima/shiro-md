@@ -66,6 +66,17 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   kelola grup (kick/promote/demote/close/open) dibatasi kuota mingguan —
   free 5/minggu, pelanggan hingga 200/minggu. Kuota disimpan per user
   (`weekly` di users.json) dengan reset otomatis.
+- **Full Control Group Pro** (entitlement `fullControl`, hanya lewat
+  Group Pro — premium individual tidak membuat grup premium):
+  `.mutebot on|off` — member biasa di-mute, bot hanya menuruti admin
+  grup & owner bot (fitur pasif antilink/jam tenang tetap jalan);
+  mode fail-closed — langganan hangus → otomatis kembali 'all',
+  perpanjang → mode tersimpan langsung efektif lagi.
+- **Trial Group Pro 7 hari**: `.claim` di dalam grup (admin grup saja)
+  → aktif langsung tanpa verifikasi; batas **3 grup per pengguna**
+  (`claimedBy` di record subscription) + sekali per grup (anti-farming);
+  lewat order diblokir fail-closed. Tombol etalase grup:
+  🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
 - **Auto-leave grup**: langganan Group Pro yang grace-nya lewat tanpa
   perpanjang → bot keluar dari grup otomatis (dicek sweeper per jam,
   ditandai `leftAt`, gagal kirim dicoba ulang). Fitur premium & org

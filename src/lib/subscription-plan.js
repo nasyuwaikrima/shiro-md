@@ -19,6 +19,7 @@ export const KNOWN_ENTITLEMENTS = new Set([
   'orgAccess',
   'groupManageQuota',
   'joinQuota',
+  'fullControl',
 ]);
 
 export const PLANS = {
@@ -81,6 +82,24 @@ export const PLANS = {
       groupPremium: true,
       customWelcome: true,
       quietHours: true,
+      fullControl: true,
+    },
+  },
+  group_trial: {
+    id: 'group_trial',
+    name: 'SHIRO Group Trial',
+    target: 'group',
+    durationDays: 7,
+    price: 0,
+    graceDays: 0,
+    // Trial Group Pro 7 hari — klaim lewat .claim di dalam grup, batas
+    // 3 grup per pengguna (dicek claimGroupTrial, anti-farming per grup).
+    trial: true,
+    entitlements: {
+      groupPremium: true,
+      customWelcome: true,
+      quietHours: true,
+      fullControl: true,
     },
   },
 };

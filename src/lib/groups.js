@@ -34,6 +34,7 @@ export function getGroup(id) {
       customGoodbye: null,
       quietStart: null,
       quietEnd: null,
+      botMode: 'all',
       addedAt: Date.now(),
     };
     save();
@@ -111,6 +112,27 @@ export function setQuiet(id, start, end) {
   g.quietEnd = end ?? null;
   save();
   return { quietStart: g.quietStart, quietEnd: g.quietEnd };
+}
+
+/**
+ * Mode bot grup: 'all' (semua member bisa perintah) | 'admin' (member
+ * di-mute — bot hanya menuruti admin grup & owner bot). Setting tersimpan
+ * apa adanya; EFektif hanya saat grup premium (fail-closed — hangus →
+ * otomatis kembali 'all' sampai diperpanjang).
+ */
+export function setBotMode(id, mode) {
+  const g = getGroup(id);
+  if (mode !== 'all' && mode !== 'admin') return g.botMode;
+  g.botMode = mode;
+  save();
+  return g.botMode;
+}
+
+/** Mode yang sedang berlaku — setting + syarat grup premium. */
+export function effectiveBotMode(id) {
+  const g = getGroup(id);
+  if (g.botMode === 'admin' && isPremiumGroup(id)) return 'admin';
+  return 'all';
 }
 
 /** Grup premium jalur LEGACY (tier groups.json) — sumber migrasi M7. */
