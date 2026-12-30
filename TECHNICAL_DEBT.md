@@ -9,8 +9,8 @@
 | TD-01 | Tidak ada `uncaughtException`/`unhandledRejection` guard — satu rejection liar menjatuhkan proses | F-01 | P0 | ✅ Phase 01 (`core/lifecycle.js`) |
 | TD-02 | `process.exit(1)` di 4 jalur connection fatal tanpa cleanup resource | F-04 | P0 | ✅ Phase 01 (exit via `lifecycle.shutdown`); state machine penuh di Phase 05 |
 | TD-03 | ±60 `console.*` tersebar tanpa level, struktur, rotasi, retensi | F-19 | P1 | ✅ Phase 01 (`infrastructure/logger`) |
-| TD-04 | Tidak ada deduplication pesan → eksekusi ganda mungkin saat redelivery (berbahaya untuk `.tf`) | F-08 | P0 | Phase 02 |
-| TD-05 | Pemrosesan pesan paralel bebas: tanpa queue, tanpa urutan per-chat, tanpa concurrency bound, tanpa timeout per task | F-07/F-13 | P0 | Phase 02 |
+| TD-04 | Tidak ada deduplication pesan → eksekusi ganda mungkin saat redelivery (berbahaya untuk `.tf`) | F-08 | P0 | ✅ Phase 02 (dedupe TTL + idempotency `.tf`) |
+| TD-05 | Pemrosesan pesan paralel bebas: tanpa queue, tanpa urutan per-chat, tanpa concurrency bound, tanpa timeout per task | F-07/F-13 | P0 | ✅ Phase 02 (MessageQueue: FIFO per chat, concurrency, timeout) |
 | TD-06 | `loadPlugins()` re-import semua plugin tiap pesan (cache-busting) — I/O berulang + pertumbuhan module registry | F-10 | P0 | ✅ Phase 03 (fingerprint mtime+size, scan throttle) |
 | TD-07 | Tidak ada validasi/rollback plugin: `.addplugin` menimpa tanpa cadangan versi lama | F-12 | P1 | ✅ Phase 03 (reload transaksional + `.bak` + validasi export) |
 | TD-08 | Tidak ada timeout eksekusi plugin — plugin macet memblokir pemrosesan pesan lain | F-11 | P1 | ✅ Phase 03 (timeout 30s default, env override) |
@@ -21,7 +21,7 @@
 | TD-13 | Test flat tanpa pemisahan unit/integration/regression; nol uji concurrency, failure-injection, recovery | F-21 | P1 | ✅ Phase 06 (unit/integration/regression/stress + failure injection) |
 | TD-14 | Tidak ada metrics runtime & command diagnostik (`.health`, `.plugins`, `.logs`) | F-20 | P1 | ✅ Phase 07 (metrics + `.health`/`.diagnostic`/`.plugins`/`.logs`) |
 | TD-15 | `readJidSet` baca disk untuk owner/premium setiap pesan | audit §4 | P2 | ✅ Phase 04 (cache roster fingerprint mtime+size) |
-| TD-16 | `store.loadMessage` linear scan O(n) sampai 5000 pesan | audit ARCHITECTURE | P2 | Phase 06 (index id) |
+| TD-16 | `store.loadMessage` linear scan O(n) sampai 5000 pesan | audit ARCHITECTURE | P2 | ✅ Closeout 2.x (index jid:id + cleanup lazy) |
 | TD-17 | API key NVIDIA hardcoded fallback di config.js (ter-commit) | F-23 | P2 | Keputusan owner (R-06) |
 
 ## Yang SENGAJA dipertahankan (bukan utang)
