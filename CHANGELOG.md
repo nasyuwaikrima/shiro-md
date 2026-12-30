@@ -51,6 +51,14 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   jadi order, `.subacc <kode>` langsung approve). Notifikasi approve/
   reject ke pelanggan juga kartu. Kartu gagal kirim → fallback teks
   (dekorasi tidak mematikan pesan).
+- **Katalog 4 paket**: 🎁 Trial 3 hari (GRATIS, khusus pengguna baru —
+  `.claim`/`.klaim`, aktif langsung tanpa verifikasi owner, sekali per
+  nomor seumur hidup, premiumFeatures + limit 30/hari), SHIRO Mingguan
+  (7 hari, grace 1), SHIRO Bulanan (30 hari, grace 3), SHIRO Group Pro.
+  Anti-farming: trial ditolak bila nomor pernah punya record subscription
+  apa pun; order trial diblokir fail-closed di billing (harus lewat
+  `.claim`). Tombol etalase sadar konteks (grup → Group Pro, pribadi →
+  Trial/Mingguan/Bulanan).
 - **SHIRO Coin** (fondasi monetisasi, Pillar 05): ledger pra-bayar
   `data/coins.json` (atomic, audit 50 tx/user) + konversi satu arah ke
   saldo — `.coin` (cek), `.convert <jumlah>` (kurs 1 coin = 100 saldo),
