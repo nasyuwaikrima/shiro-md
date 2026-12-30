@@ -28,6 +28,9 @@ import { owner } from '../config.js';
 import sharp from 'sharp';
 import { styleContext, newsletterInfo, ogThumb } from '../lib/style.js';
 import { ALERT_THUMBS } from '../lib/alert.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('preview');
 
 const PREVIEW_DIR = path.join(DATA_DIR, 'previews');
 const SENT_DIR = path.join(PREVIEW_DIR, 'sent');
@@ -271,11 +274,9 @@ export function startPreviewQueue(sock) {
         await new Promise((r) => setTimeout(r, SEND_GAP_MS));
       }
       fs.renameSync(file, path.join(SENT_DIR, path.basename(file)));
-      console.log(
-        `🎨 Design preview "${spec.title || path.basename(file)}" terkirim ke ${to}`,
-      );
+      log.info(`Design preview "${spec.title || path.basename(file)}" terkirim ke ${to}`);
     } catch (err) {
-      console.error(`Gagal proses design preview ${path.basename(file)}:`, err.message);
+      log.error(`Gagal proses design preview ${path.basename(file)}`, { error: err });
       try {
         fs.renameSync(file, `${file}.failed`);
       } catch {
@@ -303,5 +304,5 @@ export function startPreviewQueue(sock) {
     scheduleProcess(path.join(PREVIEW_DIR, String(filename)));
   });
 
-  console.log('🎨 Preview queue aktif: data/previews/ → nomor owner');
+  log.info('Preview queue aktif: data/previews/ → nomor owner');
 }

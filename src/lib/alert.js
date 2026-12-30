@@ -18,6 +18,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { styleContext } from './style.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('alert');
 import { DATA_DIR } from '../paths.js';
 
 // Foto/video per jenis alert — dipakai apa adanya sebagai header.
@@ -101,7 +104,7 @@ export class AlertMessage {
         opsi,
       );
     } catch (err) {
-      console.error('Card interactive gagal, fallback teks:', err.message);
+      log.warn('card interactive gagal, fallback teks', { error: err });
       return this.sock.sendMessage(
         tujuan,
         { text: isi, contextInfo },
@@ -129,7 +132,7 @@ export class AlertMessage {
         { quoted: this.m },
       );
     } catch (err) {
-      console.warn('[processing sticker] gagal:', err?.message || err);
+      log.warn('processing sticker gagal', { error: err });
       return false;
     }
   }

@@ -16,6 +16,9 @@
 import axios from 'axios';
 import sharp from 'sharp';
 import { botName, idch, speedThumb, similarityThumb } from '../config.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('style');
 
 /**
  * Fetch + resize thumbnail jadi buffer JPEG persegi — untuk kartu OG
@@ -36,7 +39,7 @@ export async function ogThumb(url, size = 500, height = size) {
   } catch (err) {
     // Dekorasi gagal ≠ pesan gagal — tapi WAJIB tercatat (kejadian 29 Des:
     // thumbnail kosong tanpa jejak sebabnya).
-    console.warn('[ogThumb] fetch/decode gagal:', err?.message || err);
+    log.warn('ogThumb fetch/decode gagal', { error: err });
     return null;
   }
 }
@@ -110,7 +113,7 @@ export async function speedBanner(values) {
     }).join('');
     return await composeBanner(speedThumb, texts);
   } catch (err) {
-    console.warn('[speedBanner] gagal:', err?.message || err);
+    log.warn('speedBanner gagal', { error: err });
     return null;
   }
 }
@@ -154,7 +157,7 @@ export async function similarityBanner({ command, similar = [] }) {
 
     return await composeBanner(similarityThumb, cmdSvg + listSvg);
   } catch (err) {
-    console.warn('[similarityBanner] gagal:', err?.message || err);
+    log.warn('similarityBanner gagal', { error: err });
     return null;
   }
 }

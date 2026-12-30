@@ -6,6 +6,9 @@ import { runtime } from '../utils/message.js';
 import { styleContext, box, speedBanner } from '../lib/style.js';
 import { tanyaShiro, resetRiwayat } from '../lib/ai.js';
 import { buildRegistry, pluginCommands } from '../lib/registry.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('cmd:main');
 import {
   renderMainMenu,
   renderCategory,
@@ -105,7 +108,7 @@ Ketik .menu untuk lihat semua fitur.
         );
       } catch (err) {
         // Header image gagal (host mati/network) — tetap balas dengan teks.
-        console.error('Start interactive gagal, fallback teks:', err.message);
+        log.warn('start interactive gagal, fallback teks', { error: err });
         await sock.sendMessage(
           m.chat,
           { text: welcome, contextInfo },
@@ -230,7 +233,7 @@ Ketik .menu untuk lihat semua fitur.
         });
         await reply(jawaban);
       } catch (err) {
-        console.error('[ai] gagal:', err?.message || err);
+        log.error('AI Shiro gagal', { error: err });
         await reply('Aduh, otakku lagi nyetel ulang 🫠 Coba lagi sebentar ya!');
       }
       return true;

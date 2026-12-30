@@ -9,6 +9,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { PLUGINS_DIR } from '../paths.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('plugin-loader');
 
 export async function loadPlugins() {
   const plugins = [];
@@ -31,12 +34,12 @@ export async function loadPlugins() {
       if (typeof plugin === 'function' && validCommand) {
         plugins.push(plugin);
       } else {
-        console.warn(
+        log.warn(
           `Plugin '${file}' tidak valid: harus default export function + property .command (array/regex).`,
         );
       }
     } catch (err) {
-      console.error(`Gagal memuat plugin '${file}':`, err);
+      log.error(`Gagal memuat plugin '${file}'`, { error: err });
     }
   }
 
@@ -90,7 +93,7 @@ export async function handlePlugins(m, commandText, ctx, plugins = null) {
     try {
       await plugin(m, ctx);
     } catch (err) {
-      console.error('Error plugin:', err);
+      log.error('Error eksekusi plugin', { error: err, command: commandText });
     }
     return true;
   }

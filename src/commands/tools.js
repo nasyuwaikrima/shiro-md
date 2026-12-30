@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import { thumbnail } from '../config.js';
 import { box, styleContext } from '../lib/style.js';
 import { CatBox, TelegraPh, UploadFileUgu, floNime } from '../lib/uploader.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('cmd:tools');
 
 /** Konverter ESM → CJS berbasis regex (cukup untuk command konversi). */
 function convertEsmToCjs(code) {
@@ -127,7 +130,7 @@ export async function handle(ctx) {
           { quoted: m },
         );
       } catch (e) {
-        console.log(e);
+        log.error('remini gagal', { error: e });
         reply('Terjadi error');
       }
       return true;
@@ -147,7 +150,7 @@ export async function handle(ctx) {
       try {
         media = await quoted.download();
       } catch (e) {
-        console.error('tourl download gagal:', e?.message || e);
+        log.warn('tourl download gagal', { error: e });
         return reply('Gagal mengunduh media yang di-reply, coba kirim ulang.');
       }
       const filePath = `./temp_${Date.now()}`;
@@ -174,7 +177,7 @@ export async function handle(ctx) {
           ]),
         });
       } catch (e) {
-        console.log(e);
+        log.error('tourl upload gagal', { error: e });
         reply('Upload gagal ❌');
       } finally {
         await fs.promises.unlink(filePath).catch(() => {});
@@ -253,7 +256,7 @@ handler.command = ['${name}']
           { quoted: m },
         );
       } catch (err) {
-        console.error(err);
+        log.error('convert module gagal', { error: err });
         reply(`Gagal convert: ${err.message}`);
       }
       return true;

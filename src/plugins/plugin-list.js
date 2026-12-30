@@ -2,6 +2,9 @@
 
 import fs from 'node:fs';
 import { PLUGINS_DIR } from '../paths.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('plugin:list');
 
 const handler = async (m, { reply }) => {
   try {
@@ -16,7 +19,7 @@ const handler = async (m, { reply }) => {
     }
     return reply(teks);
   } catch (err) {
-    console.log(err);
+    log.error('gagal daftar plugin', { error: err });
     return reply(`Gagal: ${err.message}`);
   }
 };
