@@ -9,7 +9,7 @@ const { group, config } = await importWithTestData([
 ]);
 
 function buatCtx(overrides = {}) {
-  const calls = { reply: [], ownerAlert: [], leave: [] };
+  const calls = { reply: [], ownerAlert: [], leave: [], card: [] };
   const ctx = {
     m: { chat: '120363@g.us', key: { id: 'x' } },
     sock: {
@@ -41,6 +41,9 @@ function buatCtx(overrides = {}) {
         calls.ownerAlert.push(teks);
       },
       send: async () => {},
+      card: async (opts) => {
+        calls.card.push(opts);
+      },
     },
     ...overrides,
   };
@@ -55,13 +58,18 @@ function buatCtx(overrides = {}) {
   return { ctx, calls };
 }
 
-test('.leave: owner di grup → pamit lalu keluar dari grup', async () => {
+test('.leave: owner di grup → kartu pamit + tombol lalu keluar dari grup', async () => {
   const { ctx, calls } = buatCtx();
   const handled = await group.handle(ctx);
 
   assert.equal(handled, true);
-  assert.equal(calls.reply.length, 1);
-  assert.match(calls.reply[0], /keluar dari grup/i);
+  // Pamit sekarang lewat kartu interaktif (bukan reply teks polos).
+  assert.equal(calls.card.length, 1);
+  assert.match(calls.card[0].body, /keluar dari grup/i);
+  assert.match(calls.card[0].body, /Grup Tes/);
+  assert.match(calls.card[0].thumbUrl, /supremeowner/);
+  assert.ok(calls.card[0].buttons.length >= 1);
+  assert.equal(calls.reply.length, 0);
   assert.deepEqual(calls.leave, ['120363@g.us']);
 });
 
@@ -93,6 +101,8 @@ test('.leave: groupLeave gagal → laporan error, tidak crash', async () => {
   const handled = await group.handle(ctx);
 
   assert.equal(handled, true);
-  assert.equal(calls.reply.length, 2);
-  assert.match(calls.reply[1], /Gagal keluar dari grup: network down/);
+  // Kartu pamit tetap terkirim dulu; hanya laporan error yang masuk reply.
+  assert.equal(calls.card.length, 1);
+  assert.equal(calls.reply.length, 1);
+  assert.match(calls.reply[0], /Gagal keluar dari grup: network down/);
 });

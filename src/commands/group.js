@@ -10,6 +10,7 @@ import {
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
 import { botName, thumbnail } from '../config.js';
 import { box } from '../lib/style.js';
+import { ALERT_THUMBS } from '../lib/alert.js';
 
 /** Grup premium? Kalau bukan, kirim promosi upgrade — return true. */
 function tolakGrupFree(alert, namafitur) {
@@ -183,7 +184,22 @@ export async function handle(ctx) {
       if (!isOwner) return alert.ownerAccesAlert(mess.owner);
 
       try {
-        await reply(`👋 ${botName} pamit keluar dari grup ini.`);
+        // Kartu pamit + tombol (owner minta "kartu + tombol"), thumbnail
+        // superowner (foto alert owner). Dekorasi tidak boleh membatalkan
+        // perintah keluar — kalau kartu gagal, tetap coba groupLeave.
+        await alert
+          .card({
+            title: `${botName} Pamit`,
+            body:
+              `${botName} keluar dari grup *${groupName || 'ini'}*.\n\n` +
+              'Makasih semuanya, sampai jumpa lagi.',
+            thumbUrl: ALERT_THUMBS.owner,
+            buttons: [
+              { type: 'quick_reply', id: '.owner', text: '👑 Owner' },
+              { type: 'quick_reply', id: '.menu', text: '📜 Menu' },
+            ],
+          })
+          .catch(() => {});
         await sock.groupLeave(m.chat);
       } catch (err) {
         await reply(`❌ Gagal keluar dari grup: ${err.message}`);
