@@ -22,6 +22,7 @@ import { cekJawaban } from './lib/games.js';
 import { tanyaShiro, teksDariMention, bolehTanya } from './lib/ai.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
 import { isPremiumGroup, getGroup } from './lib/groups.js';
+import { resolveGroupOrg } from './lib/organization.js';
 import { cacheGroupMetadata } from './core/store.js';
 import { wasSentByUs } from './core/socket-extras.js';
 import { handlePlugins, pluginMatches, loadPlugins } from './core/plugin-loader.js';
@@ -270,6 +271,8 @@ export default async function handler(sock, m) {
       isMedia,
       groupMetadata,
       groupName: groupMetadata.subject || '',
+      // Struktur komunitas (Pillar 03) — null bila grup di luar organisasi.
+      organization: isGroup ? resolveGroupOrg(m.chat) : null,
       participants,
       groupOwner,
       user,
