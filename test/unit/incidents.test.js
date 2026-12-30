@@ -65,3 +65,19 @@ test('countByIncident: filter type + chat + target untuk eskalasi', () => {
   assert.equal(incidents.countByIncident('ban', { target: 'u1@s' }), 1);
   assert.equal(incidents.countByIncident('antilink', { chat: 'ga@g.us', target: 'lain@s' }), 0);
 });
+
+test('incidentStats: rincian per type dalam window, now bisa disuntik', () => {
+  incidents.recordIncident({ type: 'antilink', chat: 'c', target: 't', detail: '' });
+  incidents.recordIncident({ type: 'ban', chat: 'c', target: 't', detail: '' });
+
+  const kini = Date.now();
+  const stats = incidents.incidentStats(24, kini);
+  assert.equal(stats.total >= 2, true);
+  assert.ok(stats.per24.antilink >= 1);
+  assert.ok(stats.per24.ban >= 1);
+
+  // now dimajukan 25 jam → semua insiden lama keluar window
+  const maju = incidents.incidentStats(24, kini + 25 * 3600_000);
+  assert.equal(maju.dalamWindow, 0);
+  assert.equal(maju.total, stats.total); // total tetap, window saja bergeser
+});
