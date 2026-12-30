@@ -13,7 +13,7 @@ const {
   onShutdown,
   runShutdown,
   __resetForTests,
-} = await import('../src/core/lifecycle.js');
+} = await import('../../src/core/lifecycle.js');
 
 test('markRunning menetapkan state running', () => {
   markRunning();

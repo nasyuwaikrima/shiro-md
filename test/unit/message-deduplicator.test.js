@@ -2,7 +2,7 @@
 // berakhir lalu bisa lagi, cap memori eviction terlama.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MessageDeduplicator } from '../src/core/message-deduplicator.js';
+import { MessageDeduplicator } from '../../src/core/message-deduplicator.js';
 
 test('key pertama bukan duplikat, key kedua duplikat', () => {
   const d = new MessageDeduplicator();

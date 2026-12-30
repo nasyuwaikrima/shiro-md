@@ -2,7 +2,7 @@
 // teks kalau kirim interaktif gagal — dekorasi tidak boleh mematikan pesan.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { importWithTestData } from './helper.js';
+import { importWithTestData } from '../helper.js';
 
 const { alert } = await importWithTestData(['src/lib/alert.js']);
 

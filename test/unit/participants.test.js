@@ -3,7 +3,7 @@
 // fallback banner, kotak, mention PN, tanpa kutipan).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { importWithTestData } from './helper.js';
+import { importWithTestData } from '../helper.js';
 
 const { participants, config } = await importWithTestData([
   'src/lib/participants.js',

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { importWithTestData } from './helper.js';
+import { importWithTestData } from '../helper.js';
 
 const { roster } = await importWithTestData(['src/lib/roster.js']);
 const dataDir = process.env.SHIRO_DATA_DIR;

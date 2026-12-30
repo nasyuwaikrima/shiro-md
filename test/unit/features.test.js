@@ -2,7 +2,7 @@
 // dan siklus pengingat in-memory.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { importWithTestData } from './helper.js';
+import { importWithTestData } from '../helper.js';
 
 const { calc, users, reminders } = await importWithTestData([
   'src/lib/calc.js',

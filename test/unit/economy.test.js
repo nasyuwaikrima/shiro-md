@@ -1,7 +1,7 @@
 // Test pondasi ekonomi: exp/level, saldo, bonus limit, checkin, referral.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { importWithTestData } from './helper.js';
+import { importWithTestData } from '../helper.js';
 
 const { users } = await importWithTestData(['src/lib/users.js']);
 

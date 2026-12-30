@@ -3,7 +3,7 @@
 // fallback ke teks kalau server menolak carousel.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { importWithTestData } from './helper.js';
+import { importWithTestData } from '../helper.js';
 
 const { menu, carousel } = await importWithTestData([
   'src/lib/menu.js',

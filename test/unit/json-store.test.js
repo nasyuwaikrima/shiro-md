@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { JsonStore } from '../src/infrastructure/storage/json-store.js';
+import { JsonStore } from '../../src/infrastructure/storage/json-store.js';
 
 function tmpFile(name = 'data.json') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shiro-store-'));

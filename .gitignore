@@ -21,6 +21,12 @@ backup-bot-*.zip
 # Data backups (backup manager)
 backups/
 
+# Artefak runtime JsonStore (bak/meta/corrupt) & store idempotency
+data/*.bak
+data/*.meta.json
+data/*.corrupt-*
+data/idempotency.json
+
 # OS
 .DS_Store
 Thumbs.db

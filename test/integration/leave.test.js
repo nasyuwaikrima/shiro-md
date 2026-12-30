@@ -1,7 +1,7 @@
 // Test .leave — bot keluar dari grup (owner only, hanya di grup).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { importWithTestData } from './helper.js';
+import { importWithTestData } from '../helper.js';
 
 const { group, config } = await importWithTestData([
   'src/commands/group.js',

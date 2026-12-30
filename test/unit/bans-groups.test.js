@@ -1,7 +1,7 @@
 // Test ban (permanen + berbasis waktu) dan tier grup (free/premium).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { importWithTestData } from './helper.js';
+import { importWithTestData } from '../helper.js';
 
 const { bans, groups } = await importWithTestData([
   'src/lib/bans.js',

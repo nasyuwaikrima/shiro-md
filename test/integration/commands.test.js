@@ -4,7 +4,7 @@
 // nihil". Command yang butuh jaringan lolos lewat timeout, bukan crash.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { importWithTestData } from './helper.js';
+import { importWithTestData } from '../helper.js';
 
 const { index, registry } = await importWithTestData([
   'src/commands/index.js',

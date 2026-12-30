@@ -1,7 +1,7 @@
 // Test pacing/feedback: jeda acak, animasi react jam, urutan rangkaian.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { importWithTestData } from './helper.js';
+import { importWithTestData } from '../helper.js';
 
 const { feedback } = await importWithTestData(['src/lib/feedback.js']);
 
