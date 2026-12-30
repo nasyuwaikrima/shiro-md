@@ -92,3 +92,12 @@ test('persistence: atomic write terbaca kembali dari disk', () => {
   users.loadDB();
   assert.equal(users.getUser('c1@test').balance, 777);
 });
+
+test('toggleMention: flip dua arah & persist', () => {
+  assert.equal(users.toggleMention('u-mention@test'), true);
+  assert.equal(users.getUser('u-mention@test').mentionOff, true);
+  users.loadDB();
+  assert.equal(users.getUser('u-mention@test').mentionOff, true);
+  assert.equal(users.toggleMention('u-mention@test'), false);
+  assert.equal(users.getUser('u-mention@test').mentionOff, false);
+});
