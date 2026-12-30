@@ -15,10 +15,12 @@ ESM penuh, session SQLite, plugin system hot-reload, dan command bawaan
 - 💾 **Session SQLite** — `node:sqlite` bawaan Node, atomik & cross-process
 - ♻️ **Auto-reconnect** — ditangani Baileys (`defaultReconnectPolicy`), bukan loop manual
 - 🧩 **Plugin ESM hot-reload** — tambah/hapus plugin lewat WhatsApp tanpa restart
+- 🎠 **Menu carousel** — `.menu`, `.menu <kategori>`, `.allmenu`, dan hasil `.ytsearch` dikirim sebagai carousel interaktif Baileys (kartu bergambar + tombol)
 - 👥 **Welcome/goodbye, antilink, downloader, limit user, saldo/level**
-- 💰 **Ekonomi** — checkin streak, referral (link shiro-cloud), game tebak, exp/level
+- 💰 **Ekonomi** — checkin streak, referral (link shiro-cloud), game tebak, leaderboard, transfer saldo, exp/level
 - 🚫 **Ban user** — permanen atau berbasis waktu (`30m/2h/7d`), auto bebas
 - 💎 **Grup free/premium** — antilink, welcome custom, sewa premium grup
+- 🛠️ **Tools harian** — kalkulator aman, hash, base64, password generator, QR, shortlink, cuaca, Wikipedia, translate, DNS lookup, info npm, pengingat, sticker/to-image
 - 🤖 **AI Shiro** — tag bot di grup (`@shiro <pertanyaan>`) + `.ai` (NVIDIA)
 - ⏳ **Pacing pesan** — react → sticker → typing → jeda acak → hasil → ✅
 - 🌏 **Sadar LID** — permission owner/admin tetap benar di era JID `@lid`
@@ -96,6 +98,10 @@ shiro-md/
 │   │   ├── ai.js             # AI Shiro (NVIDIA) + riwayat per-chat
 │   │   ├── feedback.js       # pacing pesan (react/sticker/typing/jeda)
 │   │   ├── alert.js          # alert interaktif (premium/limit/error)
+│   │   ├── carousel.js       # kirim carousel interaktif + banner kartu menu
+│   │   ├── menu.js           # renderer .menu / kategori / .allmenu (carousel)
+│   │   ├── calc.js           # parser kalkulator aman (tanpa eval)
+│   │   ├── reminders.js      # pengingat in-memory per chat
 │   │   ├── style.js          # contextInfo + dekorasi teks (box/bar/hms)
 │   │   └── registry.js       # enumerasi command + marker limit/premium
 │   ├── commands/             # command bawaan (dipisah per kategori)
@@ -104,7 +110,8 @@ shiro-md/
 │   │   ├── group.js          # promote/demote, kick, tagall, linkgc, dll
 │   │   ├── owner.js          # welcome, setppbot, self/public, case manager
 │   │   ├── tools.js          # remini, tourl, konverter CJS↔ESM
-│   │   ├── download.js       # play, ytsearch, ytmp4, downloader aio
+│   │   ├── utility.js        # kalk, hash, b64, qr, cuaca, wiki, dns, sticker, dll
+│   │   ├── download.js       # play, ytsearch (carousel), ytmp4, downloader aio
 │   │   └── custom.js         # case runtime (.addcase menyisip ke sini)
 │   ├── lib/
 │   │   ├── users.js          # database user (limit, saldo, level)
@@ -130,9 +137,10 @@ shiro-md/
 | Kategori | Command |
 | -------- | ------- |
 | Utama    | `.menu` `.allmenu` `.ping` `.runtime` `.totalfitur` `.owner` `.saldo` `.cekidch` |
-| Group    | `.promote` `.demote` `.kick` `.open` `.close` `.tagall` `.hidetag` `.linkgc` `.resetlinkgc` |
+| Ekonomi  | `.checkin` `.ref` `.tebak` `.top` `.tf` |
+| Group    | `.promote` `.demote` `.kick` `.open` `.close` `.tagall` `.hidetag` `.linkgc` `.resetlinkgc` `.groupinfo` `.adminlist` |
 | Owner    | `.welcome` `.goodbye` `.setppbot` `.delppbot` `.autoread` `.self` `.public` `.addowner` `.listowner` `.delowner` `.addcase` `.delcase` `.listcase` `.getcase` |
-| Tools    | `.remini` `.tourl` `.case2plugin` `.cjs2esm` `.esm2cjs` |
+| Tools    | `.remini` `.tourl` `.case2plugin` `.cjs2esm` `.esm2cjs` `.kalk` `.hash` `.b64` `.b64d` `.password` `.qr` `.short` `.cuaca` `.wiki` `.tr` `.ip` `.npm` `.remind` `.sticker` `.toimg` |
 | Download | `.play` `.ytmp3` `.ytmp4` `.ytsearch` `.spotifyplay` `.pin` `.download` `.aio` (+ ±50 situs via aio) |
 | Plugin   | `.addplugin` `.delplugin` `.getplugin` `.listplugin` `.backup` |
 
