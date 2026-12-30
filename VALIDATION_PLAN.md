@@ -157,15 +157,17 @@ Hasil abort = temuan valid; dicatat apa adanya di laporan.
 - Temuan baru masuk `TECHNICAL_DEBT.md` / `RISK_REGISTER.md` dengan nomor
   baru (TD-18+, R-13+) — tidak diam-diam diperbaiki di luar plan.
 
-## Deliverable mendatang (BELUM dibangun — menunggu persetujuan plan ini)
+## Deliverable (dibangun di PR `chore/validation-tools`)
 
 1. **Synthetic soak harness** (`scripts/soak-harness.js`): feed pipeline
    dedupe→queue→handler-stub dengan trafik sintetis (N pesan/jam, durasi
    panjang) untuk soak tanpa bergantung WhatsApp — melengkapi V-01/02/04.
-2. **Hourly sampler**: script kecil yang menulis baris metrik ke CSV agar
-   V-02 tidak manual.
-Keduanya tooling pengujian, bukan fitur produk — dibangun SETELAH plan ini
-disetujui owner.
+2. **External sampler** (`scripts/metrics-sampler.js`): sampel RSS/threads
+   dari `/proc/<pid>` + hitungan error log ke CSV agar V-02 tidak manual.
+   Pakai `--match "node src/index.js"` (resolve PID via pgrep tiap sampel)
+   — JANGAN andalkan `$!`: `cd X && cmd &` mem-background subshell, bukan
+   proses target (temuan run validasi #1, lihat VALIDATION_REPORT.md).
+Keduanya tooling pengujian, bukan fitur produk.
 
 ---
 
