@@ -238,7 +238,23 @@ export default async function handler(sock, m) {
       } catch {
         // delete gagal (permission berubah) — lanjut kirim peringatan
       }
-      await reply('⚠️ Link grup terdeteksi & dihapus (antilink ON).').catch(() => {});
+      // Peringatan TANPA quote pesan asli — kutipan masih menampilkan link
+      // yang sudah terhapus. Pelanggar ditag via mention PN (mention @lid
+      // terbukti di-drop senyap WhatsApp — insiden 29 Des).
+      const pelanggarJid = senderNumbers.find((j) => j.endsWith('@s.whatsapp.net'));
+      const contextInfo = styleContext();
+      if (pelanggarJid) {
+        contextInfo.mentionedJid = [pelanggarJid];
+        await sock.sendMessage(m.chat, {
+          text: `⚠️ @${pelanggarJid.split('@')[0]} link grup terdeteksi & dihapus (antilink ON).`,
+          contextInfo,
+        }).catch(() => {});
+      } else {
+        await sock.sendMessage(m.chat, {
+          text: '⚠️ Link grup terdeteksi & dihapus (antilink ON).',
+          contextInfo,
+        }).catch(() => {});
+      }
       return;
     }
 
