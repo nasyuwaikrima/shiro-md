@@ -178,6 +178,7 @@ Akses **fail-closed** — peran yang tidak dikenali selalu ditolak.
 | `.org buat <nama>` | buat organisasi baru |
 | `.org ws <org> <nama>` | tambah workspace |
 | `.org grup <ws>` | daftarkan grup saat ini (jalankan dari dalam grup) |
+| `.org pindah <ws>` | pindahkan grup ke workspace lain (config ikut) |
 | `.org lepas` | lepaskan grup dari organisasi |
 | `.org info` / `.org config` | struktur + peranmu / config efektif grup |
 | `.org owner <org> <nomor>` | transfer kepemilikan (owner bot) |
