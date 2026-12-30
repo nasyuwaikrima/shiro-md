@@ -13,6 +13,7 @@
 
 import { GROUPS_DB } from '../paths.js';
 import { JsonStore } from '../infrastructure/storage/json-store.js';
+import { hasEntitlement } from './subscription.js';
 
 // JsonStore: atomic write, recovery dari .bak saat korup, snapshot migrasi.
 const store = new JsonStore({ file: GROUPS_DB });
@@ -42,17 +43,19 @@ export function getGroup(id) {
 
 /**
  * Grup premium? Kedaluwarsa (sewa habis) diturunkan ke free otomatis.
+ * M3 compatibility mode: langganan Group Pro aktif = premium efektif
+ * tanpa menyentuh tier groups.json (jalur legacy tetap bekerja).
  */
 export function isPremiumGroup(id) {
   const g = getGroup(id);
-  if (g.tier !== 'premium') return false;
-  if (g.premiumUntil && Date.now() >= g.premiumUntil) {
+  if (g.tier === 'premium') {
+    if (!g.premiumUntil || Date.now() < g.premiumUntil) return true;
     g.tier = 'free';
     g.premiumUntil = null;
     save();
-    return false;
   }
-  return true;
+  // Legacy hangus/free → langganan Group Pro yang memutuskan (fail-closed).
+  return hasEntitlement(id, 'groupPremium');
 }
 
 /**
