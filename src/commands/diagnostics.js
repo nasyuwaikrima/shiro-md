@@ -14,7 +14,8 @@ import { messageQueue } from '../core/message-processing.js';
 import { pluginRegistry } from '../core/plugin-runtime.js';
 import { metricSnapshot } from '../infrastructure/metrics/metrics.js';
 import { logFilePath, createLogger } from '../infrastructure/logger/logger.js';
-import { listIncidents, countIncidents } from '../lib/incidents.js';
+import { listIncidents, countIncidents, incidentStats } from '../lib/incidents.js';
+import { listBans } from '../lib/bans.js';
 
 const log = createLogger('cmd:diagnostics');
 
@@ -155,6 +156,33 @@ export async function handle(ctx) {
         title: '🛡️ Incident Log',
         thumbUrl: thumbnail,
         body: `${box(`Inciden terakhir (${countIncidents()} tersimpan)`, lines)}`,
+      });
+      return true;
+    }
+
+    case 'security': {
+      if (!isOwner) return alert.ownerAccesAlert(mess.owner);
+      const stats = incidentStats(24);
+      const bansAktif = listBans();
+      const rincian = Object.entries(stats.per24)
+        .map(([tipe, n]) => `${n}x ${tipe}`)
+        .join(', ') || 'bersih';
+
+      const lines = [
+        `◉ Insiden 24 jam: ${stats.dalamWindow} (${rincian})`,
+        `◉ Total tersimpan: ${stats.total} (cap 500)`,
+        `◉ Ban aktif: ${bansAktif.length}`,
+      ];
+      for (const b of bansAktif.slice(0, 3)) {
+        lines.push(`   🚫 ${b.jid} — ${b.reason} (oleh ${b.by})`);
+      }
+      if (bansAktif.length > 3) lines.push(`   …+${bansAktif.length - 3} lainnya (.banlist)`);
+      lines.push('◉ Detail kejadian: .incidents');
+
+      await ctx.alert.card({
+        title: '🛡️ Security Overview',
+        thumbUrl: thumbnail,
+        body: box('Ringkasan Keamanan', lines),
       });
       return true;
     }

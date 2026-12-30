@@ -83,3 +83,23 @@ export function countByIncident(type, { chat, target } = {}) {
       (!target || v.target === target),
   ).length;
 }
+
+/**
+ * Statistik ringkas untuk dashboard keamanan: total tersimpan + rincian
+ * per type dalam window jam terakhir. `now` bisa disuntik untuk test.
+ *
+ * @param {number} [hours]
+ * @param {number} [now]
+ */
+export function incidentStats(hours = 24, now = Date.now()) {
+  const since = now - hours * 3600_000;
+  const per24 = {};
+  let dalamWindow = 0;
+  for (const v of Object.values(db)) {
+    if (v.at >= since) {
+      dalamWindow++;
+      per24[v.type] = (per24[v.type] || 0) + 1;
+    }
+  }
+  return { total: Object.keys(db).length, window: hours, dalamWindow, per24 };
+}
