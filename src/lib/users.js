@@ -267,6 +267,17 @@ export function claimReferral(id, code) {
   return { ok: true, referrer };
 }
 
+/**
+ * Preferensi per-user: ikut di-tag `.tagall`/`.hidetag` atau tidak.
+ * Toggle — return status terbaru (true = senyap, tidak di-tag).
+ */
+export function toggleMention(id) {
+  const user = createUser(id);
+  user.mentionOff = !user.mentionOff;
+  saveDB();
+  return user.mentionOff;
+}
+
 /** Kurangi limit user. Return false kalau limit tidak cukup. */
 export function kurangiLimit(id, amount = 1) {
   const user = getUser(id) ?? createUser(id);
