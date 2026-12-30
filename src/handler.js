@@ -48,6 +48,21 @@ function readJidSet(file) {
 
 const allIdsOf = (p) => [p.id, p.lid, p.pn].filter(Boolean);
 
+/**
+ * Resolve JID LID → PN (nomor HP) lewat lidMapping. Era LID WhatsApp memberi
+ * dua ID untuk satu akun, dan kirim/referensi ke JID LID terbukti bisa gagal
+ * senyap — jadi selalu coba resolve ke PN lebih dulu. Null kalau bukan LID,
+ * mapping belum ada, atau lookup gagal; pemanggil yang memutuskan fallback.
+ */
+async function pnForLid(sock, jid) {
+  if (!jid?.endsWith('@lid')) return null;
+  try {
+    return (await sock.signalRepository?.lidMapping?.getPNForLID?.(jid)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function handler(sock, m) {
   try {
     // ---- Filter protokol ----
@@ -71,31 +86,17 @@ export default async function handler(sock, m) {
     const senderNumber = (sender || '').split('@')[0];
     const botNumber = sock.decodeJid(sock.user.id);
 
-    // Fallback LID → PN via lidMapping (pasangan yang sudah dikenal Baileys)
-    // supaya check owner/premium tetap benar saat WhatsApp hanya memberi LID.
+    // Sender: tambah PN ke daftar identitas (lewat pnForLid) supaya check
+    // owner/premium tetap benar saat WhatsApp hanya memberi LID.
     for (const j of [...senderNumbers]) {
-      if (j?.endsWith('@lid')) {
-        try {
-          const pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(j);
-          if (pn && !senderNumbers.includes(pn)) senderNumbers.push(pn);
-        } catch {
-          // belum ada mapping — lewati
-        }
-      }
+      const pn = await pnForLid(sock, j);
+      if (pn && !senderNumbers.includes(pn)) senderNumbers.push(pn);
     }
 
-    // Delivery: kalau JID chat berupa LID dan PN-nya dikenal, balas via PN.
-    // Kirim langsung ke JID LID terbukti bisa gagal senyap (sendMessage
-    // resolve tapi pesan tidak sampai); PN adalah arah yang reliable.
-    // Thread DM-nya sama — LID dan PN hanya dua ID untuk satu akun.
-    if (m.chat?.endsWith('@lid')) {
-      try {
-        const pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(m.chat);
-        if (pn) m.chat = pn;
-      } catch {
-        // tidak ada mapping — tetap pakai LID
-      }
-    }
+    // Delivery: balas via PN kalau chat berupa LID — thread DM sama, PN arah
+    // yang reliable (kirim ke JID LID bisa gagal senyap).
+    const chatPn = await pnForLid(sock, m.chat);
+    if (chatPn) m.chat = chatPn;
 
     const ownerSet = new Set([
       botNumber,
