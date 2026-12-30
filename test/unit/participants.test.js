@@ -9,6 +9,7 @@ const { participants, config } = await importWithTestData([
   'src/lib/participants.js',
   'src/config.js',
 ]);
+const organization = await import('../../src/lib/organization.js');
 
 const GroupParticipants = participants.default;
 
@@ -64,6 +65,23 @@ test('welcome: foto grup asli dipakai sebagai header', async () => {
     conn.terkirim[0].content.interactive.header.image.url,
     'http://pp/grup.jpg',
   );
+});
+
+test('welcome: config tingkat organisasi menimpa default grup', async () => {
+  const o = organization.createOrganization('Org Welcome', '628111');
+  assert.ok(o);
+  const ws = organization.addWorkspace(o.id, 'WS', '628111');
+  assert.ok(ws);
+  organization.addGroup(ws.id, event.id, 'Grup Welcome');
+  organization.updateOrgConfig(o.id, {
+    customWelcome: 'Halo {user}, selamat datang di {grup}! Total {total}.',
+  });
+
+  const conn = mockConn();
+  await GroupParticipants(conn, event);
+  const kartu = conn.terkirim[0].content.interactive;
+  assert.match(kartu.body, /Halo @6281, selamat datang di Shiro Group! Total 3\./);
+  assert.doesNotMatch(kartu.body, /👋 Welcome/);
 });
 
 test('goodbye: kartu perpisahan + sisa member', async () => {
