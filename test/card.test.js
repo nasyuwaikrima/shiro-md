@@ -10,8 +10,8 @@ function mockSock() {
   const terkirim = [];
   return {
     terkirim,
-    sendMessage: async (_j, c, o) => {
-      terkirim.push({ content: c, opts: o });
+    sendMessage: async (j, c, o) => {
+      terkirim.push({ jid: j, content: c, opts: o });
       return { id: 'terkirim' };
     },
   };
@@ -79,6 +79,24 @@ test('card: interactive gagal → fallback teks, isi tetap utuh', async () => {
   assert.equal(out.id, 'fallback');
   assert.match(terkirim[0].text, /【 Info Grup 】/);
   assert.match(terkirim[0].text, /data grup/);
+});
+
+test('card: mentions + override chat/quoted untuk event grup', async () => {
+  const sock = mockSock();
+  await new alert.AlertMessage(sock, m).card({
+    title: 'Shiro Group',
+    body: '@6281 join',
+    thumbUrl: 'http://x/y.jpg',
+    mentions: ['6281@s.whatsapp.net'],
+    chat: '120363@g.us',
+    quoted: null,
+  });
+
+  const { jid, content, opts } = sock.terkirim[0];
+  assert.equal(jid, '120363@g.us'); // tujuan = chat override, bukan m.chat
+  assert.deepEqual(content.contextInfo.mentionedJid, ['6281@s.whatsapp.net']);
+  assert.equal(content.contextInfo.forwardingScore, 999); // label channel tetap
+  assert.equal(opts?.quoted, undefined); // event grup bukan balasan pesan user
 });
 
 test('send lama (alert owner dll) delegasi ke card — format tidak berubah', async () => {

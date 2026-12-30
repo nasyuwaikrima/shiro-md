@@ -180,6 +180,7 @@ export async function handle(ctx) {
     pushname,
     mess,
     groupName,
+    alert,
   } = ctx;
 
   switch (command) {
@@ -286,16 +287,16 @@ Atau ketik langsung per kategori: .menu download`;
       await sock.sendMessage(m.chat, { text: '🏓 Testing speed...' }, { quoted: m });
       const ping = Date.now() - start;
 
-      const txt = `
-⚡ *BOT SPEED TEST*
-
-🏓 Ping: ${ping} ms
-🕒 Uptime: ${runtime(process.uptime())}
-🚀 Node: ${process.version}
-🖥️ Platform: ${process.platform}
-  `.trim();
-
-      await sock.sendMessage(m.chat, { text: txt }, { quoted: m });
+      await alert.card({
+        title: '⚡ Bot Speed',
+        thumbUrl: thumbnail,
+        body: box('Hasil', [
+          `🏓 Ping: ${ping} ms`,
+          `🕒 Uptime: ${runtime(process.uptime())}`,
+          `🚀 Node: ${process.version}`,
+          `🖥️ Platform: ${process.platform}`,
+        ]),
+      });
       return true;
     }
 
@@ -303,7 +304,11 @@ Atau ketik langsung per kategori: .menu download`;
     case 'rt':
     case 'runtime':
     case 'uptime': {
-      reply(runtime(process.uptime()));
+      await alert.card({
+        title: '🕒 Runtime',
+        thumbUrl: thumbnail,
+        body: box('Hasil', [`◉ Uptime : ${runtime(process.uptime())}`]),
+      });
       return true;
     }
 
@@ -314,9 +319,15 @@ Atau ketik langsung per kategori: .menu download`;
       const reg = buildRegistry();
       const plg = await pluginCommands();
       const cmdCount = Object.values(reg).reduce((a, b) => a + b.length, 0);
-      reply(
-        `CASE : ${cmdCount}\nPLUGIN : ${plg.length}\n\nTOTAL FITUR : ${cmdCount + plg.length}`,
-      );
+      await alert.card({
+        title: '🧩 Total Fitur',
+        thumbUrl: thumbnail,
+        body: box('Hasil', [
+          `◉ CASE  : ${cmdCount}`,
+          `◉ PLUGIN: ${plg.length}`,
+          `◉ TOTAL : ${cmdCount + plg.length}`,
+        ]),
+      });
       return true;
     }
 
