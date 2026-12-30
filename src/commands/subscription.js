@@ -1,12 +1,13 @@
 // Command pelanggan Subscription Engine (M4) — etalase toko.
 //
 // UI: kartu interaktif + tombol quick_reply (ID tombol = command, tap =
-// eksekusi) — bukan teks ketikan manual. Semua command di sini gratis &
-// tanpa limit (kategori ekonomi). Pembayaran MVP manual: order PENDING
-// diverifikasi owner (M5), gateway di ujung.
+// eksekusi). Katalog: Trial 3 hari (gratis, khusus pengguna baru, tinggal
+// .claim — aktif langsung), Mingguan, Bulanan, Group Pro. Di grup tombol
+// menampilkan paket grup; di chat pribadi paket user. Semua command di
+// sini gratis & tanpa limit (kategori ekonomi).
 
 import { listPlans, getPlan } from '../lib/subscription-plan.js';
-import { getActiveSubscription } from '../lib/subscription.js';
+import { getActiveSubscription, claimTrial } from '../lib/subscription.js';
 import {
   createOrder,
   findPendingOrder,
@@ -25,16 +26,23 @@ function subjectOf(ctx) {
     : { subjectType: 'user', subjectId: ctx.senderPn || ctx.m.sender };
 }
 
-function tombolBeli(planAktif, extras = []) {
-  const tombol = [];
-  for (const p of listPlans()) {
-    if (p.id === planAktif) continue;
-    tombol.push({
+function labelTombol(p) {
+  if (p.trial) return '🎁 Trial 3 Hari';
+  if (p.target === 'group') return '👥 Group Pro';
+  if (p.durationDays <= 7) return '🛒 Mingguan';
+  return '🛒 Bulanan';
+}
+
+/** Tombol paket sesuai konteks (grup → paket grup; pribadi → paket user). */
+function tombolBeli(ctx, extras = []) {
+  const target = ctx.isGroup ? 'group' : 'user';
+  const tombol = listPlans()
+    .filter((p) => p.target === target)
+    .map((p) => ({
       type: 'quick_reply',
-      id: `.subscribe ${p.id}`,
-      text: p.target === 'group' ? '👥 Grup Pro' : '🛒 Individual',
-    });
-  }
+      id: p.trial ? '.claim' : `.subscribe ${p.id}`,
+      text: labelTombol(p),
+    }));
   return [...tombol, ...extras].slice(0, 3);
 }
 
@@ -42,19 +50,21 @@ function ringkasPlan(p) {
   const benefit = Object.keys(p.entitlements)
     .map((k) => (k === 'dailyLimit' ? `limit ${p.entitlements[k]}/hari` : k))
     .join(', ');
-  return `*${p.name}*\n${rp(p.price)} / ${p.durationDays} hari • ${p.target === 'group' ? 'untuk grup' : 'untuk nomor'}\n${benefit}`;
+  return `*${p.name}*\n${p.trial ? 'GRATIS' : rp(p.price)} / ${p.durationDays} hari • ${p.target === 'group' ? 'untuk grup' : 'untuk nomor'}\n${benefit}`;
 }
 
 async function lihatPaket(ctx) {
   const id = ctx.args[0];
   if (!id) {
+    const target = ctx.isGroup ? 'group' : 'user';
+    const paket = listPlans().filter((p) => p.target === target);
     await ctx.alert.card({
       title: '🛍️ Paket SHIRO',
-      body: listPlans().map(ringkasPlan).join('\n\n'),
+      body:
+        paket.map(ringkasPlan).join('\n\n') +
+        (target === 'user' ? '\n\n_paket grup: jalankan .plans di dalam grup_' : ''),
       thumbUrl: PREMIUM_THUMB,
-      buttons: tombolBeli(null, [
-        { type: 'quick_reply', id: '.myplan', text: '💎 Status Saya' },
-      ]),
+      buttons: tombolBeli(ctx),
     });
     return true;
   }
@@ -65,7 +75,7 @@ async function lihatPaket(ctx) {
       title: '⚠️ Paket Tidak Ditemukan',
       body: `*${id}* tidak ada di katalog. Ini yang tersedia:`,
       thumbUrl: PREMIUM_THUMB,
-      buttons: tombolBeli(null),
+      buttons: tombolBeli(ctx),
     });
     return true;
   }
@@ -73,20 +83,26 @@ async function lihatPaket(ctx) {
   await ctx.alert.card({
     title: p.name,
     body: [
-      `◉ Harga: *${rp(p.price)}* / ${p.durationDays} hari`,
+      `◉ Harga: *${p.trial ? 'GRATIS' : rp(p.price)}* / ${p.durationDays} hari`,
       `◉ Target: ${p.target === 'group' ? 'grup' : 'nomor pribadi'}`,
       `◉ Grace: ${p.graceDays} hari setelah habis`,
       ...Object.entries(p.entitlements).map(([k, v]) => `◉ ${k}: ${v}`),
+      ...(p.trial ? ['\n_Khusus pengguna baru — sekali klaim per nomor._'] : []),
     ].join('\n'),
     thumbUrl: PREMIUM_THUMB,
-    buttons: [
-      {
-        type: 'quick_reply',
-        id: `.subscribe ${p.id}`,
-        text: p.target === 'group' ? '👥 Beli Grup' : '🛒 Beli Sekarang',
-      },
-      { type: 'quick_reply', id: '.plans', text: '🔙 Lihat Paket' },
-    ],
+    buttons: p.trial
+      ? [
+          { type: 'quick_reply', id: '.claim', text: '🎁 Klaim Sekarang' },
+          { type: 'quick_reply', id: '.plans', text: '🔙 Lihat Paket' },
+        ]
+      : [
+          {
+            type: 'quick_reply',
+            id: `.subscribe ${p.id}`,
+            text: p.target === 'group' ? '👥 Beli Grup' : '🛒 Beli Sekarang',
+          },
+          { type: 'quick_reply', id: '.plans', text: '🔙 Lihat Paket' },
+        ],
   });
   return true;
 }
@@ -110,19 +126,74 @@ async function kirimOrder(ctx, order) {
   });
 }
 
+async function klaim(ctx) {
+  const hasil = claimTrial({
+    subjectType: 'user',
+    subjectId: ctx.senderPn || ctx.m.sender,
+  });
+
+  if (hasil.ok) {
+    const trial = getPlan(hasil.sub.planId);
+    await ctx.alert.card({
+      title: '🎁 Trial Aktif!',
+      body: [
+        `3 hari premium langsung jalan — limit ${trial?.entitlements.dailyLimit ?? 20} command/hari.`,
+        `Berakhir: *${sisaWaktu(hasil.sub.expiresAt)}* lagi.`,
+        ``,
+        `Suka? Paket berikutnya tinggal tap:`,
+      ].join('\n'),
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [
+        { type: 'quick_reply', id: '.myplan', text: '💎 Cek Status' },
+        { type: 'quick_reply', id: '.plans', text: '🛍️ Lihat Paket' },
+      ],
+    });
+    return true;
+  }
+
+  if (hasil.reason === 'aktif') {
+    const aktif = getActiveSubscription(ctx.senderPn || ctx.m.sender);
+    await ctx.alert.card({
+      title: '💎 Sudah Punya Paket',
+      body: `Langgananmu masih *${aktif?.status}* sampai ${aktif ? sisaWaktu(aktif.expiresAt) : '—'} lagi. Trial cuma untuk pengguna baru.`,
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [{ type: 'quick_reply', id: '.myplan', text: '💎 Cek Status' }],
+    });
+    return true;
+  }
+
+  if (hasil.reason === 'pernah') {
+    await ctx.alert.card({
+      title: '🎁 Trial Sudah Dipakai',
+      body: 'Trial cuma sekali per nomor. Lanjut ke paket reguler biar premium tetap jalan:',
+      thumbUrl: PREMIUM_THUMB,
+      buttons: tombolBeli(ctx),
+    });
+    return true;
+  }
+
+  await ctx.alert.card({
+    title: 'ℹ️ Trial Tidak Tersedia',
+    body: 'Paket trial tidak bisa diklaim sekarang.',
+    thumbUrl: PREMIUM_THUMB,
+    buttons: [{ type: 'quick_reply', id: '.plans', text: '🛍️ Lihat Paket' }],
+  });
+  return true;
+}
+
 async function subscribe(ctx) {
   const sub = subjectOf(ctx);
   const planId = ctx.args[0];
 
   if (!planId) {
-    const aktif = getActiveSubscription(sub.subjectId);
     await ctx.alert.card({
       title: '🛍️ Mau Paket yang Mana?',
-      body: listPlans().map(ringkasPlan).join('\n\n'),
+      body: listPlans()
+        .filter((p) => p.target === (ctx.isGroup ? 'group' : 'user'))
+        .map(ringkasPlan)
+        .join('\n\n'),
       thumbUrl: PREMIUM_THUMB,
-      buttons: tombolBeli(null, [
-        { type: 'quick_reply', id: '.myplan', text: '💎 Status Saya' },
-      ]),
+      buttons: tombolBeli(ctx),
     });
     return true;
   }
@@ -143,7 +214,18 @@ async function subscribe(ctx) {
       title: '✅ Order Dibatalkan',
       body: `Order *${pending.id}* dibatalkan. Kalau berubah pikiran, tinggal tap:`,
       thumbUrl: PREMIUM_THUMB,
-      buttons: tombolBeli(pending.planId),
+      buttons: tombolBeli(ctx),
+    });
+    return true;
+  }
+
+  const p = getPlan(planId);
+  if (p?.trial) {
+    await ctx.alert.card({
+      title: '🎁 Trial Tinggal Klaim',
+      body: 'Paket trial gratis dan aktif seketika — tanpa verifikasi:',
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [{ type: 'quick_reply', id: '.claim', text: '🎁 Klaim Sekarang' }],
     });
     return true;
   }
@@ -165,7 +247,6 @@ async function subscribe(ctx) {
   const type = getActiveSubscription(sub.subjectId) ? 'renew' : 'new';
   const order = createOrder({ ...sub, planId, type });
   if (!order) {
-    const p = getPlan(planId);
     if (!p) {
       await lihatPaket(ctx);
       return true;
@@ -194,9 +275,9 @@ async function myplan(ctx) {
   if (!active && !pending) {
     await ctx.alert.card({
       title: '💎 Belum Berlangganan',
-      body: 'Kamu belum punya paket. Pilih dulu biar fiturnya kebuka:',
+      body: 'Kamu belum punya paket. Trial 3 hari gratis buat pengguna baru — atau pilih paket:',
       thumbUrl: PREMIUM_THUMB,
-      buttons: tombolBeli(null),
+      buttons: tombolBeli(ctx),
     });
     return true;
   }
@@ -208,11 +289,13 @@ async function myplan(ctx) {
     lines.push(`◉ Paket: ${active.planId}`);
     lines.push(`◉ Berakhir: ${sisaWaktu(active.expiresAt)} lagi`);
     if (active.cancelAtPeriodEnd) lines.push('◉ Tidak diperpanjang (dibatalkan)');
-    tombol.push({
-      type: 'quick_reply',
-      id: `.renew ${active.planId}`,
-      text: '🔄 Perpanjang',
-    });
+    if (!getPlan(active.planId)?.trial) {
+      tombol.push({
+        type: 'quick_reply',
+        id: `.renew ${active.planId}`,
+        text: '🔄 Perpanjang',
+      });
+    }
   }
   if (pending) {
     lines.push(`◉ Order *${pending.id}* (${pending.type} ${pending.planId}) — menunggu verifikasi owner`);
@@ -241,7 +324,7 @@ async function renew(ctx) {
       thumbUrl: PREMIUM_THUMB,
       buttons: active
         ? [{ type: 'quick_reply', id: `.renew ${active.planId}`, text: '🔄 Perpanjang' }]
-        : tombolBeli(null),
+        : tombolBeli(ctx),
     });
     return true;
   }
@@ -285,6 +368,10 @@ export async function handle(ctx) {
     case 'subscribe':
     case 'beli': {
       return subscribe(ctx);
+    }
+    case 'claim':
+    case 'klaim': {
+      return klaim(ctx);
     }
     case 'myplan': {
       return myplan(ctx);

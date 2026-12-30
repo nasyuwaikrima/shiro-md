@@ -19,9 +19,36 @@ export const KNOWN_ENTITLEMENTS = new Set([
 ]);
 
 export const PLANS = {
+  trial_3day: {
+    id: 'trial_3day',
+    name: 'SHIRO Trial',
+    target: 'user',
+    durationDays: 3,
+    price: 0,
+    graceDays: 0,
+    // Trial hanya untuk pengguna yang BELUM PERNAH punya subscription
+    // (dicek claimTrial) — aktif langsung, tanpa verifikasi owner.
+    trial: true,
+    entitlements: {
+      premiumFeatures: true,
+      dailyLimit: 30,
+    },
+  },
+  weekly: {
+    id: 'weekly',
+    name: 'SHIRO Mingguan',
+    target: 'user',
+    durationDays: 7,
+    price: 6000,
+    graceDays: 1,
+    entitlements: {
+      premiumFeatures: true,
+      dailyLimit: 100,
+    },
+  },
   individual_monthly: {
     id: 'individual_monthly',
-    name: 'SHIRO Individual',
+    name: 'SHIRO Bulanan',
     target: 'user',
     durationDays: 30,
     price: 15000,
@@ -71,6 +98,13 @@ export function validatePlan(plan) {
   if (!Number.isInteger(plan.price) || plan.price < 0) errors.push('price harus integer >= 0');
   if (!Number.isInteger(plan.graceDays) || plan.graceDays < 0) {
     errors.push('graceDays harus integer >= 0');
+  }
+
+  if (plan.trial != null && typeof plan.trial !== 'boolean') {
+    errors.push('trial harus boolean');
+  }
+  if (plan.trial === true && plan.price !== 0) {
+    errors.push('trial harus gratis (price 0)');
   }
 
   const ent = plan.entitlements || {};

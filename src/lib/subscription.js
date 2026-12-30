@@ -274,6 +274,45 @@ export function activateLegacy({ subjectType, subjectId, planId, days, expiresAt
 }
 
 /**
+ * Klaim trial gratis — khusus pengguna BARU: belum pernah punya record
+ * subscription apa pun (aktif, expired, dibatalkan — semua dihitung,
+ * anti-farming). Aktif langsung tanpa verifikasi owner karena harga 0.
+ * Return { ok: true, sub } atau { ok: false, reason }.
+ */
+export function claimTrial({ subjectType, subjectId, planId = 'trial_3day' }) {
+  const plan = getPlan(planId);
+  if (!plan?.trial || subjectType !== plan.target) {
+    return { ok: false, reason: 'plan' };
+  }
+  if (getActiveSubscription(subjectId)) {
+    return { ok: false, reason: 'aktif' };
+  }
+  if (Object.values(db).some((s) => s.subjectId === subjectId)) {
+    return { ok: false, reason: 'pernah' };
+  }
+
+  const id = newId();
+  const now = Date.now();
+  db[id] = {
+    id,
+    subjectType,
+    subjectId,
+    planId: plan.id,
+    status: SUB_STATUS.ACTIVE,
+    startsAt: now,
+    expiresAt: now + plan.durationDays * DAY,
+    graceUntil: null,
+    cancelAtPeriodEnd: false,
+    notified: {},
+    createdAt: now,
+    updatedAt: now,
+  };
+  save();
+  audit(db[id], 'trial claim — aktif langsung tanpa order');
+  return { ok: true, sub: db[id] };
+}
+
+/**
  * Reminder siklus hidup (M6) — H-7/H-3/H-1 + pemberitahuan masuk grace.
  * Return [[subjectId, text], ...] yang BELUM pernah dikirim per threshold
  * dan langsung ditandai terkirim (pengirim gagal = reminder hilang;

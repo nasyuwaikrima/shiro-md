@@ -86,6 +86,7 @@ export function createOrder({ subjectType, subjectId, planId, type }) {
   const plan = getPlan(planId);
   if (!plan) return null;
   if (subjectType !== plan.target) return null;
+  if (plan.trial) return null; // trial lewat claimTrial(), bukan order
   if (findPendingOrder(subjectId)) return null;
 
   let sub;
