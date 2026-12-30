@@ -53,6 +53,7 @@ Tidak ada database eksternal.
 | `organizations.json` | org → workspace → grup, `config` berjenjang (antilink, customWelcome/Goodbye, quietStart/End, antilinkKick, key bebas), peran (owner/admin) | `lib/organization.js` | handler, `.org`, participants | ❌ ignored (nomor owner/admin) |
 | `incidents.json` | jejak audit keamanan: antilink, ban/unban, kick otomatis (cap FIFO 500) | `lib/incidents.js` | `.incidents`, `.security`, eskalasi antilink | ❌ ignored (nomor terlibat) |
 | `coins.json` | SHIRO Coin per user: balance + ledger tx (cap 50) | `lib/coins.js` | `.coin`, `.convert`, `.coinadd` | ❌ ignored (data finansial) |
+| `subscriptions.json` | langganan: subject, plan, status, startsAt/expiresAt, cancelAtPeriodEnd | `lib/subscription.js` | entitlement resolver, command M4 | ❌ ignored (data finansial) |
 | `bans.json` | ban user: reason, by, until (permanen/berwaktu) | `lib/bans.js` | handler (gate), `.banlist` | ❌ ignored (nomor) |
 | `owner.json` | daftar owner tambahan | `lib/roster.js` | handler (isOwner) | ❌ ignored |
 | `premium.json` | user premium | `lib/roster.js` | handler (premium gate) | ❌ ignored |
@@ -247,13 +248,20 @@ dimigrasikan bertahap — M7).
 
 | M | Deliverable | Status |
 | --- | --- | --- |
-| M1 Plan Catalog | katalog paket, benefit, durasi, kuota, validasi | ❌ |
-| M2 Subscription Core | `lib/subscription.js`, lifecycle, entitlement resolver | ❌ |
+| M1 Plan Catalog | katalog paket, benefit, durasi, kuota, validasi | ✅ `lib/subscription-plan.js` |
+| M2 Subscription Core | `lib/subscription.js`, lifecycle, entitlement resolver | ✅ fail-closed, lazy expiry, cancelAtPeriodEnd |
 | M3 Quota & Enforcement | premium gate terpusat via entitlement, kuota per paket | ❌ |
 | M4 Customer Commands | `.plans` `.subscribe` `.myplan` `.renew` `.invoice` | ❌ |
 | M5 Billing | order → verifikasi manual owner → aktivasi; **gateway di ujung** | ❌ |
-| M6 Lifecycle Automation | reminder H-7/H-3/H-1, expiry, grace, reconciliation | ❌ |
+| M6 Lifecycle Automation | reminder H-7/H-3/H-1, expiry, grace, reconciliation | ❌ (lazy expiry + `sweepSubscriptions()` sudah tersedia) |
 | M7 Migration & Release | migrasi premium lama (provenance `legacy_migration`), rollout | ❌ |
+
+**Keputusan produk — TERKUNCI** (default implementasi; owner bisa ubah):
+1. Pembayaran MVP: manual (owner verifikasi) — gateway terakhir. ✅
+2. Durasi bulanan: **30 hari rolling**. ✅
+3. Grace period: **3 hari** (per paket, hak tetap berlaku selama grace). ✅
+4. Renewal: **ditambah dari expiry lama** bila masih aktif; dari sekarang
+   bila sudah expired. ✅
 
 Fondasi yang sudah jalan: **SHIRO Coin** (§12) — unit pra-bayar yang
 nanti dibeli lewat M5.
