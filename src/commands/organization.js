@@ -20,6 +20,7 @@ import {
   isWorkspaceAdmin,
   listOrganizations,
   loadOrganization,
+  moveGroup,
   removeGroup,
   resolveGroupOrg,
   roleInOrganization,
@@ -38,6 +39,7 @@ const BANTUAN = [
   '◉ .org buat <nama> — buat organisasi (maks 3 / nomor)',
   '◉ .org ws <org> <nama> — tambah workspace (owner org)',
   '◉ .org grup <ws> — daftarkan grup ini (admin ws / owner org)',
+  '◉ .org pindah <ws> — pindahkan grup ini (owner org)',
   '◉ .org lepas — lepaskan grup ini',
   '◉ .org info — struktur & peranmu',
   '◉ .org config — config efektif grup ini',
@@ -240,6 +242,41 @@ async function daftarkanGrup(ctx) {
   return true;
 }
 
+async function pindahkanGrup(ctx) {
+  if (!ctx.isGroup) {
+    await ctx.reply('Command ini jalan di dalam grup.');
+    return true;
+  }
+  const loc = resolveGroupOrg(ctx.m.chat);
+  if (!loc) {
+    await ctx.reply('Grup ini belum terdaftar di organisasi.');
+    return true;
+  }
+  if (roleRank(ctx, loc.orgId) < 2) {
+    return tolak(ctx, 'Pindah workspace hanya untuk *owner organisasi* atau owner bot.');
+  }
+
+  const temuan = findWorkspace(ctx.args[1]);
+  if (!temuan || temuan.org.id !== loc.orgId) {
+    await ctx.reply(`Workspace *${ctx.args[1] || ''}* tidak ditemukan di organisasi ini.`);
+    return true;
+  }
+  if (temuan.ws.id === loc.workspaceId) {
+    await ctx.reply('Grup ini sudah berada di workspace itu.');
+    return true;
+  }
+
+  const hasil = moveGroup(ctx.m.chat, temuan.ws.id);
+  if (!hasil) {
+    await ctx.reply('Gagal memindahkan grup.');
+    return true;
+  }
+  await ctx.reply(
+    `✅ Grup *${ctx.groupName}* pindah dari *${hasil.from.nama}* ke *${hasil.to.nama}*.\nConfig grup ikut pindah.`,
+  );
+  return true;
+}
+
 async function lepaskanGrup(ctx) {
   if (!ctx.isGroup) {
     await ctx.reply('Command ini jalan di dalam grup.');
@@ -390,6 +427,8 @@ async function route(ctx, sub) {
       return tambahWs(ctx);
     case 'grup':
       return daftarkanGrup(ctx);
+    case 'pindah':
+      return pindahkanGrup(ctx);
     case 'lepas':
       return lepaskanGrup(ctx);
     case 'info':

@@ -6,6 +6,8 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- Pindah workspace: `.org pindah <ws>` (owner organisasi) — grup berpindah
+  antar workspace dalam organisasi yang sama, config overlay ikut.
 - Preferensi `.senyap` (per user): anggota yang tidak mau di-tag bisa
   opt-out sendiri — `.tagall`/`.hidetag` otomatis melewati mereka
   (mention & teks). Toggle gratis, tersimpan di profil user.

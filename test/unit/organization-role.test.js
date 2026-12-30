@@ -144,6 +144,39 @@ test('.org owner: hanya bot-owner, transfer memperbaiki peran', async () => {
   assert.equal(org.roleInOrganization('628111@s.whatsapp.net', orgDb.id), 'ws-admin');
 });
 
+test('.org pindah: ws-admin ditolak, owner org berhasil & config ikut', async () => {
+  const GMOVE = '1203660@g.us';
+  org.addGroup(ws1.id, GMOVE, 'Grup Pindah');
+  org.updateGroupConfig(GMOVE, { antilink: true });
+
+  const admin = { senderNumber: '628222', senderPn: '628222@s.whatsapp.net' };
+  const tolakan = buatCtx({
+    ...admin,
+    m: { chat: GMOVE, key: { id: 'x' } },
+    args: ['pindah', 'WS Dua'],
+  });
+  await orgCmd.handle(tolakan.ctx);
+  assert.match(tolakan.sent.reply[0], /owner organisasi/);
+  const sebelum = org.resolveGroupOrg(GMOVE);
+  assert.ok(sebelum);
+  assert.equal(sebelum.workspaceId, ws1.id);
+
+  // ownership Org Peran sudah ditransfer ke 628888 (test .org owner di atas)
+  const pemilik = { senderNumber: '628888', senderPn: '628888@s.whatsapp.net' };
+  const ok = buatCtx({
+    ...pemilik,
+    m: { chat: GMOVE, key: { id: 'x' } },
+    args: ['pindah', 'WS Dua'],
+  });
+  await orgCmd.handle(ok.ctx);
+  assert.match(ok.sent.reply[0], /pindah dari \*WS Satu\* ke \*WS Dua\*/);
+  const sesudah = org.resolveGroupOrg(GMOVE);
+  assert.ok(sesudah);
+  assert.equal(sesudah.workspaceId, ws2.id);
+  // config overlay ikut pindah
+  assert.equal(org.getGroupConfig(GMOVE).antilink, true);
+});
+
 test('.org dashboard → pohon org + badge fitur, difilter per peran', async () => {
   const owner = buatCtx({ isOwner: true, args: ['dash'] });
   await orgCmd.handle(owner.ctx);

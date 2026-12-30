@@ -210,6 +210,25 @@ export function removeGroup(groupId) {
 }
 
 /**
+ * Pindahkan grup ke workspace lain DALAM organisasi yang sama (config
+ * entry ikut — overlay tidak hilang). Return { org, from, to }; null
+ * bila grup/ws tidak valid, lintas organisasi, atau ws tujuan sama.
+ */
+export function moveGroup(groupId, targetWorkspaceId) {
+  const loc = findGroupLocation(groupId);
+  if (!loc) return null;
+  if (targetWorkspaceId === loc.ws.id) return null;
+  const targetWs = (loc.org.workspaces || {})[targetWorkspaceId];
+  if (!targetWs) return null;
+
+  const entry = loc.ws.groups[groupId];
+  delete loc.ws.groups[groupId];
+  targetWs.groups[groupId] = entry;
+  save();
+  return { org: loc.org, from: loc.ws, to: targetWs };
+}
+
+/**
  * Config tingkat ORGANISASI — berlaku untuk semua grup di org itu
  * (kecuali ditimpa workspace/grup). Nilai null menghapus key.
  * Return salinan config org; null bila org tidak dikenal.
