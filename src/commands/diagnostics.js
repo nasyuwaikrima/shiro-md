@@ -149,7 +149,7 @@ export async function handle(ctx) {
           timeStyle: 'short',
         });
       const lines = daftar.map((i) => {
-        const label = { antilink: '🔗', ban: '🚫', unban: '♻️' }[i.type] || '•';
+        const label = { antilink: '🔗', ban: '🚫', unban: '♻️', 'coin-grant': '🪙' }[i.type] || '•';
         return `${label} ${waktu(i.at)}\n   ${i.type} — ${i.detail}\n   ${i.actor} → ${i.target}`;
       });
       await ctx.alert.card({
