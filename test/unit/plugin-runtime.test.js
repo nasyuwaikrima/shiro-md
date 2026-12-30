@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { PluginRegistry, validatePlugin, PLUGIN_API_VERSION } from '../src/core/plugin-runtime.js';
+import { PluginRegistry, validatePlugin, PLUGIN_API_VERSION } from '../../src/core/plugin-runtime.js';
 
 function tmpDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'shiro-plugins-'));

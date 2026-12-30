@@ -13,7 +13,7 @@ process.env.SHIRO_DATA_DIR = dataDir;
 process.env.SHIRO_BACKUP_DIR = backupDir;
 process.env.SHIRO_BACKUP_KEEP = '2';
 
-const { snapshotDataDir } = await import('../src/infrastructure/storage/backup-manager.js');
+const { snapshotDataDir } = await import('../../src/infrastructure/storage/backup-manager.js');
 
 function writeData(name, obj) {
   fs.writeFileSync(path.join(dataDir, name), JSON.stringify(obj));

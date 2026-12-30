@@ -1,7 +1,7 @@
 // Test registry (kategori + lookup meta) dan util AI non-network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { importWithTestData } from './helper.js';
+import { importWithTestData } from '../helper.js';
 
 const { registry, ai, config } = await importWithTestData([
   'src/lib/registry.js',

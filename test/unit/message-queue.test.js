@@ -3,7 +3,7 @@
 // fairness round-robin, dan statistik.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MessageQueue } from '../src/core/message-queue.js';
+import { MessageQueue } from '../../src/core/message-queue.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 

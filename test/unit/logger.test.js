@@ -14,7 +14,7 @@ process.env.LOG_LEVEL = 'debug';
 
 const { createLogger } = await import(
   pathToFileURL(
-    path.join(import.meta.dirname, '..', 'src', 'infrastructure', 'logger', 'logger.js'),
+    path.join(import.meta.dirname, '..', '..', 'src', 'infrastructure', 'logger', 'logger.js'),
   ).href
 );
 

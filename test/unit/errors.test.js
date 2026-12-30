@@ -11,7 +11,7 @@ import {
   HandlerError,
   classifyError,
   describeError,
-} from '../src/errors/index.js';
+} from '../../src/errors/index.js';
 
 test('ShiroError membawa category, code, context, at', () => {
   const err = new ShiroError('boom', { code: 'ERR_TEST', context: { a: 1 } });

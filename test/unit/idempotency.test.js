@@ -2,7 +2,7 @@
 // "restart" (reload modul), sweep kedaluwarsa.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { importWithTestData } from './helper.js';
+import { importWithTestData } from '../helper.js';
 
 // SHIRO_DATA_DIR diset helper sebelum import — data uji terisolasi di direktori temp.
 const { idempotency } = await importWithTestData(['src/lib/idempotency.js']);
@@ -32,7 +32,7 @@ test('state persisten ke disk — reload modul membaca kembali kunci', async () 
   const { pathToFileURL } = await import('node:url');
   const { join, dirname } = await import('node:path');
   const fresh = await import(
-    pathToFileURL(join(dirname(new URL(import.meta.url).pathname), '..', 'src', 'lib', 'idempotency.js'))
+    pathToFileURL(join(dirname(new URL(import.meta.url).pathname), '..', '..', 'src', 'lib', 'idempotency.js'))
       .href + '?restart=1'
   );
   assert.equal(fresh.claimOperation('persist:MSG-1'), false);

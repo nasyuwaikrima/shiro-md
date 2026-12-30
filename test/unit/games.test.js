@@ -1,7 +1,7 @@
 // Test engine tebak: sesi per-chat, deteksi jawaban, reward, timer safety.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { importWithTestData } from './helper.js';
+import { importWithTestData } from '../helper.js';
 
 const { games, users } = await importWithTestData([
   'src/lib/games.js',
