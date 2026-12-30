@@ -31,6 +31,12 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   Pelanggan dinotifikasi langsung di chat subject; gagal kirim tidak
   menggagalkan aktivasi. Pembayaran otomatis (gateway) menyusul —
   nanti hanya menambah order dengan source `gateway`.
+- **Lifecycle Automation (M6)**: reminder otomatis H-7/H-3/H-1 sebelum
+  langganan berakhir + pemberitahuan sekali saat masuk grace — sekali
+  per threshold (`notified` di record subscription), dikirim sweeper
+  per jam via `checkReminders()`; reconciliation kedaluwarsa massal
+  dengan `sweepSubscriptions()` di sweeper yang sama. Lib bebas sock
+  (return `[[jid, text]]`) — mudah diuji tanpa mock WhatsApp.
 - **SHIRO Coin** (fondasi monetisasi, Pillar 05): ledger pra-bayar
   `data/coins.json` (atomic, audit 50 tx/user) + konversi satu arah ke
   saldo — `.coin` (cek), `.convert <jumlah>` (kurs 1 coin = 100 saldo),
