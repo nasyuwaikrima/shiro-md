@@ -15,6 +15,7 @@ import { loadPlugins } from '../core/plugin-loader.js';
 const CATEGORY_FILES = {
   'main.js': 'utama',
   'economy.js': 'ekonomi',
+  'coin.js': 'ekonomi',
   'download.js': 'download',
   'group.js': 'group',
   'tools.js': 'tools',
