@@ -6,6 +6,9 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- README: panduan komunitas multi-grup — konsep, matriks peran, command
+  `.org`, config berjenjang, dan catatan perilaku antilink (kebalikan
+  owner/admin, syarat bot admin).
 - Goodbye custom berjenjang: `.org setorg/setws/set customGoodbye <teks>`
   (placeholder `{user}` `{grup}` `{total}` — total = sisa member) + command
   per-grup `.goodbyeset` untuk grup premium (cermin `.welcomeset`,

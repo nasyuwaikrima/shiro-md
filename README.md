@@ -20,6 +20,7 @@ ESM penuh, session SQLite, plugin system hot-reload, dan command bawaan
 - 💰 **Ekonomi** — checkin streak, referral (link shiro-cloud), game tebak, leaderboard, transfer saldo, exp/level
 - 🚫 **Ban user** — permanen atau berbasis waktu (`30m/2h/7d`), auto bebas
 - 💎 **Grup free/premium** — antilink, welcome custom, sewa premium grup
+- 🏢 **Multi-grup** — organization → workspace → groups, config terpusat (antilink, welcome/goodbye), peran owner org & admin workspace
 - 🛠️ **Tools harian** — kalkulator aman, hash, base64, password generator, QR, shortlink, cuaca, Wikipedia, translate, DNS lookup, info npm, pengingat, sticker/to-image
 - 🤖 **AI Shiro** — tag bot di grup (`@shiro <pertanyaan>`) + `.ai` (NVIDIA)
 - ⏳ **Pacing pesan** — react → sticker → typing → jeda acak → hasil → ✅
@@ -94,6 +95,7 @@ shiro-md/
 │   │   ├── users.js          # DB user: saldo, exp/level, limit, checkin, referral
 │   │   ├── bans.js           # ban user permanen + berbasis waktu
 │   │   ├── groups.js         # tier grup free/premium, antilink, welcome custom
+│   │   ├── organization.js   # struktur org→ws→grup, config berjenjang, peran
 │   │   ├── games.js          # engine tebak per-chat
 │   │   ├── ai.js             # AI Shiro (NVIDIA) + riwayat per-chat
 │   │   ├── feedback.js       # pacing pesan (react/sticker/typing/jeda)
@@ -109,6 +111,7 @@ shiro-md/
 │   │   ├── main.js           # menu, ping, runtime, owner, saldo, cekidch
 │   │   ├── group.js          # promote/demote, kick, tagall, linkgc, dll
 │   │   ├── owner.js          # welcome, setppbot, self/public, case manager
+│   │   ├── organization.js   # .org — kelola organisasi/workspace/grup
 │   │   ├── tools.js          # remini, tourl, konverter CJS↔ESM
 │   │   ├── utility.js        # kalk, hash, b64, qr, cuaca, wiki, dns, sticker, dll
 │   │   ├── download.js       # play, ytsearch (carousel), ytmp4, downloader aio
@@ -126,7 +129,8 @@ shiro-md/
 ├── data/
 │   ├── owner.json            # owner tambahan
 │   ├── premium.json          # user premium
-│   └── users.json            # database user (gitignored, auto-create)
+│   ├── users.json            # database user (gitignored, auto-create)
+│   └── organizations.json    # struktur komunitas (gitignored, auto-create)
 ├── session/                  # session SQLite (gitignored)
 ├── CONTRIBUTING.md           # aturan git & alur kerja
 └── package.json
@@ -139,13 +143,73 @@ shiro-md/
 | Utama    | `.menu` `.allmenu` `.ping` `.runtime` `.totalfitur` `.owner` `.saldo` `.cekidch` |
 | Ekonomi  | `.checkin` `.ref` `.tebak` `.top` `.tf` |
 | Group    | `.promote` `.demote` `.kick` `.open` `.close` `.tagall` `.hidetag` `.linkgc` `.resetlinkgc` `.groupinfo` `.adminlist` |
-| Owner    | `.welcome` `.goodbye` `.setppbot` `.delppbot` `.autoread` `.self` `.public` `.addowner` `.listowner` `.delowner` `.addcase` `.delcase` `.listcase` `.getcase` |
+| Owner    | `.welcome` `.goodbye` `.setppbot` `.delppbot` `.autoread` `.self` `.public` `.addowner` `.listowner` `.delowner` `.addcase` `.delcase` `.listcase` `.getcase` `.org` |
 | Tools    | `.remini` `.tourl` `.case2plugin` `.cjs2esm` `.esm2cjs` `.kalk` `.hash` `.b64` `.b64d` `.password` `.qr` `.short` `.cuaca` `.wiki` `.tr` `.ip` `.npm` `.remind` `.sticker` `.toimg` |
 | Download | `.play` `.ytmp3` `.ytmp4` `.ytsearch` `.spotifyplay` `.pin` `.download` `.aio` (+ ±50 situs via aio) |
 | Plugin   | `.addplugin` `.delplugin` `.getplugin` `.listplugin` `.backup` |
 
 Eval owner (butuh mode owner): `=> kode` (eval async), `> kode` (eval),
 `$ perintah` (shell).
+
+## Komunitas multi-grup (`.org`)
+
+Struktur **Organization → Workspace → Groups** untuk mengelola banyak grup
+dengan branding & keamanan terpusat. Data: `data/organizations.json`
+(gitignored, auto-create).
+
+### Peran
+
+| Peran | Siapa | Bisa |
+| --- | --- | --- |
+| Owner bot | `config.owner` / `.addowner` | semua command, semua organisasi |
+| Owner organisasi | pembuat org / `.org owner` | kelola org-nya: workspace, grup, config |
+| Admin workspace | ditunjuk saat `.org ws <org> <nama>` | grup & config di workspace-nya saja |
+| Member | — | `.org buat` (maks 3 organisasi/nomor, jadi owner org-nya) |
+
+Akses **fail-closed** — peran yang tidak dikenali selalu ditolak.
+
+### Command
+
+| Command | Fungsi |
+| --- | --- |
+| `.org daftar` / `.org dashboard` | daftar / pohon org + badge fitur aktif |
+| `.org buat <nama>` | buat organisasi baru |
+| `.org ws <org> <nama>` | tambah workspace |
+| `.org grup <ws>` | daftarkan grup saat ini (jalankan dari dalam grup) |
+| `.org lepas` | lepaskan grup dari organisasi |
+| `.org info` / `.org config` | struktur + peranmu / config efektif grup |
+| `.org owner <org> <nomor>` | transfer kepemilikan (owner bot) |
+
+### Config berjenjang
+
+Config dibaca berjenjang, **yang paling spesifik menang**:
+
+```
+grup (.org set)  >  workspace (.org setws)  >  organisasi (.org setorg)
+                        di atas basis groups.json (.antilink, .welcomeset, ...)
+```
+
+| Key | Efek |
+| --- | --- |
+| `antilink` | `on`/`off` — link invite dari non-admin dihapus otomatis |
+| `customWelcome` | template welcome — placeholder `{user}` `{grup}` `{total}` |
+| `customGoodbye` | template goodbye — `{total}` = sisa member |
+
+Contoh: `.org setorg antilink on` → semua grup dalam organisasi terlindungi,
+tanpa peduli tier premium grup (keputusan ada di pemilik org). Mengosongkan
+value (`.org set antilink`) menghapus key → kembali ke tingkat atas / basis.
+
+Welcome/goodbye per grup premium (di luar organisasi) tetap lewat
+`.welcomeset` / `.goodbyeset` — reset dengan `hapus`.
+
+### Yang perlu diingat
+
+- **Bot harus admin** di grup — tanpa itu antilink tidak menyala (bot tidak
+  punya wewenang menghapus pesan orang lain).
+- **Owner bot & admin grup kebal antilink** — by design, mereka berhak
+  membagikan link. Tes dengan akun member biasa.
+- Peringatan antilink tidak mengutip pesan (jejak link hilang total);
+  pelanggar ditag via mention.
 
 ## Membuat plugin
 

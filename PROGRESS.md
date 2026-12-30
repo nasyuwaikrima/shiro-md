@@ -4,8 +4,8 @@
 - **Agent ID**: opencode-sesi-20261230
 - **Start Time**: 2026-12-30 11:15:00
 - **Current Pillar**: Pillar 03 — Multi-Group Management
-- **Current Task**: Peran & kepemilikan organisasi (self-service)
-- **Progress Percentage**: 80%
+- **Current Task**: Dokumentasi user README — pillar 03 ditutup di 90%
+- **Progress Percentage**: 90%
 - **Completed Sub-tasks**:
   - [x] Data layer organization.js — CRUD + lookup + removeGroup + config berjenjang (org → ws → grup)
   - [x] `ctx.organization` di handler
@@ -19,10 +19,10 @@
   - [ ] Observasi: test games flaky saat suite penuh (timing-sensitive) — tidak tersentuh perubahan; pantau
 - **Active Files Being Modified**: tidak ada (sesi selesai bersih)
 - **Blockers/Issues**: tidak ada
-- **Next Immediate Steps**:
-  1. Key config overlay lain yang dieksekusi handler (mis. `welcome`, `tagallLimit`) — pola antilink tinggal ditiru
-  2. Role/permission per workspace (admin workspace vs owner org) — Pillar 04/11
-  3. Ringkasan multi-grup untuk owner (dashboar ringkas via .org daftar sudah ada; versi kaya menyusul)
+- **Next Immediate Steps** (sisa 10% — future, bukan blocker):
+  1. Dashboard web / Owner Center integration (Pillar 04)
+  2. Konflik pindah workspace (remove/move grup antar ws) — tunggu pemakaian nyata ≥ 3 tempat
+  3. Audit peran lintas org (satu nomor admin di banyak org) — bila dibutuhkan
 - **Knowledge Gaps**:
   - Sinkronisasi in-memory vs file: pola `db = store.load()` memegang referensi yang sama — mutasi langsung + `save()`. JANGAN memanggil `store.load()` ulang di tengah operasi.
   - Test command berbagi satu data-dir per file — gunakan nama org / JID grup unik per test, jangan asumsikan db kosong.
