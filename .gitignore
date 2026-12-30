@@ -31,6 +31,9 @@ data/*.meta.json
 data/*.corrupt-*
 data/idempotency.json
 
+# Data komunitas — berisi nomor owner/admin (data runtime, bukan kode)
+data/organizations.json
+
 # OS
 .DS_Store
 Thumbs.db
