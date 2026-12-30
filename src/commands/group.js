@@ -6,6 +6,7 @@ import {
   isPremiumGroup,
   setAntilink,
   setCustomWelcome,
+  setCustomGoodbye,
 } from '../lib/groups.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
 import { botName, thumbnail } from '../config.js';
@@ -416,6 +417,26 @@ export async function handle(ctx) {
 
       setCustomWelcome(m.chat, text);
       reply('✅ Welcome custom tersimpan.');
+      return true;
+    }
+
+    case 'goodbyeset': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Goodbye custom');
+
+      if (!text) {
+        return reply(
+          'Teks goodbye-nya mana?\nPlaceholder: {user} {grup} {total}\nContoh: .goodbyeset Dadah {user}! Sisa kami {total} orang.',
+        );
+      }
+      if (/^(hapus|reset|default)$/i.test(text.trim())) {
+        setCustomGoodbye(m.chat, null);
+        return reply('✅ Goodbye kembali ke default.');
+      }
+
+      setCustomGoodbye(m.chat, text);
+      reply('✅ Goodbye custom tersimpan.');
       return true;
     }
 

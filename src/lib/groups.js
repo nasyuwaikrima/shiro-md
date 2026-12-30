@@ -30,6 +30,7 @@ export function getGroup(id) {
       premiumUntil: null,
       antilink: false,
       customWelcome: null,
+      customGoodbye: null,
       addedAt: Date.now(),
     };
     save();
@@ -86,6 +87,13 @@ export function setCustomWelcome(id, text) {
   g.customWelcome = text ? String(text).slice(0, 500) : null;
   save();
   return g.customWelcome;
+}
+
+export function setCustomGoodbye(id, text) {
+  const g = getGroup(id);
+  g.customGoodbye = text ? String(text).slice(0, 500) : null;
+  save();
+  return g.customGoodbye;
 }
 
 /** Semua grup premium aktif (untuk banlist ala owner / debug). */
