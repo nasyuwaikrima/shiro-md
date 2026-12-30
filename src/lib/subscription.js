@@ -357,6 +357,60 @@ export function markGroupLeft(subId, now = Date.now()) {
   return sub;
 }
 
+/** Batas trial Group Pro per pengguna (claimedBy). */
+export const GROUP_TRIAL_LIMIT = 3;
+
+/**
+ * Klaim trial Group Pro (7 hari) untuk sebuah grup — oleh pengguna
+ * `actorId`. Aturan fail-closed:
+ * - grup harus target group & belum punya sub aktif ('aktif')
+ * - grup belum pernah punya record sub apa pun ('pernah')
+ * - pengguna maksimal GROUP_TRIAL_LIMIT klaim trial grup ('cap')
+ * Aktif langsung (harga 0), audit + provenance claimedBy.
+ */
+export function claimGroupTrial({ subjectType, subjectId, actorId, planId = 'group_trial' }) {
+  const plan = getPlan(planId);
+  if (!plan?.trial || subjectType !== plan.target) {
+    return { ok: false, reason: 'plan' };
+  }
+  if (getActiveSubscription(subjectId)) {
+    return { ok: false, reason: 'aktif' };
+  }
+  if (Object.values(db).some((s) => s.subjectId === subjectId)) {
+    return { ok: false, reason: 'pernah' };
+  }
+  const sudahKlaim = Object.values(db).filter(
+    (s) =>
+      s.claimedBy === actorId &&
+      s.subjectType === 'group' &&
+      getPlan(s.planId)?.trial,
+  ).length;
+  if (sudahKlaim >= GROUP_TRIAL_LIMIT) {
+    return { ok: false, reason: 'cap', used: sudahKlaim };
+  }
+
+  const id = newId();
+  const now = Date.now();
+  db[id] = {
+    id,
+    subjectType,
+    subjectId,
+    planId: plan.id,
+    status: SUB_STATUS.ACTIVE,
+    startsAt: now,
+    expiresAt: now + plan.durationDays * DAY,
+    graceUntil: null,
+    cancelAtPeriodEnd: false,
+    notified: {},
+    claimedBy: actorId,
+    createdAt: now,
+    updatedAt: now,
+  };
+  save();
+  audit(db[id], `trial group claim oleh ${actorId} — aktif langsung tanpa order`);
+  return { ok: true, sub: db[id] };
+}
+
 /**
  * Reminder siklus hidup (M6) — H-7/H-3/H-1 + pemberitahuan masuk grace.
  * Return [[subjectId, text], ...] yang BELUM pernah dikirim per threshold

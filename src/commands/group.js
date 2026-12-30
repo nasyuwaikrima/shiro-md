@@ -8,6 +8,8 @@ import {
   setCustomWelcome,
   setCustomGoodbye,
   setQuiet,
+  setBotMode,
+  effectiveBotMode,
 } from '../lib/groups.js';
 import { getUser, toggleMention, pakaiKuotaMingguan } from '../lib/users.js';
 import { quotaOf } from '../lib/subscription.js';
@@ -207,6 +209,36 @@ export async function handle(ctx) {
 
       await conn.groupParticipantsUpdate(m.chat, [target], 'remove');
       await reply('*[ Done ]*');
+      return true;
+    }
+
+    // ================= MUTE BOT (FULL CONTROL) =================
+    // Mode Full Control Group Pro: member biasa di-mute — bot hanya
+    // menuruti admin grup & owner bot. Admin grup saja yang boleh
+    // mengubah mode. Langganan hangus → mode otomatis tak efektif
+    // (fail-closed), setting tidak perlu di-reset manual.
+    case 'mutebot':
+    case 'botmode': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Mute bot (Full Control)');
+
+      const status = () =>
+        effectiveBotMode(m.chat) === 'admin'
+          ? 'member di-mute (admin only)'
+          : 'semua member bisa pakai bot';
+      if (!args[0] || args[0] === 'status') {
+        return reply(`Status mute: *${status()}*\nFormat: *.mutebot on* | *.mutebot off*`);
+      }
+      if (!['on', 'off'].includes(args[0])) {
+        return reply('Format: *.mutebot on* | *.mutebot off*');
+      }
+      const mode = setBotMode(m.chat, args[0] === 'on' ? 'admin' : 'all');
+      await reply(
+        mode === 'admin'
+          ? '*[ ON ]* Member di-mute — bot hanya menuruti admin & owner bot.'
+          : '*[ OFF ]* Semua member bisa pakai bot lagi.',
+      );
       return true;
     }
 
