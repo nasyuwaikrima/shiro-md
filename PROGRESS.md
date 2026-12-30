@@ -4,31 +4,31 @@
 - **Agent ID**: opencode-sesi-20261230
 - **Start Time**: 2026-12-30 11:15:00
 - **Current Pillar**: Pillar 03 — Multi-Group Management
-- **Current Task**: Desain + implementasi data layer Organization → Workspace → Groups
-- **Progress Percentage**: 55%
+- **Current Task**: Command UI `.org` + config overlay dieksekusi handler
+- **Progress Percentage**: 65%
 - **Completed Sub-tasks**:
-  - [x] Investigasi pola persistensi (JsonStore: atomic write, .bak recovery, meta versioning)
-  - [x] Desain skema data organizations.json (org → workspace → group entry + config overlay)
-  - [x] Implementasi `src/lib/organization.js` (7 fungsi publik, pola bans.js, tanpa class)
-  - [x] Backward compatibility: groups.json tetap sumber kebenaran fitur lama; config organisasi hanya overlay saat baca
-  - [x] Integrasi handler: `ctx.organization` = resolveGroupOrg(m.chat) untuk grup terdaftar, null di luar organisasi
-  - [x] Test unit `test/unit/organization.test.js` — 8 skenario (CRUD, duplikat lintas workspace, merge config, backward compat)
+  - [x] Data layer organization.js (sesi 1) — 11 fungsi publik kini: CRUD + lookup by id/nama + removeGroup + listOrganizations
+  - [x] `ctx.organization` di handler
+  - [x] **Command `.org`** (owner): daftar/buat/ws/grup/lepas/info/config/set — lookup id ATAU nama persis
+  - [x] **Antilink terpusat**: handler membaca `getGroupConfig()` — `.org set antilink on` berlaku untuk semua grup dalam org tanpa peduli tier (centralized security control)
+  - [x] `updateGroupConfig(key: null)` menghapus key overlay (kembali ke basis groups.json)
+  - [x] Test: 12 skenario command + 8 skenario lib; suite penuh 201/201; typecheck 0 error
 - **Active Files Being Modified**: tidak ada (sesi selesai bersih)
 - **Blockers/Issues**: tidak ada
 - **Next Immediate Steps**:
-  1. Command owner `.org` (buat organisasi/workspace, daftarkan grup) — API data sudah siap
-  2. Penerapan `getGroupConfig()` di gate fitur grup (gantikan panggilan `getGroup()` langsung) bila config profil per-org benar-benar dibutuhkan
-  3. Role/permission per workspace (admin workspace vs owner org) — Pillar 04/11
+  1. Key config overlay lain yang dieksekusi handler (mis. `welcome`, `tagallLimit`) — pola antilink tinggal ditiru
+  2. Role/permission per workspace (admin workspace vs owner org) — Pillar 04/11
+  3. Ringkasan multi-grup untuk owner (dashboar ringkas via .org daftar sudah ada; versi kaya menyusul)
 - **Knowledge Gaps**:
-  - Sinkronisasi in-memory vs file: pola `db = store.load()` memegang referensi yang sama — mutasi langsung + `save()`. JANGAN memanggil `store.load()` ulang di tengah operasi (referensi stale, pola yang sama di users.js).
-  - Belum diputuskan: konflik bila grup pindah workspace di masa depan (belum ada fungsi remove/move — sengaja, tunggu pemakaian nyata ≥ 3 tempat).
+  - Sinkronisasi in-memory vs file: pola `db = store.load()` memegang referensi yang sama — mutasi langsung + `save()`. JANGAN memanggil `store.load()` ulang di tengah operasi.
+  - Test command berbagi satu data-dir per file — gunakan nama org / JID grup unik per test, jangan asumsikan db kosong.
+  - `importWithTestData` ber-key basename — file command & lib bernama sama (organization) tidak bisa dua-duanya lewat helper; import lib langsung setelah helper.
 - **Session Continuation Notes**:
   - Jangan ubah `core/socket.js` sebelum desain entitlement engine (Pillar 05) selesai
   - `data/organizations.json` dibuat otomatis oleh JsonStore saat fungsi pertama dipanggil — tidak perlu seed manual
-  - PR gabungan: feat/db → feat/core → test → docs (satu branch `feat/multi-group-org`)
 
 ## Previous Sessions Log
-- **2026-12-30 (sesi 1)**: Pillar 03 naik 45% → 55%. Data layer selesai + test + integrasi ctx. Belum ada command UI.
+- **2026-12-30 (sesi 1)**: Pillar 03 naik 45% → 55%. Data layer selesai + test + integrasi ctx.
 - **2026-12-30 (sesi 2)**: Lapisan TypeScript dipasang sebagai *checker* (`tsc --noEmit` + `checkJs`, tanpa build step — runtime tetap JS murni agar `engines >= 22.13` aman). 1024 temuan strict penuh → 0 error dengan konfigurasi inkremental: `strict: true` dikurangi `noImplicitAny`, `useUnknownInCatchVariables`, `noUncheckedIndexedAccess`. 189/189 test pass. Perbaikan bug nyata yang ditemukan typecheck:
   - `lib/participants.js` — catch mereferensi variabel `update` yang tidak ada (ReferenceError menelan error asli) → pakai `id`.
   - `core/lifecycle.js` — `timeout.unref?.()` di Promise (tidak pernah bisa jalan, dead code) → dihapus.
@@ -36,6 +36,7 @@
   - `utils/message.js` — `Date.getYear()` deprecated (tidak ada di lib ES2023) → `getFullYear()`.
   - Quirk tsc: em-dash `—` di baris tag JSDoc (`@param`) memicu TS1127 — hindari di baris tag.
 - **Knowledge gap terbuka (typecheck)**: `noImplicitAny` & `noUncheckedIndexedAccess` masih nonaktif (±658 temuan implicit-any). Ketatkan bertahap per direktori saat modul sudah ber-JSDoc penuh — jangan sekali jalan.
+- **2026-12-30 (sesi 3)**: Pillar 03 naik 55% → 65%. Command `.org` (owner) lengkap dengan lookup id/nama; config overlay kini DIEKSEKUSI handler — antilink terpusat per organisasi. Suite 201/201, typecheck 0 error. Tanpa library baru: kebutuhan fitur terpenuhi modul bawaan (JsonStore, style box) — dependensi eksternal hanya masuk kalau ada nilai nyata.
 
 ## Skill Aktif Saat ini
 - codebase-exploration (01): selesai — pola JsonStore & ctx handler terpetakan

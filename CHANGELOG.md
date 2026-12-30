@@ -6,6 +6,15 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- Pillar 03 — Multi-Group Management (65%): command owner `.org` untuk
+  mengelola Organization → Workspace → Groups dari chat (`daftar`, `buat`,
+  `ws`, `grup`, `lepas`, `info`, `config`, `set`). Lookup organisasi &
+  workspace menerima id atau nama persis.
+- Antilink terpusat: `.org set antilink on` menyalakan antilink untuk
+  semua grup dalam organisasi tanpa peduli tier premium grup — config
+  overlay organisasi kini dieksekusi handler via `getGroupConfig()`.
+  `updateGroupConfig(key: null)` menghapus key overlay (kembali ke basis
+  `groups.json`).
 - Lapisan typecheck TypeScript tanpa build step: `npm run typecheck`
   (`tsc --noEmit` + `checkJs` atas JS eksisting — runtime tetap JS murni,
   `engines >= 22.13` tidak perlu type-stripping). Konfigurasi `strict`
