@@ -8,6 +8,8 @@ data/users.json
 data/groups.json
 data/bans.json
 data/previews/
+data/owner.json
+data/premium.json
 
 # Environment & secrets
 .env
