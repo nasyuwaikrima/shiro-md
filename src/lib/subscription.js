@@ -1,0 +1,228 @@
+// Subscription Core (M2) — satu-satunya pemilik data langganan.
+//
+// data/subscriptions.json: {
+//   "<subId>": { id, subjectType, subjectId, planId, status,
+//                startsAt, expiresAt, graceUntil, cancelAtPeriodEnd,
+//                createdAt, updatedAt } }
+//
+// Kontrak (ARCHITECTURE.md §11):
+// - Sumber kebenaran entitlement berbayar — premium.json/tier lama adalah
+//   legacy yang dimigrasikan (M7), bukan sumber paralel.
+// - Kedaluwursa lazy (cek saat baca, `now` bisa disuntik untuk test)
+//   + sweepSubscriptions() berkala — tidak bergantung restart.
+// - Fail-closed: pending/expired/cancelled tidak mendapat entitlement.
+// - Perubahan status wajib ke incident log (audit).
+
+import { randomUUID } from 'node:crypto';
+import { SUBSCRIPTIONS_DB } from '../paths.js';
+import { JsonStore } from '../infrastructure/storage/json-store.js';
+import { getPlan } from './subscription-plan.js';
+import { recordIncident } from './incidents.js';
+
+const DAY = 86_400_000;
+
+export const SUB_STATUS = {
+  PENDING: 'pending',
+  ACTIVE: 'active',
+  GRACE: 'grace',
+  EXPIRED: 'expired',
+  CANCELLED: 'cancelled',
+};
+
+// State machine — transisi di luar tabel ini ditolak (ilegal).
+const TRANSITIONS = {
+  pending: ['active', 'cancelled'],
+  active: ['grace', 'expired', 'cancelled'],
+  grace: ['active', 'expired', 'cancelled'],
+  expired: ['active'],
+  cancelled: ['active'],
+};
+
+const store = new JsonStore({ file: SUBSCRIPTIONS_DB });
+const db = store.load();
+
+function save() {
+  store.write(db);
+}
+
+function newId() {
+  return `sub-${Date.now().toString(36)}-${randomUUID().slice(0, 4)}`;
+}
+
+function audit(sub, detail) {
+  recordIncident({
+    type: 'subscription',
+    actor: sub.subjectId,
+    target: sub.id,
+    detail: `${sub.status} — ${detail}`.slice(0, 200),
+  });
+}
+
+/** Transisi status dengan validasi state machine + audit. */
+function transit(sub, to, detail) {
+  if (sub.status === to) return sub; // idempotent
+  if (!TRANSITIONS[sub.status]?.includes(to)) return null;
+  const from = sub.status;
+  sub.status = to;
+  sub.updatedAt = Date.now();
+  audit(sub, `${from} → ${to}: ${detail}`);
+  return sub;
+}
+
+/**
+ * Buat subscription PENDING untuk subject+plan. Ditolak (null) bila plan
+ * tidak ada, target tidak cocok, atau subject masih punya sub aktif/grace.
+ *
+ * @param {{ subjectType: string, subjectId: string, planId: string }} data
+ */
+export function createSubscription(data) {
+  const plan = getPlan(data?.planId);
+  if (!plan) return null;
+  if (data.subjectType !== plan.target) return null;
+  const duplikat = Object.values(db).find(
+    (s) => s.subjectId === data.subjectId &&
+      (s.status === 'active' || s.status === 'grace'),
+  );
+  if (duplikat) return null;
+
+  const id = newId();
+  const now = Date.now();
+  db[id] = {
+    id,
+    subjectType: data.subjectType,
+    subjectId: data.subjectId,
+    planId: plan.id,
+    status: SUB_STATUS.PENDING,
+    startsAt: null,
+    expiresAt: null,
+    graceUntil: null,
+    cancelAtPeriodEnd: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+  save();
+  audit(db[id], 'dibuat, menunggu aktivasi');
+  return db[id];
+}
+
+export function getSubscription(id) {
+  return db[id] || null;
+}
+
+/** Sub aktif/grace/cancel-at-period-end milik subject — lazy transisi dulu. */
+export function getActiveSubscription(subjectId, now = Date.now()) {
+  for (const sub of Object.values(db)) {
+    if (sub.subjectId !== subjectId) continue;
+    if (sub.status === 'active' && now >= sub.expiresAt) {
+      lazilyExpire(sub, now);
+    }
+    if (sub.status === 'grace' && now >= sub.graceUntil) {
+      transit(sub, SUB_STATUS.EXPIRED, 'grace period berakhir');
+      save();
+    }
+    // cancelAtPeriodEnd: hak berjalan sampai akhir periode yang dibayar
+    if (
+      sub.status === 'cancelled' && sub.cancelAtPeriodEnd && now < sub.expiresAt
+    ) return sub;
+    if (sub.status === 'active' || sub.status === 'grace') return sub;
+  }
+  return null;
+}
+
+/** Kedaluwursa: active → grace (masih dalam graceDays) → expired. */
+function lazilyExpire(sub, now) {
+  const plan = getPlan(sub.planId);
+  const graceUntil = sub.expiresAt + (plan?.graceDays ?? 0) * DAY;
+  if (now < graceUntil) {
+    sub.status = SUB_STATUS.GRACE;
+    sub.graceUntil = graceUntil;
+    sub.updatedAt = now;
+    audit(sub, 'masa aktif habis — masuk grace period');
+    save();
+  } else {
+    transit(sub, SUB_STATUS.EXPIRED, `kedaluwarsa ${new Date(sub.expiresAt).toISOString()}`);
+    save();
+  }
+}
+
+/** Aktivasi PENDING (setelah pembayaran diverifikasi). Idempotent. */
+export function activateSubscription(id) {
+  const sub = db[id];
+  if (!sub) return null;
+  if (sub.status === SUB_STATUS.ACTIVE) return sub; // idempotent
+  const plan = getPlan(sub.planId);
+  const now = Date.now();
+  sub.startsAt = now;
+  sub.expiresAt = now + (plan?.durationDays ?? 30) * DAY;
+  sub.cancelAtPeriodEnd = false;
+  const hasil = transit(sub, SUB_STATUS.ACTIVE, `aktif s/d ${new Date(sub.expiresAt).toISOString()}`);
+  if (hasil) save();
+  return hasil;
+}
+
+/**
+ * Perpanjang. Sub masih aktif → durasi ditambah dari expiry lama
+ * (renewal tidak merugikan pelanggan setia); expired/grace → dari sekarang.
+ */
+export function renewSubscription(id, now = Date.now()) {
+  const sub = db[id];
+  if (!sub) return null;
+  const plan = getPlan(sub.planId);
+  if (!plan) return null;
+  if (sub.status === SUB_STATUS.CANCELLED && !sub.cancelAtPeriodEnd) return null;
+
+  const basis = sub.status === 'active' && sub.expiresAt > now ? sub.expiresAt : now;
+  sub.expiresAt = basis + plan.durationDays * DAY;
+  sub.cancelAtPeriodEnd = false;
+  if (sub.status !== 'active') sub.status = SUB_STATUS.ACTIVE;
+  sub.updatedAt = now;
+  audit(sub, `diperpanjang s/d ${new Date(sub.expiresAt).toISOString()}`);
+  save();
+  return sub;
+}
+
+/** Batalkan — hak berjalan sampai akhir periode (cancelAtPeriodEnd). */
+export function cancelSubscription(id, detail = 'dibatalkan pelanggan') {
+  const sub = db[id];
+  if (!sub) return null;
+  sub.cancelAtPeriodEnd = true; // sisa masa aktif yang dibayar tetap dinikmati
+  const hasil = transit(sub, SUB_STATUS.CANCELLED, detail);
+  if (hasil) save();
+  return hasil;
+}
+
+export function expireSubscription(id) {
+  const sub = db[id];
+  if (!sub) return null;
+  const hasil = transit(sub, SUB_STATUS.EXPIRED, 'dihentikan manual/policy');
+  if (hasil) save();
+  return hasil;
+}
+
+/**
+ * Entitlement resolver — gabungan status + plan + kebijakan.
+ * Fail-closed: bukan active/grace → { active: false }.
+ */
+export function getEntitlements(subjectId, now = Date.now()) {
+  const sub = getActiveSubscription(subjectId, now);
+  if (!sub) return { active: false };
+  const plan = getPlan(sub.planId) || { entitlements: {} };
+  return {
+    active: true,
+    status: sub.status,
+    planId: sub.planId,
+    expiresAt: sub.expiresAt,
+    ...plan.entitlements,
+  };
+}
+
+export function hasEntitlement(subjectId, feature, now = Date.now()) {
+  return Boolean(getEntitlements(subjectId, now)[feature]);
+}
+
+/** Sweep kedaluwursa massal — dipasang berkala di index.js (M6). */
+export function sweepSubscriptions(now = Date.now()) {
+  for (const sub of Object.values(db)) {
+    if (sub.status === 'active' && now >= sub.expiresAt) lazilyExpire(sub, now);
+  }
+}
