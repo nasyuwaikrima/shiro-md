@@ -138,6 +138,30 @@ test('resolveGroupOrg: terdaftar → ringkasan org+ws, di luar → null', () => 
   assert.equal(organization.resolveGroupOrg('000@g.us'), null);
 });
 
+test('moveGroup: pindah dalam org, config ikut; lintas org & ws sama ditolak', () => {
+  const o = organization.createOrganization('Org Pindah', '628001');
+  const wsA = organization.addWorkspace(o.id, 'WS A', '628001');
+  const wsB = organization.addWorkspace(o.id, 'WS B', '628001');
+  assert.ok(wsA && wsB);
+  organization.addGroup(wsA.id, 'move@g.us', 'G Pindah');
+  organization.updateGroupConfig('move@g.us', { antilink: true });
+
+  const hasil = organization.moveGroup('move@g.us', wsB.id);
+  assert.ok(hasil);
+  assert.equal(hasil.to.id, wsB.id);
+  assert.equal(Object.keys(wsA.groups).length, 0);
+  assert.equal(organization.resolveGroupOrg('move@g.us').workspaceId, wsB.id);
+  // config overlay ikut pindah — tidak hilang
+  assert.equal(organization.getGroupConfig('move@g.us').antilink, true);
+
+  // ws tujuan sama → null; lintas organisasi → null; grup liar → null
+  assert.equal(organization.moveGroup('move@g.us', wsB.id), null);
+  const orgLain = organization.createOrganization('Org Lain Pindah', '628002');
+  const wsLain = organization.addWorkspace(orgLain.id, 'WS Lain', '628002');
+  assert.equal(organization.moveGroup('move@g.us', wsLain.id), null);
+  assert.equal(organization.moveGroup('liar@g.us', wsA.id), null);
+});
+
 test('isQuietHours: rentang harian, wrap tengah malam, mati', () => {
   const o = organization.createOrganization('Org Quiet', '628001');
   const ws = organization.addWorkspace(o.id, 'WSQ', '628001');
