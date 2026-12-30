@@ -56,7 +56,7 @@
 | 02 — Silent Group Experience | 65% | Pacing, welcome/goodbye, jam tenang, preferensi .senyap jalan. Sisa: quiet hours per-user & dedup lanjutan. |
 | 03 — Multi-Group Management | 55% | Data layer organization→workspace→groups selesai + test. Butuh command UI & config profile. |
 | 04 — Owner Control Center | 10% | Desain UI konsep. Butuh database & API. |
-| 05 — Premium & Subscription Engine | 90% | **M1–M6 jalan**: katalog, core, enforcement, command pelanggan, billing manual, automation (reminder + reconciliation). Sisa: M7 migrasi premium lama. |
+| 05 — Premium & Subscription Engine | 95% | **M1–M7 jalan**: katalog, core, enforcement, command pelanggan, billing manual, automation, migrasi legacy (`.submigrate`). Sisa: payment gateway (sengaja terakhir, tinggal tambah order source `gateway`). |
 | 06 — Community Intelligence | 5% | Konseptual. Butuh metrics & reporting. |
 | 07 — Automation Center | 0% | Konseptual. |
 | 08 — AI Assistant | 10% | AI mention jalan. Butuh premium quota & model selection. |

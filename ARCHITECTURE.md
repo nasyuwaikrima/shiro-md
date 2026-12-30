@@ -254,7 +254,7 @@ dimigrasikan bertahap — M7).
 | M4 Customer Commands | `.plans` `.subscribe` `.myplan` `.renew` | ✅ + `lib/billing.js` (order state machine, idempotency per subject); `.invoice` menyusul di M5 |
 | M5 Billing | order → verifikasi manual owner → aktivasi; **gateway di ujung** | ✅ `.subs` `.subacc` `.subrej` + notifikasi pelanggan; gateway = source `gateway` nanti |
 | M6 Lifecycle Automation | reminder H-7/H-3/H-1, expiry, grace, reconciliation | ✅ `checkReminders()` di sweeper per jam + `sweepSubscriptions()` (reconciliation); lib bebas sock (return `[[jid, text]]`) |
-| M7 Migration & Release | migrasi premium lama (provenance `legacy_migration`), rollout | ❌ |
+| M7 Migration & Release | migrasi premium lama (provenance `legacy_migration`), rollout | ✅ `activateLegacy()` + `.submigrate` (idempotent; grup pakai `premiumUntil` nyata, user default 30 hari); jalur legacy TIDAK dimatikan otomatis |
 
 **Keputusan produk — TERKUNCI** (default implementasi; owner bisa ubah):
 1. Pembayaran MVP: manual (owner verifikasi) — gateway terakhir. ✅

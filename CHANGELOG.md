@@ -37,6 +37,13 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   per jam via `checkReminders()`; reconciliation kedaluwarsa massal
   dengan `sweepSubscriptions()` di sweeper yang sama. Lib bebas sock
   (return `[[jid, text]]`) — mudah diuji tanpa mock WhatsApp.
+- **Migration & Release (M7)**: `.submigrate` (owner) memindahkan
+  premium lama ke subscription dengan provenance `legacy_migration` —
+  user premium.json (tanpa expiry) → `individual_monthly` default 30
+  hari, grup tier premium → `group_monthly` dengan expiry `premiumUntil`
+  asli. Idempotent (subject ber-sub aktif dilewati), jalur legacy tidak
+  dimatikan otomatis (compatibility mode M3 tetap jalan sampai owner
+  yakin mengosongkan premium.json / tier manual).
 - **SHIRO Coin** (fondasi monetisasi, Pillar 05): ledger pra-bayar
   `data/coins.json` (atomic, audit 50 tx/user) + konversi satu arah ke
   saldo — `.coin` (cek), `.convert <jumlah>` (kurs 1 coin = 100 saldo),
