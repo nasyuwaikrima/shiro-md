@@ -96,6 +96,7 @@ shiro-md/
 │   │   ├── bans.js           # ban user permanen + berbasis waktu
 │   │   ├── groups.js         # tier grup free/premium, antilink, welcome custom
 │   │   ├── organization.js   # struktur org→ws→grup, config berjenjang, peran
+│   │   ├── incidents.js      # jejak audit aksi keamanan (cap FIFO 500)
 │   │   ├── games.js          # engine tebak per-chat
 │   │   ├── ai.js             # AI Shiro (NVIDIA) + riwayat per-chat
 │   │   ├── feedback.js       # pacing pesan (react/sticker/typing/jeda)
@@ -130,7 +131,8 @@ shiro-md/
 │   ├── owner.json            # owner tambahan
 │   ├── premium.json          # user premium
 │   ├── users.json            # database user (gitignored, auto-create)
-│   └── organizations.json    # struktur komunitas (gitignored, auto-create)
+│   ├── organizations.json    # struktur komunitas (gitignored, auto-create)
+│   └── incidents.json        # jejak audit keamanan (gitignored, cap 500)
 ├── session/                  # session SQLite (gitignored)
 ├── CONTRIBUTING.md           # aturan git & alur kerja
 └── package.json
@@ -143,7 +145,7 @@ shiro-md/
 | Utama    | `.menu` `.allmenu` `.ping` `.runtime` `.totalfitur` `.owner` `.saldo` `.cekidch` |
 | Ekonomi  | `.checkin` `.ref` `.tebak` `.top` `.tf` |
 | Group    | `.promote` `.demote` `.kick` `.open` `.close` `.tagall` `.hidetag` `.linkgc` `.resetlinkgc` `.groupinfo` `.adminlist` `.quietset` |
-| Owner    | `.welcome` `.goodbye` `.setppbot` `.delppbot` `.autoread` `.self` `.public` `.addowner` `.listowner` `.delowner` `.addcase` `.delcase` `.listcase` `.getcase` `.org` |
+| Owner    | `.welcome` `.goodbye` `.setppbot` `.delppbot` `.autoread` `.self` `.public` `.addowner` `.listowner` `.delowner` `.addcase` `.delcase` `.listcase` `.getcase` `.org` `.incidents` |
 | Tools    | `.remini` `.tourl` `.case2plugin` `.cjs2esm` `.esm2cjs` `.kalk` `.hash` `.b64` `.b64d` `.password` `.qr` `.short` `.cuaca` `.wiki` `.tr` `.ip` `.npm` `.remind` `.sticker` `.toimg` |
 | Download | `.play` `.ytmp3` `.ytmp4` `.ytsearch` `.spotifyplay` `.pin` `.download` `.aio` (+ ±50 situs via aio) |
 | Plugin   | `.addplugin` `.delplugin` `.getplugin` `.listplugin` `.backup` |
