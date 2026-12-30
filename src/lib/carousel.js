@@ -97,7 +97,7 @@ export async function menuCardImage({
     <line x1="244" y1="292" x2="736" y2="292" stroke="#2a3140" stroke-width="2" stroke-dasharray="6 10"/>
     <circle cx="248" cy="292" r="5" fill="${accent}"/>
     <circle cx="732" cy="292" r="5" fill="${accent}" opacity="0.5"/>
-    <text x="64" y="434" font-family="DejaVu Sans" font-size="19" fill="#64748b">◇ ꜱʜɪʀᴏ ᴍᴅ ◇</text>
+    <text x="64" y="434" font-family="DejaVu Sans" font-size="19" fill="#64748b">◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇</text>
     <text x="836" y="434" text-anchor="end" font-family="DejaVu Sans" font-size="18" fill="#475569">WHATSAPP BOT · v2</text>
   </svg>`;
 
