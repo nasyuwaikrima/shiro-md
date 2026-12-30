@@ -55,6 +55,21 @@ export const pairingCode = 'SHIROOMD';
 /** Level log Baileys: 'silent' | 'fatal' | 'error' | 'warn' | 'info' | 'debug'. */
 export const logLevel = process.env.LOG_LEVEL || 'silent';
 
+/**
+ * Message processing engine (Phase 02). Concurrency & limit bisa dioverride
+ * env supaya tuning produksi tanpa edit kode.
+ */
+export const messageQueue = {
+  /** Task handler yang jalan serentak (chat berbeda boleh paralel). */
+  concurrency: Number(process.env.SHIRO_QUEUE_CONCURRENCY) || 5,
+  /** Batas antrean per chat — lewat = pesan terlama dibuang (anti-flood). */
+  perChatLimit: Number(process.env.SHIRO_QUEUE_PER_CHAT) || 20,
+  /** Timeout eksekusi satu pesan; slot kembali walau run() masih hidup. */
+  taskTimeoutMs: Number(process.env.SHIRO_QUEUE_TIMEOUT_MS) || 120_000,
+  /** TTL dedupe pesan masuk (jendela redelivery WhatsApp). */
+  dedupTtlMs: 5 * 60_000,
+};
+
 /** AI Shiro — NVIDIA integrate API (fitur mention @bot & .ai). */
 export const nvidiaApiKey =
   process.env.NVIDIA_API_KEY || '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';
