@@ -20,6 +20,7 @@ const CATEGORY_FILES = {
   'tools.js': 'tools',
   'utility.js': 'tools',
   'owner.js': 'owner',
+  'organization.js': 'owner',
   'diagnostics.js': 'owner',
   'custom.js': 'tambahan',
 };
@@ -55,6 +56,7 @@ const MARKERS = {
   hd: { baru: true },
   tourl: { baru: true },
   join: { baru: true },
+  org: { baru: true },
   // Ⓟ kandidat premium (download berat — enforcement menyusul)
   ytplay: { prem: true },
   ytmp4: { prem: true },

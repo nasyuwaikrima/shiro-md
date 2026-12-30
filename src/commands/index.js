@@ -11,6 +11,7 @@ import * as owner from './owner.js';
 import * as tools from './tools.js';
 import * as utility from './utility.js';
 import * as download from './download.js';
+import * as organization from './organization.js';
 import * as custom from './custom.js';
 import * as diagnostics from './diagnostics.js';
 import { exec } from 'node:child_process';
@@ -20,7 +21,7 @@ import { count as metricsCount } from '../infrastructure/metrics/metrics.js';
 import { similarityBanner } from '../lib/style.js';
 import { similarityThumb } from '../config.js';
 
-const modules = [main, economy, group, owner, tools, utility, download, custom, diagnostics];
+const modules = [main, economy, group, owner, tools, utility, download, organization, custom, diagnostics];
 
 export async function dispatchCommand(ctx) {
   metricsCount('commands.dispatched');
