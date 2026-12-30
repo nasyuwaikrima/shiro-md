@@ -149,16 +149,16 @@ leaderboard, remindme. Ditambahkan ke peta ini saat mulai dikerjakan.
 > merge) = satu rilis minor. Artefak audit: ARCHITECTURE.md, AUDIT_REPORT.md,
 > TECHNICAL_DEBT.md, RISK_REGISTER.md, BASELINE.md.
 
-| Fase | Scope | Rilis | Prioritas |
-| --- | --- | --- | --- |
-| 00 | System audit & baseline (dokumen di repo ini) | — | P0 |
-| 01 | Runtime foundation: logger terpusat, error classification, lifecycle & graceful shutdown | v2.1.0 | P0 |
-| 02 | Message processing: deduplication, queue per-chat, concurrency bound, timeout, idempotency transfer | v2.2.0 | P0 |
-| 03 | Plugin runtime 2.0: import cache, validasi, rollback reload, timeout eksekusi, health status | v2.2.0 | P0 |
-| 04 | Storage reliability: JSON store terpusat, corrupt recovery, backup manager, schema versioning | v2.3.0 | P0 |
-| 05 | Connection resilience: state machine, reconnect coordinator, shutdown terkelola | v2.3.0 | P1 |
-| 06 | Quality assurance: test unit/integration/regression/stress + failure injection | v2.4.0 | P1 |
-| 07 | Observability & stable release: metrics, `.health`/`.diagnostic`/`.plugins`/`.logs`, changelog | v2.4.0 | P1 |
+| Fase | Scope | Rilis | Prioritas | Status |
+| --- | --- | --- | --- | --- |
+| 00 | System audit & baseline (dokumen di repo ini) | — | P0 | ✅ #63 |
+| 01 | Runtime foundation: logger terpusat, error classification, lifecycle & graceful shutdown | v2.1.0 | P0 | ✅ #64 |
+| 02 | Message processing: deduplication, queue per-chat, concurrency bound, timeout, idempotency transfer | v2.2.0 | P0 | ✅ #65 |
+| 03 | Plugin runtime 2.0: import cache, validasi, rollback reload, timeout eksekusi, health status | v2.2.0 | P0 | ✅ #66 |
+| 04 | Storage reliability: JSON store terpusat, corrupt recovery, backup manager, schema versioning | v2.3.0 | P0 | ✅ #67 |
+| 05 | Connection resilience: state machine, reconnect coordinator, shutdown terkelola | v2.3.0 | P1 | ✅ #68 |
+| 06 | Quality assurance: test unit/integration/regression/stress + failure injection | v2.4.0 | P1 | ✅ #69 |
+| 07 | Observability & stable release: metrics, `.health`/`.diagnostic`/`.plugins`/`.logs`, changelog | v2.4.0 | P1 | ✅ |
 
 Aturan main selama 2.x:
 

@@ -32,6 +32,6 @@ const handler = async (m, { reply }) => {
   }
 };
 
-handler.command = ['listplugin', 'listp', 'listplugins'];
+handler.command = ['listplugin', 'listp', 'listplugins', 'plugins'];
 
 export default handler;

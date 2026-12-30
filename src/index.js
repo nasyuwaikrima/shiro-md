@@ -22,13 +22,13 @@ import { sweepBans } from './lib/bans.js';
 import { sweepGroups } from './lib/groups.js';
 import { sweepIdempotency } from './lib/idempotency.js';
 import { snapshotDataDir, BACKUP_INTERVAL_MS } from './infrastructure/storage/backup-manager.js';
-import { MessageDeduplicator } from './core/message-deduplicator.js';
-import { MessageQueue } from './core/message-queue.js';
+import { messageDedup as dedup, messageQueue as queue } from './core/message-processing.js';
+import { count as metricsCount } from './infrastructure/metrics/metrics.js';
 import { connectionMonitor } from './core/connection.js';
 import { installProcessGuards, markRunning, onShutdown, shutdown, runtime } from './core/lifecycle.js';
 import { createLogger } from './infrastructure/logger/logger.js';
 import { classifyError } from './errors/index.js';
-import { botName, messageQueue as queueConfig } from './config.js';
+import { botName } from './config.js';
 
 const log = createLogger('main');
 
@@ -52,14 +52,14 @@ startPreviewQueue(sock);
 // ---- Message processing engine (Phase 02) ----
 // Penerimaan event dipisah dari eksekusi: normalisasi → store → dedupe →
 // queue (urutan per chat, concurrency terbatas, timeout per task).
-const dedup = new MessageDeduplicator({ ttlMs: queueConfig.dedupTtlMs });
-const queue = new MessageQueue(queueConfig);
+// Instance singleton di core/message-processing.js — juga dibaca .health.
 onShutdown(() => queue.stop(), 'message-queue');
 onShutdown(() => connectionMonitor.markStopped(), 'connection-monitor');
 
 sock.ev.on('messages.upsert', async ({ messages, type }) => {
   for (const mek of messages) {
     if (!mek.message) continue;
+    metricsCount('messages.received');
 
     // Buka bungkus ephemeral (disappearing messages).
     let msg = mek;
@@ -76,6 +76,7 @@ sock.ev.on('messages.upsert', async ({ messages, type }) => {
     // dedupe in-memory menahan eksekusi ganda sebelum reaching handler.
     const dedupeKey = `${msg.key?.remoteJid}:${msg.key?.id}`;
     if (dedup.isDuplicate(dedupeKey)) {
+      metricsCount('messages.dedupe_skipped');
       log.debug('pesan duplikat dilewati', { key: dedupeKey });
       continue;
     }
@@ -88,6 +89,7 @@ sock.ev.on('messages.upsert', async ({ messages, type }) => {
           const m = smsg(sock, msg);
           await handler(sock, m);
         } catch (err) {
+          metricsCount('errors.processing');
           log.error('gagal memproses pesan', {
             error: err,
             kategori: classifyError(err),

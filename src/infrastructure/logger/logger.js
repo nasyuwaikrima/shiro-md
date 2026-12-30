@@ -120,6 +120,11 @@ function safeConsole(data) {
   }
 }
 
+/** Path file log aktif — untuk command diagnostik (.logs/.diagnostic). */
+export function logFilePath() {
+  return LOG_FILE;
+}
+
 /** Logger dengan konteks default (ctx muncul di setiap baris). */
 export function createLogger(ctx) {
   return {
