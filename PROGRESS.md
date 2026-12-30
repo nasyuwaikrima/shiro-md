@@ -4,16 +4,16 @@
 - **Agent ID**: opencode-sesi-20261230
 - **Start Time**: 2026-12-30 11:15:00
 - **Current Pillar**: Pillar 03 — Multi-Group Management
-- **Current Task**: Config berjenjang org → ws → grup + koreksi bug setConfig
-- **Progress Percentage**: 70%
+- **Current Task**: Peran & kepemilikan organisasi (self-service)
+- **Progress Percentage**: 80%
 - **Completed Sub-tasks**:
-  - [x] Data layer organization.js (sesi 1) — CRUD + lookup + removeGroup + listOrganizations
+  - [x] Data layer organization.js — CRUD + lookup + removeGroup + config berjenjang (org → ws → grup)
   - [x] `ctx.organization` di handler
-  - [x] Command `.org` (owner): daftar/buat/ws/grup/lepas/info/config
-  - [x] **Config berjenjang**: `getGroupConfig()` menggabung org → ws → grup (paling spesifik menang); `.org setorg` / `.org setws` / `.org set`
-  - [x] **Antilink terpusat**: handler membaca `getGroupConfig()` — `.org setorg antilink on` berlaku seluruh grup dalam org tanpa peduli tier
-  - [x] **Bug fix**: `.org setorg`/`setws` tadinya diam-diam menulis config level grup (perbandingan `level === 'org'` tak pernah match dengan sub `'setorg'`) — tertangkap test baru
-  - [x] Test: 15 skenario lib + 13 command; suite 204/204; typecheck 0 error
+  - [x] Command `.org`: daftar/buat/ws/grup/lepas/info/config/set/setws/setorg
+  - [x] Antilink terpusat dieksekusi handler via `getGroupConfig()` + peringatan tanpa quote (pelanggar ditag via mention PN)
+  - [x] **Peran & akses**: owner bot > owner organisasi > admin workspace > tanpa peran (fail-closed) — self-service `.org buat` (cap 3/nomor), transfer owner `.org owner <org> <nomor>`
+  - [x] **Fix LID**: `ctx.senderPn` (resolve LID→PN dari handler) — role/owner org kini tersimpan & dikenali sebagai nomor asli; data lama ber-LID fail-closed, diperbaiki via `.org owner`
+  - [x] Test: lib 17 + command 14 + peran 6; suite 211/211; typecheck 0 error
 - **Active Files Being Modified**: tidak ada (sesi selesai bersih)
 - **Blockers/Issues**: tidak ada
 - **Next Immediate Steps**:
