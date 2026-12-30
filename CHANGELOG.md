@@ -5,6 +5,8 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 
 ## [Unreleased]
 
+## [2.4.1] — 2026-12-30
+
 ### Keamanan
 - Fallback API key NVIDIA yang hardcoded dihapus (`config.js`) — key wajib
   via env `NVIDIA_API_KEY` (contoh: `.env.example`). Tanpa env, bot tetap
@@ -13,6 +15,22 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   lokal tetap); `session.bak*/` masuk `.gitignore`.
 - Tindakan owner yang tersisa: **rotasi key NVIDIA yang lama** — masih ada
   di histori commit, harus dianggap bocor (R-06).
+
+### Diperbaiki
+- TD-18: `LOG_LEVEL=silent` kini benar-benar membungkam logger aplikasi
+  (cek eksplisit level) + test subprocess (#75).
+- Boot log membaca versi dari `package.json` — fallback hardcoded `2.1.0`
+  basi dihapus; versi salah tampil saat run `node src/index.js` langsung.
+
+### Ditambahkan (tooling pengujian — di luar runtime produk)
+- Production validation plan (`VALIDATION_PLAN.md`) + hasil run #1
+  (`VALIDATION_REPORT.md`): soak harness sintetis (`scripts/soak-harness.js`)
+  dan external metrics sampler (`scripts/metrics-sampler.js`, resolve PID
+  via pgrep `--match`).
+
+### Diubah
+- Closeout roadmap 2.x: `store.loadMessage` pakai index jid:id (TD-16) —
+  tidak ada lagi linear scan sampai 5000 pesan; status TD/risk final (#71).
 
 ## [2.4.0] — 2026-12-30
 
