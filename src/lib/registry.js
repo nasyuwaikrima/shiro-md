@@ -16,6 +16,7 @@ const CATEGORY_FILES = {
   'main.js': 'utama',
   'economy.js': 'ekonomi',
   'coin.js': 'ekonomi',
+  'subscription.js': 'ekonomi',
   'download.js': 'download',
   'group.js': 'group',
   'tools.js': 'tools',
