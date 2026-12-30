@@ -28,6 +28,7 @@ import { getStoredMessage, getCachedGroupMetadata } from './store.js';
 import { attachSocketExtras, initSentCache } from './socket-extras.js';
 import { createLogger } from '../infrastructure/logger/logger.js';
 import { shutdown } from './lifecycle.js';
+import { connectionMonitor } from './connection.js';
 
 const log = createLogger('socket');
 
@@ -72,6 +73,24 @@ export async function createSocket() {
   attachSocketExtras(sock);
 
   sock.ev.on('creds.update', saveCreds);
+
+  // Watchdog monitor: kalau reconnect policy Baileys mandek (tidak online
+  // dalam grace period) dan ws benar-benar closed, coba satu reconnect
+  // manual. ReadyState lain berarti Baileys masih pegang koneksi — jangan
+  // campur (reconnect ganda memicu connectionReplaced 440).
+  connectionMonitor.setDegradeHook(() => {
+    try {
+      const readyState = sock.ws?.readyState;
+      if (readyState === undefined || readyState === 3) {
+        log.warn('watchdog koneksi: mencoba reconnect manual');
+        Promise.resolve(sock.connect()).catch((err) =>
+          log.error('reconnect manual gagal', { error: err }),
+        );
+      }
+    } catch (err) {
+      log.warn('watchdog koneksi: cek reconnect manual gagal', { error: err });
+    }
+  });
 
   let pairingRequested = false;
 
@@ -130,6 +149,8 @@ export async function createSocket() {
     }
 
     // Pairing code: WhatsApp siap begitu event `qr` pertama muncul.
+    if (qr) connectionMonitor.markConnecting();
+
     if (qr && phoneNumber && !pairingRequested) {
       pairingRequested = true;
       try {
@@ -145,6 +166,7 @@ export async function createSocket() {
     }
 
     if (connection === 'open') {
+      connectionMonitor.markOnline();
       log.info(`${botName} terhubung ke WhatsApp`);
       for (const jid of autoFollowChannels) {
         try {
@@ -158,6 +180,20 @@ export async function createSocket() {
 
     if (connection === 'close') {
       const statusCode = lastDisconnect?.error?.output?.statusCode;
+
+      // Kode fatal = butuh tindakan manusia; sisanya Baileys reconnect sendiri.
+      const FATAL_CODES = new Set([
+        DisconnectReason.loggedOut,
+        DisconnectReason.connectionReplaced,
+        DisconnectReason.forbidden,
+        DisconnectReason.multideviceMismatch,
+      ]);
+      if (statusCode) {
+        connectionMonitor.markDisconnected(statusCode, {
+          fatal: FATAL_CODES.has(statusCode),
+          reason: statusCode === DisconnectReason.loggedOut ? 'loggedOut' : `code-${statusCode}`,
+        });
+      }
 
       if (statusCode === DisconnectReason.loggedOut) {
         log.error(
@@ -198,6 +234,7 @@ export async function createSocket() {
     log.info('Event panggilan masuk:', call?.[0]?.id || call?.id || 'call');
   });
 
+  connectionMonitor.markConnecting();
   try {
     await sock.connect();
   } catch (err) {
