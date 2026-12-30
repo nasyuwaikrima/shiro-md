@@ -20,10 +20,13 @@ import GroupParticipants from './lib/participants.js';
 import handler from './handler.js';
 import { sweepBans } from './lib/bans.js';
 import { sweepGroups } from './lib/groups.js';
+import { sweepIdempotency } from './lib/idempotency.js';
+import { MessageDeduplicator } from './core/message-deduplicator.js';
+import { MessageQueue } from './core/message-queue.js';
 import { installProcessGuards, markRunning, onShutdown, shutdown, runtime } from './core/lifecycle.js';
 import { createLogger } from './infrastructure/logger/logger.js';
 import { classifyError } from './errors/index.js';
-import { botName } from './config.js';
+import { botName, messageQueue as queueConfig } from './config.js';
 
 const log = createLogger('main');
 
@@ -44,9 +47,13 @@ log.info('socket siap — event terpasang', { state: runtime.state });
 // Antrean preview desain pesan → WhatsApp owner (data/previews/*.json).
 startPreviewQueue(sock);
 
-// ---- Pesan masuk ----
-// Semua pesan disimpan ke store (docs: data-store — resend & quoted).
-// Hanya type 'notify' (real-time) yang diproses sebagai command.
+// ---- Message processing engine (Phase 02) ----
+// Penerimaan event dipisah dari eksekusi: normalisasi → store → dedupe →
+// queue (urutan per chat, concurrency terbatas, timeout per task).
+const dedup = new MessageDeduplicator({ ttlMs: queueConfig.dedupTtlMs });
+const queue = new MessageQueue(queueConfig);
+onShutdown(() => queue.stop(), 'message-queue');
+
 sock.ev.on('messages.upsert', async ({ messages, type }) => {
   for (const mek of messages) {
     if (!mek.message) continue;
@@ -62,16 +69,30 @@ sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify') continue;
     if (msg.key?.remoteJid === 'status@broadcast') continue;
 
-    try {
-      const m = smsg(sock, msg);
-      await handler(sock, m);
-    } catch (err) {
-      log.error('gagal memproses pesan', {
-        error: err,
-        kategori: classifyError(err),
-        chat: msg.key?.remoteJid,
-      });
+    // Redelivery WhatsApp setelah reconnect membawa id pesan sama —
+    // dedupe in-memory menahan eksekusi ganda sebelum reaching handler.
+    const dedupeKey = `${msg.key?.remoteJid}:${msg.key?.id}`;
+    if (dedup.isDuplicate(dedupeKey)) {
+      log.debug('pesan duplikat dilewati', { key: dedupeKey });
+      continue;
     }
+
+    queue.enqueue({
+      chatId: msg.key?.remoteJid,
+      id: msg.key?.id,
+      run: async () => {
+        try {
+          const m = smsg(sock, msg);
+          await handler(sock, m);
+        } catch (err) {
+          log.error('gagal memproses pesan', {
+            error: err,
+            kategori: classifyError(err),
+            chat: msg.key?.remoteJid,
+          });
+        }
+      },
+    });
   }
 });
 
@@ -115,6 +136,7 @@ sock.ev.on('groups.update', async (updates) => {
 const sweeper = setInterval(() => {
   sweepBans();
   sweepGroups();
+  sweepIdempotency();
 }, 3600_000);
 sweeper.unref?.();
 onShutdown(() => clearInterval(sweeper), 'sweeper');
