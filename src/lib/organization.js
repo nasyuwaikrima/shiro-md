@@ -1,0 +1,148 @@
+// Lapisan struktur komunitas — Organization → Workspace → Groups (Pillar 03).
+//
+// data/organizations.json: {
+//   "<orgId>": { id, nama, owner, createdAt, workspaces: {
+//     "<wsId>": { id, nama, admin, createdAt, groups: {
+//       "<gid>": { nama, addedAt, config } } } } }
+//
+// Batasan yang disadari (pragmatic):
+// - Satu grup WhatsApp hanya boleh terdaftar di SATU workspace — resolusi
+//   ctx.organization di handler jadi O(1) keputusan, config tidak ambigu.
+// - Pengaturan fitur lama (tier, antilink, customWelcome) tetap milik
+//   groups.json; `config` di sini cuma overlay yang digabung saat baca.
+// - Pencarian grup scan linear atas data organisasi — volume komunitas
+//   kecil (puluhan workspace), jauh dari ambang 5000 entri.
+
+import { randomUUID } from 'node:crypto';
+import { ORG_DB } from '../paths.js';
+import { JsonStore } from '../infrastructure/storage/json-store.js';
+import { getGroup as getBaseGroup } from './groups.js';
+
+// JsonStore: atomic write, recovery dari .bak saat korup, snapshot migrasi.
+const store = new JsonStore({ file: ORG_DB });
+const db = store.load();
+
+function save() {
+  store.write(db);
+}
+
+/** Samakan format akun dengan modul data lain — PN JID (pola bans.js). */
+const pn = (jid) => `${String(jid).replace(/[^0-9]/g, '')}@s.whatsapp.net`;
+
+function newId(prefix) {
+  return `${prefix}-${randomUUID().slice(0, 8)}`;
+}
+
+function cleanName(nama) {
+  return String(nama || '').trim().slice(0, 100);
+}
+
+/** Lokasi grup terdaftar: { org, ws, entry } — null bila berdiri sendiri. */
+function findGroupLocation(groupId) {
+  for (const org of Object.values(db)) {
+    for (const ws of Object.values(org.workspaces || {})) {
+      const entry = (ws.groups || {})[groupId];
+      if (entry) return { org, ws, entry };
+    }
+  }
+  return null;
+}
+
+/** Baca data organisasi — null kalau id tidak dikenal. */
+export function loadOrganization(orgId) {
+  return db[orgId] || null;
+}
+
+/** Buat organisasi baru. Return null bila nama/owner kosong. */
+export function createOrganization(nama, owner) {
+  const name = cleanName(nama);
+  if (!name || !owner) return null;
+  const org = {
+    id: newId('org'),
+    nama: name,
+    owner: pn(owner),
+    createdAt: Date.now(),
+    workspaces: {},
+  };
+  db[org.id] = org;
+  save();
+  return org;
+}
+
+/** Tambah workspace ke organisasi. Return workspace atau null. */
+export function addWorkspace(orgId, nama, admin) {
+  const org = db[orgId];
+  const name = cleanName(nama);
+  if (!org || !name || !admin) return null;
+  const ws = {
+    id: newId('ws'),
+    nama: name,
+    admin: pn(admin),
+    createdAt: Date.now(),
+    groups: {},
+  };
+  org.workspaces[ws.id] = ws;
+  save();
+  return ws;
+}
+
+/**
+ * Daftarkan grup WhatsApp ke workspace. Ditolak (null) bila workspace
+ * tidak dikenal atau grup sudah terdaftar di organisasi manapun.
+ */
+export function addGroup(workspaceId, groupId, nama) {
+  if (!workspaceId || !groupId || findGroupLocation(groupId)) return null;
+  for (const org of Object.values(db)) {
+    const ws = (org.workspaces || {})[workspaceId];
+    if (!ws) continue;
+    const entry = {
+      nama: cleanName(nama) || groupId,
+      addedAt: Date.now(),
+      config: {},
+    };
+    ws.groups[groupId] = entry;
+    save();
+    return entry;
+  }
+  return null;
+}
+
+/**
+ * Konfigurasi efektif grup: basis groups.json ditimpa overlay config
+ * organisasi bila grup terdaftar. Grup di luar organisasi tetap dapat
+ * data groups.json utuh — fitur lama tidak menyentuh file baru.
+ */
+export function getGroupConfig(groupId) {
+  if (!groupId) return {};
+  const base = getBaseGroup(groupId) || {};
+  const loc = findGroupLocation(groupId);
+  return { ...base, ...(loc?.entry.config || {}) };
+}
+
+/**
+ * Gabungkan config baru (shallow merge, nilai baru menang) ke grup
+ * terdaftar. Return config efektif; null bila grup belum terdaftar
+ * atau config bukan objek.
+ */
+export function updateGroupConfig(groupId, config) {
+  const loc = findGroupLocation(groupId);
+  if (!loc || config === null || typeof config !== 'object') return null;
+  loc.entry.config = { ...(loc.entry.config || {}), ...config };
+  save();
+  return getGroupConfig(groupId);
+}
+
+/**
+ * Ringkasan keanggotaan grup untuk ctx.organization — null bila grup
+ * berdiri sendiri. Tidak menyentuh groups.json (pure lookup).
+ */
+export function resolveGroupOrg(groupId) {
+  const loc = findGroupLocation(groupId);
+  if (!loc) return null;
+  return {
+    orgId: loc.org.id,
+    orgNama: loc.org.nama,
+    workspaceId: loc.ws.id,
+    workspaceNama: loc.ws.nama,
+  };
+}
