@@ -24,6 +24,7 @@ import { sweepIdempotency } from './lib/idempotency.js';
 import { snapshotDataDir, BACKUP_INTERVAL_MS } from './infrastructure/storage/backup-manager.js';
 import { MessageDeduplicator } from './core/message-deduplicator.js';
 import { MessageQueue } from './core/message-queue.js';
+import { connectionMonitor } from './core/connection.js';
 import { installProcessGuards, markRunning, onShutdown, shutdown, runtime } from './core/lifecycle.js';
 import { createLogger } from './infrastructure/logger/logger.js';
 import { classifyError } from './errors/index.js';
@@ -54,6 +55,7 @@ startPreviewQueue(sock);
 const dedup = new MessageDeduplicator({ ttlMs: queueConfig.dedupTtlMs });
 const queue = new MessageQueue(queueConfig);
 onShutdown(() => queue.stop(), 'message-queue');
+onShutdown(() => connectionMonitor.markStopped(), 'connection-monitor');
 
 sock.ev.on('messages.upsert', async ({ messages, type }) => {
   for (const mek of messages) {
