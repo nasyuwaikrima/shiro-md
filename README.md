@@ -144,7 +144,7 @@ shiro-md/
 | -------- | ------- |
 | Utama    | `.menu` `.allmenu` `.ping` `.runtime` `.totalfitur` `.owner` `.saldo` `.cekidch` |
 | Ekonomi  | `.checkin` `.ref` `.tebak` `.top` `.tf` |
-| Group    | `.promote` `.demote` `.kick` `.open` `.close` `.tagall` `.hidetag` `.linkgc` `.resetlinkgc` `.groupinfo` `.adminlist` `.quietset` |
+| Group    | `.promote` `.demote` `.kick` `.open` `.close` `.tagall` `.hidetag` `.linkgc` `.resetlinkgc` `.groupinfo` `.adminlist` `.quietset` `.senyap` |
 | Owner    | `.welcome` `.goodbye` `.setppbot` `.delppbot` `.autoread` `.self` `.public` `.addowner` `.listowner` `.delowner` `.addcase` `.delcase` `.listcase` `.getcase` `.org` `.incidents` `.security` |
 | Tools    | `.remini` `.tourl` `.case2plugin` `.cjs2esm` `.esm2cjs` `.kalk` `.hash` `.b64` `.b64d` `.password` `.qr` `.short` `.cuaca` `.wiki` `.tr` `.ip` `.npm` `.remind` `.sticker` `.toimg` |
 | Download | `.play` `.ytmp3` `.ytmp4` `.ytsearch` `.spotifyplay` `.pin` `.download` `.aio` (+ ±50 situs via aio) |

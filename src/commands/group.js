@@ -9,6 +9,7 @@ import {
   setCustomGoodbye,
   setQuiet,
 } from '../lib/groups.js';
+import { getUser, toggleMention } from '../lib/users.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
 import { botName, thumbnail } from '../config.js';
 import { box, styleContext } from '../lib/style.js';
@@ -114,18 +115,23 @@ export async function handle(ctx) {
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
 
       const textMessage = args.join(' ') || 'nothing';
+      // Hormati preferensi .senyap — anggota yang memilih tidak di-tag.
+      const aktif = participants.filter((a) => !getUser(a.id)?.mentionOff);
+      if (!aktif.length) {
+        return reply('Semua anggota memilih senyap — tidak ada yang di-tag.');
+      }
       let teks = `—tagall message :\n> *${textMessage}*\n\n`;
-      for (const mem of participants) {
+      for (const mem of aktif) {
         teks += `@${(mem.id || '').split('@')[0]}\n`;
       }
       await sock.sendMessage(
         m.chat,
         {
           text: teks,
-          mentions: participants.map((a) => a.id),
+          mentions: aktif.map((a) => a.id),
           contextInfo: {
             ...styleContext(),
-            mentionedJid: participants.map((a) => a.id),
+            mentionedJid: aktif.map((a) => a.id),
           },
         },
         { quoted: m },
@@ -140,7 +146,9 @@ export async function handle(ctx) {
       if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
 
-      const mentions = participants.map((a) => a.id);
+      const mentions = participants
+        .filter((a) => !getUser(a.id)?.mentionOff)
+        .map((a) => a.id);
 
       if (m.quoted?.fakeObj) {
         await sock.sendMessage(m.chat, {
@@ -470,6 +478,17 @@ export async function handle(ctx) {
       setQuiet(m.chat, mulai, selesai);
       reply(
         `✅ Jam tenang ${mulai}:00–${selesai}:00 WIB.\nWelcome/goodbye/peringatan disenyapkan — antilink tetap bekerja.`,
+      );
+      return true;
+    }
+
+    case 'senyap': {
+      if (!isGroup) return reply(mess.group);
+      const senyap = toggleMention(m.sender);
+      reply(
+        senyap
+          ? '🔇 Oke, kamu tidak akan di-tag lagi oleh .tagall/.hidetag.\nJalankan .senyap lagi kalau berubah pikiran.'
+          : '✅ Kamu di-tag lagi oleh .tagall/.hidetag.',
       );
       return true;
     }
