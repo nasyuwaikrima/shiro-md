@@ -1,6 +1,6 @@
 {
   "name": "shiro-md",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "WhatsApp bot base — Baileys 7 (WhiskeySockets), ESM",
   "type": "module",
   "main": "src/index.js",
