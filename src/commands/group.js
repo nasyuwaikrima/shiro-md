@@ -176,6 +176,59 @@ export async function handle(ctx) {
       return true;
     }
 
+    // ================= JOIN GROUP =================
+    // Owner masukin bot ke grup lewat link invite. Kode di-extract dari link
+    // chat.whatsapp.com (atau kode mentah). Owner-only — kalau terbuka, bot
+    // bisa disuruh join grup apa pun berulang kali → akun kena limit WA.
+    case 'join': {
+      if (!isOwner) return alert.ownerAccesAlert(mess.owner);
+
+      const input = (text || '').trim();
+      if (!input) {
+        return reply(
+          'Kirim link grupnya.\nContoh: .join https://chat.whatsapp.com/xxxx',
+        );
+      }
+
+      // Link penuh (chat.whatsapp.com/... atau .../invite/...) atau kode mentah.
+      // URL domain lain dianggap tidak valid (bukan invite WA).
+      const linkMatch = input.match(
+        /chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9+/=_-]+)/i,
+      );
+      const code = linkMatch
+        ? linkMatch[1]
+        : /^https?:\/\//i.test(input)
+          ? ''
+          : input.replace(/[^A-Za-z0-9+/=_-]/g, '');
+      if (code.length < 6) {
+        return reply(
+          'Link atau kode grup tidak valid.\nContoh: .join https://chat.whatsapp.com/xxxx',
+        );
+      }
+
+      try {
+        const jid = await sock.groupAcceptInvite(code);
+        if (!jid) {
+          return reply(
+            'Gagal join — kode mungkin kedaluwarsa, grup penuh, atau perlu persetujuan admin.',
+          );
+        }
+        // Nama grup biar konfirmasi ramah; metadata belum tentu sinkron
+        // sesaat setelah join — fallback ke JID kalau belum ada.
+        let label = jid;
+        try {
+          const meta = await sock.groupMetadata(jid);
+          if (meta?.subject) label = `*${meta.subject}*`;
+        } catch {
+          // metadata belum siap — JID sudah cukup
+        }
+        await reply(`✅ Berhasil join ${label}.\nBot sudah masuk ke grup itu.`);
+      } catch (err) {
+        await reply(`❌ Gagal join: ${err.message}`);
+      }
+      return true;
+    }
+
     // ================= LEAVE GROUP =================
     case 'leave':
     case 'leavegc':

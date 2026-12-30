@@ -14,7 +14,7 @@ import * as download from './download.js';
 import * as custom from './custom.js';
 import { exec } from 'node:child_process';
 import util from 'node:util';
-import { similarCommands } from '../lib/registry.js';
+import { similarCommands, isKnownCommand } from '../lib/registry.js';
 import { similarityBanner } from '../lib/style.js';
 import { similarityThumb } from '../config.js';
 
@@ -29,6 +29,14 @@ export async function dispatchCommand(ctx) {
   // Prefix nyata (., !, /, dll) tapi command tidak dikenal — balas kartu
   // interaktif dengan banner "Command Not Found" + kemiripan command.
   // Pesan tanpa prefix (teks obrolan biasa) tetap silent.
+  //
+  // Command YANG DUKENAL tidak dikartukan walau modulnya balikin undefined:
+  // konvensi early-exit `return reply(...)` (contoh: .kalk tanpa argumen)
+  // membuat nilainya falsy — pesannya sudah terkirim, bukan "tidak ada
+  // command". Plugin juga lewat ctx.pluginHandled (handlePlugins consume).
+  const known = isKnownCommand(ctx.command) || ctx.pluginHandled === true;
+  if (known) return true;
+
   if (ctx.prefix) {
     const commandText = `${ctx.prefix}${ctx.command}`;
     const similar = await similarCommands(ctx.command);
