@@ -46,6 +46,12 @@ export function resetRiwayat(chatId) {
  * yang menyusun pesan error ramah.
  */
 export async function tanyaShiro({ chatId, userText, pushname = '', groupName = '' }) {
+  // Tanpa key (env belum diset) — gagal cepat dengan pesan jelas; pemanggil
+  // sudah membalas error ramah, bot tidak mati.
+  if (!nvidiaApiKey) {
+    throw new Error('NVIDIA_API_KEY belum diset di environment');
+  }
+
   const konteks =
     (groupName ? `Kamu sedang dipanggil di grup "${groupName}". ` : '') +
     (pushname ? `Yang bertanya: ${pushname}. ` : '');

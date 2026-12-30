@@ -70,9 +70,14 @@ export const messageQueue = {
   dedupTtlMs: 5 * 60_000,
 };
 
-/** AI Shiro — NVIDIA integrate API (fitur mention @bot & .ai). */
-export const nvidiaApiKey =
-  process.env.NVIDIA_API_KEY || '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';
+/**
+ * AI Shiro — NVIDIA integrate API (fitur mention @bot & .ai).
+ *
+ * WAJIB via env NVIDIA_API_KEY (atau --env-file=.env). Fallback hardcoded
+ * dulu pernah ada dan ter-commit di repo (R-06/TD-17) — tanpa env, fitur AI
+ * degrade dengan pesan error ramah (guard di lib/ai.js), bot tetap hidup.
+ */
+export const nvidiaApiKey = process.env.NVIDIA_API_KEY || '';
 /** Model: cepat + kuat Bahasa Indonesia, pas untuk persona Shiro. */
 export const nvidiaModel = 'z-ai/glm-5.3-flash';
 

@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { importWithTestData } from '../helper.js';
 
+// Key wajib via env (R-06: tidak ada lagi fallback hardcoded di config).
+process.env.NVIDIA_API_KEY = 'nvapi-test-dummy';
+
 const { registry, ai, config } = await importWithTestData([
   'src/lib/registry.js',
   'src/lib/ai.js',
@@ -61,5 +64,25 @@ test('cooldown AI per user', () => {
 
 test('persona & model terkonfigurasi', () => {
   assert.equal(config.nvidiaModel, 'z-ai/glm-5.3-flash');
-  assert.match(config.nvidiaApiKey, /^nvapi-/);
+  assert.equal(config.nvidiaApiKey, 'nvapi-test-dummy');
+});
+
+test('tanyaShiro tanpa NVIDIA_API_KEY gagal cepat (subprocess, tanpa network)', async () => {
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const run = promisify(execFile);
+  const aiUrl = new URL('../../src/lib/ai.js', import.meta.url).href;
+  const code = `
+    import { tanyaShiro } from ${JSON.stringify(aiUrl)};
+    try {
+      await tanyaShiro({ chatId: 'c', userText: 'x' });
+      console.log('NO_THROW');
+    } catch (e) {
+      console.log('THREW:' + e.message);
+    }
+  `;
+  const { stdout } = await run(process.execPath, ['--input-type=module', '-e', code], {
+    env: { ...process.env, NVIDIA_API_KEY: '' },
+  });
+  assert.match(stdout, /THREW:NVIDIA_API_KEY/);
 });
