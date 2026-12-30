@@ -1,9 +1,9 @@
-// Command pelanggan Subscription Engine (M4) — lihat paket, minta
-// langganan, cek status, minta perpanjang.
+// Command pelanggan Subscription Engine (M4) — etalase toko.
 //
-// Akses: semua command di sini gratis & tanpa limit (kategori ekonomi) —
-// ini etalase toko, bukan fitur kerja. Pembayaran MVP manual: order
-// PENDING diverifikasi owner (M5), gateway di ujung.
+// UI: kartu interaktif + tombol quick_reply (ID tombol = command, tap =
+// eksekusi) — bukan teks ketikan manual. Semua command di sini gratis &
+// tanpa limit (kategori ekonomi). Pembayaran MVP manual: order PENDING
+// diverifikasi owner (M5), gateway di ujung.
 
 import { listPlans, getPlan } from '../lib/subscription-plan.js';
 import { getActiveSubscription } from '../lib/subscription.js';
@@ -11,11 +11,11 @@ import {
   createOrder,
   findPendingOrder,
   cancelOrder,
-  ORDER_STATUS,
 } from '../lib/billing.js';
+import { ALERT_THUMBS } from '../lib/alert.js';
 import { sisaWaktu } from '../lib/bans.js';
-import { box } from '../lib/style.js';
 
+const PREMIUM_THUMB = ALERT_THUMBS.premium;
 const rp = (n) => `Rp ${Number(n || 0).toLocaleString('id-ID')}`;
 
 /** Subject langganan: grup bila dijalankan di grup, else nomor pengirim. */
@@ -25,105 +25,164 @@ function subjectOf(ctx) {
     : { subjectType: 'user', subjectId: ctx.senderPn || ctx.m.sender };
 }
 
-function daftarPaket() {
-  const lines = listPlans().map((p) => {
-    const benefit = Object.keys(p.entitlements)
-      .map((k) => (k === 'dailyLimit' ? `limit ${p.entitlements[k]}/hari` : k))
-      .join(', ');
-    return `◉ *${p.name}* (${p.id})\n  ${rp(p.price)} / ${p.durationDays} hari • ${p.target === 'group' ? 'untuk grup' : 'untuk nomor'}\n  Benefit: ${benefit}`;
-  });
-  return box(
-    '🛍️ Paket SHIRO',
-    [
-      ...lines,
-      '',
-      `Minta langganan: *.subscribe <id-paket>*`,
-      `Status langganan: *.myplan*`,
-    ],
-  );
+function tombolBeli(planAktif, extras = []) {
+  const tombol = [];
+  for (const p of listPlans()) {
+    if (p.id === planAktif) continue;
+    tombol.push({
+      type: 'quick_reply',
+      id: `.subscribe ${p.id}`,
+      text: p.target === 'group' ? '👥 Grup Pro' : '🛒 Individual',
+    });
+  }
+  return [...tombol, ...extras].slice(0, 3);
+}
+
+function ringkasPlan(p) {
+  const benefit = Object.keys(p.entitlements)
+    .map((k) => (k === 'dailyLimit' ? `limit ${p.entitlements[k]}/hari` : k))
+    .join(', ');
+  return `*${p.name}*\n${rp(p.price)} / ${p.durationDays} hari • ${p.target === 'group' ? 'untuk grup' : 'untuk nomor'}\n${benefit}`;
 }
 
 async function lihatPaket(ctx) {
   const id = ctx.args[0];
   if (!id) {
-    await ctx.reply(daftarPaket());
+    await ctx.alert.card({
+      title: '🛍️ Paket SHIRO',
+      body: listPlans().map(ringkasPlan).join('\n\n'),
+      thumbUrl: PREMIUM_THUMB,
+      buttons: tombolBeli(null, [
+        { type: 'quick_reply', id: '.myplan', text: '💎 Status Saya' },
+      ]),
+    });
     return true;
   }
+
   const p = getPlan(id);
   if (!p) {
-    await ctx.reply(`Paket *${id}* tidak ada.\n${daftarPaket()}`);
+    await ctx.alert.card({
+      title: '⚠️ Paket Tidak Ditemukan',
+      body: `*${id}* tidak ada di katalog. Ini yang tersedia:`,
+      thumbUrl: PREMIUM_THUMB,
+      buttons: tombolBeli(null),
+    });
     return true;
   }
-  const benefit = Object.entries(p.entitlements)
-    .map(([k, v]) => `◉ ${k}: ${v}`)
-    .join('\n');
-  await ctx.reply(
-    box(p.name, [
-      `◉ Harga: ${rp(p.price)} / ${p.durationDays} hari`,
+
+  await ctx.alert.card({
+    title: p.name,
+    body: [
+      `◉ Harga: *${rp(p.price)}* / ${p.durationDays} hari`,
       `◉ Target: ${p.target === 'group' ? 'grup' : 'nomor pribadi'}`,
       `◉ Grace: ${p.graceDays} hari setelah habis`,
-      benefit,
-      '',
-      `Minta: *.subscribe ${p.id}*`,
-    ]),
-  );
+      ...Object.entries(p.entitlements).map(([k, v]) => `◉ ${k}: ${v}`),
+    ].join('\n'),
+    thumbUrl: PREMIUM_THUMB,
+    buttons: [
+      {
+        type: 'quick_reply',
+        id: `.subscribe ${p.id}`,
+        text: p.target === 'group' ? '👥 Beli Grup' : '🛒 Beli Sekarang',
+      },
+      { type: 'quick_reply', id: '.plans', text: '🔙 Lihat Paket' },
+    ],
+  });
   return true;
+}
+
+async function kirimOrder(ctx, order) {
+  const p = getPlan(order.planId);
+  await ctx.alert.card({
+    title: '🧾 Order Dibuat',
+    body: [
+      `Kode: *${order.id}*`,
+      `Paket: ${p?.name || order.planId}`,
+      `Nominal: *${rp(order.amount)}*`,
+      ``,
+      `Status: menunggu verifikasi owner. Selesaikan pembayaran, aku kabari begitu aktif.`,
+    ].join('\n'),
+    thumbUrl: PREMIUM_THUMB,
+    buttons: [
+      { type: 'quick_reply', id: '.myplan', text: '💎 Cek Status' },
+      { type: 'quick_reply', id: '.subscribe batal', text: '❌ Batalkan' },
+    ],
+  });
 }
 
 async function subscribe(ctx) {
   const sub = subjectOf(ctx);
   const planId = ctx.args[0];
+
   if (!planId) {
-    await ctx.reply(`Format: *.subscribe <id-paket>*\n${daftarPaket()}`);
+    const aktif = getActiveSubscription(sub.subjectId);
+    await ctx.alert.card({
+      title: '🛍️ Mau Paket yang Mana?',
+      body: listPlans().map(ringkasPlan).join('\n\n'),
+      thumbUrl: PREMIUM_THUMB,
+      buttons: tombolBeli(null, [
+        { type: 'quick_reply', id: '.myplan', text: '💎 Status Saya' },
+      ]),
+    });
     return true;
   }
-  if (ctx.args[0] === 'batal') {
+
+  if (planId === 'batal') {
     const pending = findPendingOrder(sub.subjectId);
     if (!pending) {
-      await ctx.reply('Tidak ada order yang menunggu verifikasi.');
+      await ctx.alert.card({
+        title: 'ℹ️ Tidak Ada Order',
+        body: 'Kamu tidak punya order yang menunggu verifikasi.',
+        thumbUrl: PREMIUM_THUMB,
+        buttons: [{ type: 'quick_reply', id: '.plans', text: '🛍️ Lihat Paket' }],
+      });
       return true;
     }
     cancelOrder(pending.id, sub.subjectId);
-    await ctx.reply(`Order *${pending.id}* dibatalkan.`);
+    await ctx.alert.card({
+      title: '✅ Order Dibatalkan',
+      body: `Order *${pending.id}* dibatalkan. Kalau berubah pikiran, tinggal tap:`,
+      thumbUrl: PREMIUM_THUMB,
+      buttons: tombolBeli(pending.planId),
+    });
     return true;
   }
 
   const pending = findPendingOrder(sub.subjectId);
   if (pending) {
-    await ctx.reply(
-      `Kamu masih punya order *${pending.id}* (${pending.planId}) menunggu verifikasi owner.\nBatal: *.subscribe batal*`,
-    );
+    await ctx.alert.card({
+      title: '⏳ Masih Ada Order',
+      body: `Order *${pending.id}* (${pending.planId}) masih menunggu verifikasi owner.`,
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [
+        { type: 'quick_reply', id: '.myplan', text: '💎 Cek Status' },
+        { type: 'quick_reply', id: '.subscribe batal', text: '❌ Batalkan' },
+      ],
+    });
     return true;
   }
 
   const type = getActiveSubscription(sub.subjectId) ? 'renew' : 'new';
   const order = createOrder({ ...sub, planId, type });
   if (!order) {
-    const plan = getPlan(planId);
-    await ctx.reply(
-      !plan
-        ? `Paket *${planId}* tidak ada.\n${daftarPaket()}`
-        : plan.target === 'group'
-          ? `Paket ini untuk grup — jalankan *.subscribe ${planId}* di dalam grupnya.`
-          : `Tidak bisa membuat order untuk paket *${planId}*.`,
-    );
+    const p = getPlan(planId);
+    if (!p) {
+      await lihatPaket(ctx);
+      return true;
+    }
+    await ctx.alert.card({
+      title: '⚠️ Belum Bisa',
+      body:
+        p.target === 'group'
+          ? `Paket ini untuk grup — buka grupnya dulu, lalu tap tombol di bawah.`
+          : `Order untuk paket *${p.name}* tidak bisa dibuat sekarang.`,
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [{ type: 'quick_reply', id: '.plans', text: '🛍️ Lihat Paket' }],
+    });
     return true;
   }
 
-  const p = getPlan(order.planId);
-  await ctx.reply(
-    box(
-      '🧾 Order Dibuat',
-      [
-        `◉ Kode: *${order.id}*`,
-        `◉ Paket: ${p.name}`,
-        `◉ Nominal: ${rp(order.amount)}`,
-        `◉ Status: menunggu verifikasi owner`,
-        '',
-        `Selesaikan pembayaran lalu tunggu owner memverifikasi.\nCek status: *.myplan*`,
-      ],
-    ),
-  );
+  await kirimOrder(ctx, order);
   return true;
 }
 
@@ -133,21 +192,39 @@ async function myplan(ctx) {
   const pending = findPendingOrder(sub.subjectId);
 
   if (!active && !pending) {
-    await ctx.reply(`Belum langganan.\n${daftarPaket()}`);
+    await ctx.alert.card({
+      title: '💎 Belum Berlangganan',
+      body: 'Kamu belum punya paket. Pilih dulu biar fiturnya kebuka:',
+      thumbUrl: PREMIUM_THUMB,
+      buttons: tombolBeli(null),
+    });
     return true;
   }
 
   const lines = [];
+  const tombol = [];
   if (active) {
     lines.push(`◉ Status: *${active.status}*`);
     lines.push(`◉ Paket: ${active.planId}`);
     lines.push(`◉ Berakhir: ${sisaWaktu(active.expiresAt)} lagi`);
     if (active.cancelAtPeriodEnd) lines.push('◉ Tidak diperpanjang (dibatalkan)');
+    tombol.push({
+      type: 'quick_reply',
+      id: `.renew ${active.planId}`,
+      text: '🔄 Perpanjang',
+    });
   }
   if (pending) {
     lines.push(`◉ Order *${pending.id}* (${pending.type} ${pending.planId}) — menunggu verifikasi owner`);
+    tombol.push({ type: 'quick_reply', id: '.subscribe batal', text: '❌ Batal Order' });
   }
-  await ctx.reply(box('💎 Langganan Kamu', lines));
+
+  await ctx.alert.card({
+    title: '💎 Langganan Kamu',
+    body: lines.join('\n'),
+    thumbUrl: PREMIUM_THUMB,
+    buttons: [...tombol, { type: 'quick_reply', id: '.plans', text: '🛍️ Paket' }].slice(0, 3),
+  });
   return true;
 }
 
@@ -156,37 +233,47 @@ async function renew(ctx) {
   const p = getPlan(ctx.args[0]);
   if (!p) {
     const active = getActiveSubscription(sub.subjectId);
-    await ctx.reply(
-      active
-        ? `Format: *.renew ${active.planId}* — atau cek *.myplan*.`
-        : `Belum punya langganan aktif — lihat *.plans*.`,
-    );
+    await ctx.alert.card({
+      title: '🔄 Perpanjang',
+      body: active
+        ? `Paketmu: *${active.planId}*. Tap tombol di bawah untuk minta perpanjang.`
+        : 'Belum punya langganan aktif — pilih paket dulu:',
+      thumbUrl: PREMIUM_THUMB,
+      buttons: active
+        ? [{ type: 'quick_reply', id: `.renew ${active.planId}`, text: '🔄 Perpanjang' }]
+        : tombolBeli(null),
+    });
     return true;
   }
 
   const order = createOrder({ ...sub, planId: p.id, type: 'renew' });
   if (!order) {
     const pending = findPendingOrder(sub.subjectId);
-    await ctx.reply(
-      pending
-        ? `Masih ada order *${pending.id}* menunggu verifikasi owner — cek *.myplan*.`
-        : `Tidak ada langganan aktif untuk diperpanjang — pakai *.subscribe ${p.id}*.`,
-    );
+    await ctx.alert.card({
+      title: pending ? '⏳ Order Masih Diproses' : 'ℹ️ Belum Berlangganan',
+      body: pending
+        ? `Order *${pending.id}* masih menunggu verifikasi owner.`
+        : `Tidak ada langganan aktif untuk diperpanjang — ambil paketnya dulu.`,
+      thumbUrl: PREMIUM_THUMB,
+      buttons: pending
+        ? [{ type: 'quick_reply', id: '.myplan', text: '💎 Cek Status' }]
+        : [{ type: 'quick_reply', id: `.subscribe ${p.id}`, text: '🛒 Ambil Paket' }],
+    });
     return true;
   }
-  await ctx.reply(
-    box(
-      '🔄 Permintaan Perpanjang',
-      [
-        `◉ Kode: *${order.id}*`,
-        `◉ Paket: ${p.name}`,
-        `◉ Nominal: ${rp(order.amount)}`,
-        `◉ Sisa masa aktif lama tetap berlaku — perpanjangan menumpuk di belakangnya.`,
-        '',
-        `Selesaikan pembayaran, owner akan verifikasi.`,
-      ],
-    ),
-  );
+
+  await ctx.alert.card({
+    title: '🔄 Permintaan Perpanjang',
+    body: [
+      `Kode: *${order.id}*`,
+      `Paket: ${p.name}`,
+      `Nominal: *${rp(order.amount)}*`,
+      ``,
+      `Sisa masa aktif lama tetap berlaku — perpanjangan menumpuk di belakangnya.`,
+    ].join('\n'),
+    thumbUrl: PREMIUM_THUMB,
+    buttons: [{ type: 'quick_reply', id: '.myplan', text: '💎 Cek Status' }],
+  });
   return true;
 }
 
