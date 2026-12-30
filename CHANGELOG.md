@@ -77,6 +77,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **Group Pro termasuk premium untuk usernya**: semua member grup
+  premium = premium selama berada di dalam grup (fitur Ⓟ terbuka &
+  bebas limit harian). Berlakunya konteks-grup — di chat pribadi
+  kembali ke status asal. Premium individual tetap personal dan tidak
+  membuat grup jadi premium.
 - **Auto-leave grup**: langganan Group Pro yang grace-nya lewat tanpa
   perpanjang → bot keluar dari grup otomatis (dicek sweeper per jam,
   ditandai `leftAt`, gagal kirim dicoba ulang). Fitur premium & org
