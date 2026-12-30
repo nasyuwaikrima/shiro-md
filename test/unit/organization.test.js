@@ -83,6 +83,49 @@ test('updateGroupConfig: grup tak terdaftar / config invalid → null', () => {
   assert.equal(organization.updateGroupConfig('555@g.us', null), null);
 });
 
+test('config berjenjang: org → ws → grup, paling spesifik menang', () => {
+  const o = organization.createOrganization('Org Tingkat', '628001');
+  assert.ok(o);
+  const wsA = organization.addWorkspace(o.id, 'WS A', '628001');
+  const wsB = organization.addWorkspace(o.id, 'WS B', '628001');
+  assert.ok(wsA && wsB);
+  organization.addGroup(wsA.id, 'gA1@g.us', 'A1');
+  organization.addGroup(wsA.id, 'gA2@g.us', 'A2');
+  organization.addGroup(wsB.id, 'gB1@g.us', 'B1');
+
+  // tingkat org → berlaku untuk semua grup
+  organization.updateOrgConfig(o.id, { antilink: true });
+  assert.equal(organization.getGroupConfig('gA1@g.us').antilink, true);
+  assert.equal(organization.getGroupConfig('gA2@g.us').antilink, true);
+  assert.equal(organization.getGroupConfig('gB1@g.us').antilink, true);
+
+  // tingkat ws menimpa org untuk grup di ws itu saja
+  organization.updateWorkspaceConfig(wsA.id, { antilink: false });
+  assert.equal(organization.getGroupConfig('gA1@g.us').antilink, false);
+  assert.equal(organization.getGroupConfig('gB1@g.us').antilink, true);
+
+  // tingkat grup menimpa semuanya
+  organization.updateGroupConfig('gA1@g.us', { antilink: true });
+  assert.equal(organization.getGroupConfig('gA1@g.us').antilink, true);
+  assert.equal(organization.getGroupConfig('gA2@g.us').antilink, false);
+
+  // hapus di tingkat bawah → turun ke nilai tingkat atas
+  organization.updateGroupConfig('gA1@g.us', { antilink: null });
+  assert.equal(organization.getGroupConfig('gA1@g.us').antilink, false);
+  organization.updateWorkspaceConfig(wsA.id, { antilink: null });
+  assert.equal(organization.getGroupConfig('gA1@g.us').antilink, true); // kembali ke org
+});
+
+test('updateOrgConfig / updateWorkspaceConfig: input invalid & org tak dikenal', () => {
+  assert.equal(organization.updateOrgConfig('org-tidakada', { a: 1 }), null);
+  assert.equal(organization.updateWorkspaceConfig('ws-tidakada', { a: 1 }), null);
+
+  const o = organization.createOrganization('Org Level Invalid', '628002');
+  assert.ok(o);
+  assert.equal(organization.updateOrgConfig(o.id, null), null);
+  assert.deepEqual(organization.updateOrgConfig(o.id, { x: 1 }), { x: 1 });
+});
+
 test('resolveGroupOrg: terdaftar → ringkasan org+ws, di luar → null', () => {
   const org = organization.createOrganization('Org Resolve', '628888');
   const ws = organization.addWorkspace(org.id, 'WS Resolve', '628888');

@@ -1,8 +1,8 @@
 // Lapisan struktur komunitas — Organization → Workspace → Groups (Pillar 03).
 //
 // data/organizations.json: {
-//   "<orgId>": { id, nama, owner, createdAt, workspaces: {
-//     "<wsId>": { id, nama, admin, createdAt, groups: {
+//   "<orgId>": { id, nama, owner, createdAt, config, workspaces: {
+//     "<wsId>": { id, nama, admin, createdAt, config, groups: {
 //       "<gid>": { nama, addedAt, config } } } } }
 //
 // Batasan yang disadari (pragmatic):
@@ -10,6 +10,9 @@
 //   ctx.organization di handler jadi O(1) keputusan, config tidak ambigu.
 // - Pengaturan fitur lama (tier, antilink, customWelcome) tetap milik
 //   groups.json; `config` di sini cuma overlay yang digabung saat baca.
+// - Config berjenjang: organisasi → workspace → grup. Yang paling
+//   spesifik menang — .org setorg antilink on menyalakan untuk seluruh
+//   org, grup tertentu masih bisa menimpa dengan .org set.
 // - Pencarian grup scan linear atas data organisasi — volume komunitas
 //   kecil (puluhan workspace), jauh dari ambang 5000 entri.
 
@@ -62,6 +65,7 @@ export function createOrganization(nama, owner) {
     nama: name,
     owner: pn(owner),
     createdAt: Date.now(),
+    config: {},
     workspaces: {},
   };
   db[org.id] = org;
@@ -79,6 +83,7 @@ export function addWorkspace(orgId, nama, admin) {
     nama: name,
     admin: pn(admin),
     createdAt: Date.now(),
+    config: {},
     groups: {},
   };
   org.workspaces[ws.id] = ws;
@@ -108,15 +113,21 @@ export function addGroup(workspaceId, groupId, nama) {
 }
 
 /**
- * Konfigurasi efektif grup: basis groups.json ditimpa overlay config
- * organisasi bila grup terdaftar. Grup di luar organisasi tetap dapat
- * data groups.json utuh — fitur lama tidak menyentuh file baru.
+ * Konfigurasi efektif grup: basis groups.json ditimpa berjenjang —
+ * config organisasi, lalu workspace, lalu grup (paling spesifik menang).
+ * Grup di luar organisasi tetap dapat data groups.json utuh — fitur
+ * lama tidak menyentuh file baru.
  */
 export function getGroupConfig(groupId) {
   if (!groupId) return {};
   const base = getBaseGroup(groupId) || {};
   const loc = findGroupLocation(groupId);
-  return { ...base, ...(loc?.entry.config || {}) };
+  return {
+    ...base,
+    ...(loc?.org.config || {}),
+    ...(loc?.ws.config || {}),
+    ...(loc?.entry.config || {}),
+  };
 }
 
 /**
@@ -196,4 +207,41 @@ export function removeGroup(groupId) {
   delete loc.ws.groups[groupId];
   save();
   return true;
+}
+
+/**
+ * Config tingkat ORGANISASI — berlaku untuk semua grup di org itu
+ * (kecuali ditimpa workspace/grup). Nilai null menghapus key.
+ * Return salinan config org; null bila org tidak dikenal.
+ */
+export function updateOrgConfig(orgId, config) {
+  const org = db[orgId];
+  if (!org || config === null || typeof config !== 'object') return null;
+  org.config = org.config || {};
+  for (const [k, v] of Object.entries(config)) {
+    if (v === null) delete org.config[k];
+    else org.config[k] = v;
+  }
+  save();
+  return { ...org.config };
+}
+
+/**
+ * Config tingkat WORKSPACE — berlaku untuk semua grup di workspace itu
+ * (menimpa org, ditimpa grup). Nilai null menghapus key.
+ * Return salinan config ws; null bila workspace tidak dikenal.
+ */
+export function updateWorkspaceConfig(workspaceId, config) {
+  for (const org of Object.values(db)) {
+    const ws = (org.workspaces || {})[workspaceId];
+    if (!ws) continue;
+    ws.config = ws.config || {};
+    for (const [k, v] of Object.entries(config)) {
+      if (v === null) delete ws.config[k];
+      else ws.config[k] = v;
+    }
+    save();
+    return { ...ws.config };
+  }
+  return null;
 }

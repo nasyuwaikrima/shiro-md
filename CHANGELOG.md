@@ -10,11 +10,15 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   mengelola Organization → Workspace → Groups dari chat (`daftar`, `buat`,
   `ws`, `grup`, `lepas`, `info`, `config`, `set`). Lookup organisasi &
   workspace menerima id atau nama persis.
-- Antilink terpusat: `.org set antilink on` menyalakan antilink untuk
-  semua grup dalam organisasi tanpa peduli tier premium grup — config
-  overlay organisasi kini dieksekusi handler via `getGroupConfig()`.
-  `updateGroupConfig(key: null)` menghapus key overlay (kembali ke basis
-  `groups.json`).
+- Antilink terpusat berjenjang: config organisasi kini dieksekusi handler
+  via `getGroupConfig()` — `.org setorg antilink on` menyalakan antilink
+  untuk semua grup dalam organisasi, `.org setws` untuk satu workspace,
+  `.org set` untuk satu grup (paling spesifik menang; hapus key dengan
+  mengosongkan value → kembali ke tingkat atas / basis `groups.json`).
+  Berlaku tanpa peduli tier premium grup — keputusan ada di owner bot.
+- API config berjenjang di `lib/organization.js`: `updateOrgConfig` &
+  `updateWorkspaceConfig` (nilai null menghapus key); skema data kini
+  menyimpan `config` di tingkat org dan workspace.
 - Lapisan typecheck TypeScript tanpa build step: `npm run typecheck`
   (`tsc --noEmit` + `checkJs` atas JS eksisting — runtime tetap JS murni,
   `engines >= 22.13` tidak perlu type-stripping). Konfigurasi `strict`

@@ -21,6 +21,8 @@ import {
   removeGroup,
   resolveGroupOrg,
   updateGroupConfig,
+  updateOrgConfig,
+  updateWorkspaceConfig,
 } from '../lib/organization.js';
 import { box } from '../lib/style.js';
 
@@ -34,7 +36,11 @@ const BANTUAN = [
   '◉ .org lepas — lepaskan grup ini',
   '◉ .org info — struktur grup ini',
   '◉ .org config — config efektif grup ini',
-  '◉ .org set <key> <value> — on/off/angka/teks (kosong = hapus)',
+  '◉ .org set <key> <value> — config grup ini (kosong = hapus)',
+  '◉ .org setws <key> <value> — semua grup di workspace ini',
+  '◉ .org setorg <key> <value> — semua grup di organisasi ini',
+  '',
+  'Config berjenjang: grup > workspace > organisasi. Nilai: on/off, angka, teks.',
 ];
 
 /** on/off → boolean, angka → number, kosong → null (hapus key). */
@@ -139,7 +145,7 @@ async function daftarkanGrup(ctx) {
     return true;
   }
   await ctx.reply(
-    `✅ Grup *${ctx.groupName}* masuk *${temuan.org.nama}* / *${temuan.ws.nama}*.\n\nConfig terpusat: *.org set antilink on*`,
+    `✅ Grup *${ctx.groupName}* masuk *${temuan.org.nama}* / *${temuan.ws.nama}*.\n\nConfig terpusat: *.org setorg antilink on* (semua grup) atau *.org set antilink on* (grup ini saja)`,
   );
   return true;
 }
@@ -174,8 +180,10 @@ async function info(ctx) {
     `◉ Org: *${loc.orgNama}* (${loc.orgId})`,
     `◉ Workspace: *${loc.workspaceNama}*`,
     `◉ Admin WS: ${ws?.admin || '-'}`,
-    `◉ Config grup ini:`,
-    ringkasConfig(getGroupConfig(ctx.m.chat)),
+    `◉ Config org: ${ringkasConfig(org?.config || {})}`,
+    `◉ Config ws: ${ringkasConfig(ws?.config || {})}`,
+    `◉ Config grup: ${ringkasConfig(ws?.groups?.[ctx.m.chat]?.config || {})}`,
+    `◉ Efektif: ${ringkasConfig(getGroupConfig(ctx.m.chat))}`,
   ];
   await ctx.reply(box('🏢 Struktur Grup', lines));
   return true;
@@ -206,29 +214,42 @@ async function configGrup(ctx) {
   return true;
 }
 
-async function setConfig(ctx) {
+const LEVEL = {
+  set: { target: 'grup', label: 'grup ini' },
+  setws: { target: 'ws', label: 'semua grup di workspace ini' },
+  setorg: { target: 'org', label: 'semua grup di organisasi ini' },
+};
+
+async function setConfig(ctx, level) {
   if (!ctx.isGroup) {
     await ctx.reply('Command ini jalan di dalam grup.');
     return true;
   }
-  if (!resolveGroupOrg(ctx.m.chat)) {
+  const loc = resolveGroupOrg(ctx.m.chat);
+  if (!loc) {
     await ctx.reply('Grup belum terdaftar di organisasi — tidak ada config untuk diubah.\nDaftarkan: *.org grup <ws>*');
     return true;
   }
 
   const key = String(ctx.args[1] || '').trim();
   if (!key) {
-    await ctx.reply('Format: *.org set <key> <value>*\nContoh: .org set antilink on');
+    await ctx.reply(`Format: *.org ${level} <key> <value>*\nContoh: .org ${level} antilink on`);
     return true;
   }
 
-  const hasil = updateGroupConfig(ctx.m.chat, { [key]: parseValue(ctx.args.slice(2)) });
+  const kind = LEVEL[level].target;
+  const target =
+    kind === 'org' ? loc.orgId : kind === 'ws' ? loc.workspaceId : ctx.m.chat;
+  const update =
+    kind === 'org' ? updateOrgConfig : kind === 'ws' ? updateWorkspaceConfig : updateGroupConfig;
+
+  const hasil = update(target, { [key]: parseValue(ctx.args.slice(2)) });
   if (hasil === null) {
     await ctx.reply('Gagal menyimpan config.');
     return true;
   }
   await ctx.reply(
-    `✅ Config *${key}* tersimpan.\n\n${ringkasConfig(getGroupConfig(ctx.m.chat))}`,
+    `✅ Config *${key}* (${LEVEL[level].label}) tersimpan.\n\n${ringkasConfig(getGroupConfig(ctx.m.chat))}`,
   );
   return true;
 }
@@ -253,7 +274,9 @@ async function route(ctx, sub) {
     case 'config':
       return configGrup(ctx);
     case 'set':
-      return setConfig(ctx);
+    case 'setws':
+    case 'setorg':
+      return setConfig(ctx, sub);
     default:
       await ctx.reply(BANTUAN.join('\n'));
       return true;

@@ -4,15 +4,16 @@
 - **Agent ID**: opencode-sesi-20261230
 - **Start Time**: 2026-12-30 11:15:00
 - **Current Pillar**: Pillar 03 — Multi-Group Management
-- **Current Task**: Command UI `.org` + config overlay dieksekusi handler
-- **Progress Percentage**: 65%
+- **Current Task**: Config berjenjang org → ws → grup + koreksi bug setConfig
+- **Progress Percentage**: 70%
 - **Completed Sub-tasks**:
-  - [x] Data layer organization.js (sesi 1) — 11 fungsi publik kini: CRUD + lookup by id/nama + removeGroup + listOrganizations
+  - [x] Data layer organization.js (sesi 1) — CRUD + lookup + removeGroup + listOrganizations
   - [x] `ctx.organization` di handler
-  - [x] **Command `.org`** (owner): daftar/buat/ws/grup/lepas/info/config/set — lookup id ATAU nama persis
-  - [x] **Antilink terpusat**: handler membaca `getGroupConfig()` — `.org set antilink on` berlaku untuk semua grup dalam org tanpa peduli tier (centralized security control)
-  - [x] `updateGroupConfig(key: null)` menghapus key overlay (kembali ke basis groups.json)
-  - [x] Test: 12 skenario command + 8 skenario lib; suite penuh 201/201; typecheck 0 error
+  - [x] Command `.org` (owner): daftar/buat/ws/grup/lepas/info/config
+  - [x] **Config berjenjang**: `getGroupConfig()` menggabung org → ws → grup (paling spesifik menang); `.org setorg` / `.org setws` / `.org set`
+  - [x] **Antilink terpusat**: handler membaca `getGroupConfig()` — `.org setorg antilink on` berlaku seluruh grup dalam org tanpa peduli tier
+  - [x] **Bug fix**: `.org setorg`/`setws` tadinya diam-diam menulis config level grup (perbandingan `level === 'org'` tak pernah match dengan sub `'setorg'`) — tertangkap test baru
+  - [x] Test: 15 skenario lib + 13 command; suite 204/204; typecheck 0 error
 - **Active Files Being Modified**: tidak ada (sesi selesai bersih)
 - **Blockers/Issues**: tidak ada
 - **Next Immediate Steps**:

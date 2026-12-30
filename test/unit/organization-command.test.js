@@ -200,6 +200,34 @@ test('.org lepas → config organisasi tidak berlaku lagi', async () => {
   assert.equal(org.resolveGroupOrg(GID_LEPAS), null);
 });
 
+test('.org setorg → semua grup dalam org; .org setws menimpa satu workspace', async () => {
+  const o = org.createOrganization('Org Level Cmd', '628999');
+  assert.ok(o);
+  const ws1 = org.addWorkspace(o.id, 'WS L1', '628999');
+  const ws2 = org.addWorkspace(o.id, 'WS L2', '628999');
+  assert.ok(ws1 && ws2);
+  org.addGroup(ws1.id, '1203640@g.us', 'G1');
+  org.addGroup(ws2.id, '1203641@g.us', 'G2');
+
+  const setorg = buatCtx({
+    m: { chat: '1203640@g.us', key: { id: 'x' } },
+    args: ['setorg', 'antilink', 'on'],
+  });
+  await orgCmd.handle(setorg.ctx);
+  assert.match(setorg.sent.reply[0], /semua grup di organisasi ini/);
+  assert.equal(org.getGroupConfig('1203641@g.us').antilink, true);
+
+  const setws = buatCtx({
+    m: { chat: '1203641@g.us', key: { id: 'x' } },
+    args: ['setws', 'antilink', 'off'],
+  });
+  await orgCmd.handle(setws.ctx);
+  assert.match(setws.sent.reply[0], /workspace ini/);
+  // ws2 menimpa org untuk dirinya; ws1 tetap ikut config org
+  assert.equal(org.getGroupConfig('1203641@g.us').antilink, false);
+  assert.equal(org.getGroupConfig('1203640@g.us').antilink, true);
+});
+
 test('subcommand tidak dikenal → bantuan', async () => {
   const { ctx, sent } = buatCtx({ args: ['apalah'] });
   const handled = await orgCmd.handle(ctx);
