@@ -53,6 +53,7 @@ const MARKERS = {
   pin: { baru: true },
   hd: { baru: true },
   tourl: { baru: true },
+  join: { baru: true },
   // Ⓟ kandidat premium (download berat — enforcement menyusul)
   ytplay: { prem: true },
   ytmp4: { prem: true },
