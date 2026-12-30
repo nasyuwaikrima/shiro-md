@@ -22,7 +22,7 @@ import { botName, idch, speedThumb, similarityThumb } from '../config.js';
  * link-preview (jpegThumbnail) atau header interactive. Size default 500.
  * Null kalau gagal — dekorasi tidak boleh mematikan pesan.
  */
-export async function ogThumb(url, size = 500) {
+export async function ogThumb(url, size = 500, height = size) {
   if (!url) return null;
   try {
     const res = await axios.get(url, {
@@ -30,7 +30,7 @@ export async function ogThumb(url, size = 500) {
       timeout: 10_000,
     });
     return await sharp(Buffer.from(res.data))
-      .resize({ width: size, height: size, fit: 'cover' })
+      .resize({ width: size, height, fit: 'cover' })
       .jpeg({ quality: 78 })
       .toBuffer();
   } catch (err) {
