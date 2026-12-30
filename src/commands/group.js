@@ -8,7 +8,7 @@ import {
   setCustomWelcome,
 } from '../lib/groups.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
-import { thumbnail } from '../config.js';
+import { botName, thumbnail } from '../config.js';
 import { box } from '../lib/style.js';
 
 /** Grup premium? Kalau bukan, kirim promosi upgrade — return true. */
@@ -175,6 +175,22 @@ export async function handle(ctx) {
       return true;
     }
 
+    // ================= LEAVE GROUP =================
+    case 'leave':
+    case 'leavegc':
+    case 'outgc': {
+      if (!isGroup) return reply(mess.group);
+      if (!isOwner) return alert.ownerAccesAlert(mess.owner);
+
+      try {
+        await reply(`👋 ${botName} pamit keluar dari grup ini.`);
+        await sock.groupLeave(m.chat);
+      } catch (err) {
+        await reply(`❌ Gagal keluar dari grup: ${err.message}`);
+      }
+      return true;
+    }
+
     // ================= LINK GROUP =================
     case 'linkgc': {
       if (!isGroup) return reply(mess.group);
@@ -254,6 +270,37 @@ export async function handle(ctx) {
         title: groupName,
         thumbUrl: header,
         body: box('Info Grup', lines),
+      });
+      return true;
+    }
+
+    // ================= DAFTAR ADMIN =================
+    case 'adminlist':
+    case 'listadmin':
+    case 'admins': {
+      if (!isGroup) return reply(mess.group);
+
+      const admins = participants
+        .filter((p) => p.admin)
+        .map((p) => {
+          const jid = p.pn || p.id;
+          return {
+            jid,
+            role: p.admin === 'superadmin' ? 'Owner' : 'Admin',
+          };
+        })
+        .filter((p) => p.jid);
+
+      if (!admins.length) return reply('Belum ada data admin di grup ini.');
+
+      const lines = admins.map(
+        (a, i) => `${i + 1}. @${String(a.jid).split('@')[0]} · ${a.role}`,
+      );
+      await alert.card({
+        title: '🛡️ Admin Grup',
+        thumbUrl: thumbnail,
+        mentions: admins.map((a) => a.jid),
+        body: `${box(groupName || 'Grup Ini', lines)}\n\nTotal admin: ${admins.length} dari ${participants.length} member`,
       });
       return true;
     }
