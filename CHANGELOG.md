@@ -1,0 +1,72 @@
+# Changelog
+
+Semua rilis penting dicatat di file ini. Format mengikuti
+[Keep a Changelog](https://keepachangelog.com/id/1.1.0/) + angka semver.
+
+## [2.4.0] — 2026-12-30
+
+### Ditambahkan
+- Command diagnostik owner-only: `.health` (ringkasan runtime),
+  `.diagnostic`/`.diag` (detail koneksi + metrics + error terakhir),
+  `.logs` (tail 500 baris log sebagai dokumen), alias `.plugins`.
+- Modul metrics counter ringan (`src/infrastructure/metrics/`): pesan
+  diterima/duplikat-dilewati, error pemrosesan, command didispatch.
+- CHANGELOG.md ini + status fase 2.x di ROADMAP.md.
+
+### Diubah
+- Suite test restrukturisasi (Phase 06): `test/unit` (20), `test/integration`
+  (4), `test/regression` (3), `test/stress` (2) — 171 test total.
+- Regression test mengunci bug audit lama: replay transfer `.tf` (R-01),
+  recovery JSON korup (F-15), rollback reload plugin (F-12).
+
+## [2.3.0] — 2026-12-30
+
+### Ditambahkan
+- `JsonStore` terpusat (`src/infrastructure/storage/`): atomic write,
+  deteksi + recovery file korup (arsip `.corrupt-*`, fallback `.bak`),
+  schema versioning (meta sidecar) + migrasi ber-snapshot.
+- Backup manager: snapshot `data/*.json` berkala ke `backups/` dengan
+  retensi (`SHIRO_BACKUP_KEEP`, default 12; interval 6 jam).
+- `ConnectionMonitor`: state machine koneksi (idle→connecting→online⇄
+  reconnecting→fatal/stopped), counter reconnect, watchdog degraded +
+  reconnect manual, `stats()` untuk diagnostik.
+
+### Diubah
+- users/bans/groups/idempotency bermigrasi ke `JsonStore` (API publik tetap).
+- Owner/premium JID set di-cache (fingerprint mtime+size) — tidak ada baca
+  disk per pesan.
+
+## [2.2.0] — 2026-12-30
+
+### Ditambahkan
+- Message processing engine: deduplicator TTL (anti redelivery), message
+  queue (ordering per-chat FIFO, concurrency global, bound per-chat + buang
+  terlama, timeout per task, fair round-robin).
+- Idempotency store persisten — `.tf` terkunci per message-id
+  (`data/idempotency.json`, TTL 24 jam) anti transfer ganda.
+- Plugin Runtime 2.0: fingerprint mtime+size (tanpa re-import per pesan),
+  validasi export, reload transaksional dengan rollback, unload resource,
+  timeout eksekusi 30s, deteksi command duplikat, health status.
+- `.addplugin` mencadangkan versi lama ke `.bak`; `.listplugin`/`.plugins`
+  menampilkan kesehatan plugin.
+
+## [2.1.0] — 2026-12-30
+
+### Ditambahkan
+- Logger terpusat: console berwarna + file JSONL `logs/shiro.log`, rotasi
+  ukuran 5MB, retensi 5 file, append-safe (crash-proof).
+- Taksonomi error terstruktur (`src/errors/`): ShiroError + subclass
+  (Connection/Storage/Plugin/Validation/Handler) + `classifyError()`.
+- Lifecycle manager: state booting→running→shutting-down→stopped, cleanup
+  LIFO ber-urutan dengan timeout, process guard (uncaughtException fatal →
+  shutdown terkontrol; unhandledRejection non-fatal).
+
+### Diubah
+- ±60 call site `console.*` dan `process.exit(1)` liar dialihkan ke logger
+  & lifecycle; 4 jalur connection fatal kini shutdown terkelola.
+
+## [2.0.1] / [2.0.0] — baseline pra-roadmap 2.x
+
+- Rilis fitur sebelum audit engineering; baseline 71 test.
+- Audit Phase 00: ARCHITECTURE.md, AUDIT_REPORT.md (F-01…F-24),
+  TECHNICAL_DEBT.md (TD-01…TD-17), RISK_REGISTER.md (R-01…R-12).

@@ -19,7 +19,7 @@
 | TD-11 | Tidak ada backup data berkala & tanpa versi schema/migration framework | F-16 | P1 | ✅ Phase 04 (backup manager + meta sidecar + migrasi ber-snapshot) |
 | TD-12 | Tidak ada state machine koneksi / reconnect count / health tracking | F-05 | P1 | ✅ Phase 05 (ConnectionMonitor + watchdog reconnect + stats) |
 | TD-13 | Test flat tanpa pemisahan unit/integration/regression; nol uji concurrency, failure-injection, recovery | F-21 | P1 | ✅ Phase 06 (unit/integration/regression/stress + failure injection) |
-| TD-14 | Tidak ada metrics runtime & command diagnostik (`.health`, `.plugins`, `.logs`) | F-20 | P1 | Phase 07 |
+| TD-14 | Tidak ada metrics runtime & command diagnostik (`.health`, `.plugins`, `.logs`) | F-20 | P1 | ✅ Phase 07 (metrics + `.health`/`.diagnostic`/`.plugins`/`.logs`) |
 | TD-15 | `readJidSet` baca disk untuk owner/premium setiap pesan | audit §4 | P2 | ✅ Phase 04 (cache roster fingerprint mtime+size) |
 | TD-16 | `store.loadMessage` linear scan O(n) sampai 5000 pesan | audit ARCHITECTURE | P2 | Phase 06 (index id) |
 | TD-17 | API key NVIDIA hardcoded fallback di config.js (ter-commit) | F-23 | P2 | Keputusan owner (R-06) |
