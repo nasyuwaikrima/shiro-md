@@ -6,6 +6,10 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- Goodbye custom berjenjang: `.org setorg/setws/set customGoodbye <teks>`
+  (placeholder `{user}` `{grup}` `{total}` — total = sisa member) + command
+  per-grup `.goodbyeset` untuk grup premium (cermin `.welcomeset`,
+  reset dengan `hapus`). Precedence sama: grup > workspace > organisasi.
 - Welcome per organisasi: `.org setorg customWelcome <teks>` (placeholder
   `{user}` `{grup}` `{total}`) berlaku untuk semua grup anggota org —
   config berjenjang org → ws → grup, paling spesifik menang; kosongkan
