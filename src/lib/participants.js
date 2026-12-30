@@ -84,17 +84,27 @@ export default async function GroupParticipants(conn, { id, participants, action
           break;
         }
 
-        case 'remove':
+        case 'remove': {
           if (!state.goodbye) return;
-          await kirim(
-            subject,
-            box('👋 Goodbye', [
-              `@${number} sudah keluar`,
-              `👥 Sisa member: ${sisaMember}`,
-            ]),
-            mentions,
-          );
+          const customBye = getGroupConfig(id).customGoodbye;
+          if (customBye) {
+            const teksBye = customBye
+              .replaceAll('{user}', `@${number}`)
+              .replaceAll('{grup}', subject)
+              .replaceAll('{total}', String(sisaMember));
+            await kirim(subject, teksBye, mentions);
+          } else {
+            await kirim(
+              subject,
+              box('👋 Goodbye', [
+                `@${number} sudah keluar`,
+                `👥 Sisa member: ${sisaMember}`,
+              ]),
+              mentions,
+            );
+          }
           break;
+        }
 
         case 'promote': {
           if (!authorJid) return;

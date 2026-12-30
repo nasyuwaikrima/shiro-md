@@ -13,8 +13,10 @@
   - [x] Antilink terpusat dieksekusi handler via `getGroupConfig()` + peringatan tanpa quote (pelanggar ditag via mention PN)
   - [x] **Peran & akses**: owner bot > owner organisasi > admin workspace > tanpa peran (fail-closed) — self-service `.org buat` (cap 3/nomor), transfer owner `.org owner <org> <nomor>`
   - [x] **Fix LID**: `ctx.senderPn` (resolve LID→PN dari handler) — role/owner org kini tersimpan & dikenali sebagai nomor asli; data lama ber-LID fail-closed, diperbaiki via `.org owner`
-  - [x] **Config overlay dieksekusi**: antilink (handler) + `customWelcome` (participants) — pola `getGroupConfig()` ditiru antar modul
-  - [x] Test: lib 17 + command 14 + peran 6 + participants 5; suite 212/212; typecheck 0 error
+  - [x] **Config overlay dieksekusi**: antilink (handler) + `customWelcome` + `customGoodbye` (participants) — pola `getGroupConfig()` ditiru antar modul; `.goodbyeset` per grup premium
+  - [x] `.org dashboard` — pohon org → ws → grup + badge fitur aktif, filter per peran
+  - [x] Test: lib 17 + command 15 + peran 7 + participants 6; suite 214/214; typecheck 0 error
+  - [ ] Observasi: test games flaky saat suite penuh (timing-sensitive) — tidak tersentuh perubahan; pantau
 - **Active Files Being Modified**: tidak ada (sesi selesai bersih)
 - **Blockers/Issues**: tidak ada
 - **Next Immediate Steps**:

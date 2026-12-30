@@ -94,6 +94,21 @@ test('goodbye: kartu perpisahan + sisa member', async () => {
   assert.match(kartu.body, /Sisa member: 2/);
 });
 
+test('goodbye: config organisasi custom dengan placeholder', async () => {
+  // event.id sudah terdaftar di Org Welcome (test welcome di atas)
+  const o = organization.findOrganization('Org Welcome');
+  assert.ok(o);
+  organization.updateOrgConfig(o.id, {
+    customGoodbye: 'Dadah {user}! {grup} tinggal {total} orang.',
+  });
+
+  const conn = mockConn();
+  await GroupParticipants(conn, { ...event, action: 'remove' });
+  const kartu = conn.terkirim[0].content.interactive;
+  assert.match(kartu.body, /Dadah @6281! Shiro Group tinggal 2 orang\./);
+  assert.doesNotMatch(kartu.body, /👋 Goodbye/);
+});
+
 test('promote: mention author + target', async () => {
   const conn = mockConn();
   await GroupParticipants(conn, {
