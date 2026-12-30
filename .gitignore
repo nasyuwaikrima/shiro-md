@@ -3,6 +3,7 @@ node_modules/
 
 # Session & database runtime
 session/
+session.bak*/
 data/users.json
 data/groups.json
 data/bans.json
@@ -11,6 +12,7 @@ data/previews/
 # Environment & secrets
 .env
 .env.*
+!.env.example
 
 # Logs & temp
 *.log

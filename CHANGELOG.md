@@ -3,6 +3,17 @@
 Semua rilis penting dicatat di file ini. Format mengikuti
 [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) + angka semver.
 
+## [Unreleased]
+
+### Keamanan
+- Fallback API key NVIDIA yang hardcoded dihapus (`config.js`) — key wajib
+  via env `NVIDIA_API_KEY` (contoh: `.env.example`). Tanpa env, bot tetap
+  hidup; fitur AI balas error ramah (guard di `lib/ai.js`).
+- `data/owner.json` & `data/premium.json` tidak lagi ter-track git (file
+  lokal tetap); `session.bak*/` masuk `.gitignore`.
+- Tindakan owner yang tersisa: **rotasi key NVIDIA yang lama** — masih ada
+  di histori commit, harus dianggap bocor (R-06).
+
 ## [2.4.0] — 2026-12-30
 
 ### Ditambahkan
