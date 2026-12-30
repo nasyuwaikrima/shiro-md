@@ -22,7 +22,7 @@ import { cekJawaban } from './lib/games.js';
 import { tanyaShiro, teksDariMention, bolehTanya } from './lib/ai.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
 import { isPremiumGroup, effectiveBotMode } from './lib/groups.js';
-import { hasEntitlement } from './lib/subscription.js';
+import { hasEntitlement, groupPremiumBuyer } from './lib/subscription.js';
 import { getGroupConfig, isQuietHours, resolveGroupOrg } from './lib/organization.js';
 import { recordIncident, countByIncident } from './lib/incidents.js';
 import { cacheGroupMetadata } from './core/store.js';
@@ -210,12 +210,14 @@ export default async function handler(sock, m) {
       );
       isGroupOwner = senderNumbers.some((j) => j === groupOwner);
 
-      // Group Pro termasuk premium untuk usernya: semua member grup
-      // premium = premium selama berada di dalam grup (fitur Ⓟ & bebas
-      // limit harian di grup). Keberlakuan konteks-grup — di chat pribadi
-      // mereka kembali ke status asalnya. Premium individual tetap
-      // personal dan TIDAK membuat grup jadi premium.
-      if (isPremiumGroup(m.chat)) isPremium = true;
+      // Group Pro termasuk premium untuk usernya — TAPI hanya akun yang
+      // membeli/klaim (boughtBy), bukan seluruh member. Berlaku konteks-
+      // grup: di chat pribadi kembali ke status asalnya. Premium
+      // individual tetap personal dan TIDAK membuat grup jadi premium.
+      if (isPremiumGroup(m.chat)) {
+        const buyer = groupPremiumBuyer(m.chat);
+        if (buyer && senderNumbers.includes(buyer)) isPremium = true;
+      }
     }
 
     // ---- User DB ----

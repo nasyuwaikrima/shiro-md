@@ -336,7 +336,12 @@ async function subscribe(ctx) {
   }
 
   const type = getActiveSubscription(sub.subjectId) ? 'renew' : 'new';
-  const order = createOrder({ ...sub, planId, type });
+  const order = createOrder({
+    ...sub,
+    planId,
+    type,
+    boughtBy: ctx.senderPn || ctx.m.sender,
+  });
   if (!order) {
     if (!p) {
       await lihatPaket(ctx);
@@ -379,6 +384,9 @@ async function myplan(ctx) {
     lines.push(`◉ Status: *${active.status}*`);
     lines.push(`◉ Paket: ${active.planId}`);
     lines.push(`◉ Berakhir: ${sisaWaktu(active.expiresAt)} lagi`);
+    if (active.subjectType === 'group' && active.boughtBy) {
+      lines.push(`◉ Premium untuk akun: *${active.boughtBy.split('@')[0]}*`);
+    }
     if (active.cancelAtPeriodEnd) lines.push('◉ Tidak diperpanjang (dibatalkan)');
     if (!getPlan(active.planId)?.trial) {
       tombol.push({
@@ -420,7 +428,12 @@ async function renew(ctx) {
     return true;
   }
 
-  const order = createOrder({ ...sub, planId: p.id, type: 'renew' });
+  const order = createOrder({
+    ...sub,
+    planId: p.id,
+    type: 'renew',
+    boughtBy: ctx.senderPn || ctx.m.sender,
+  });
   if (!order) {
     const pending = findPendingOrder(sub.subjectId);
     await ctx.alert.card({

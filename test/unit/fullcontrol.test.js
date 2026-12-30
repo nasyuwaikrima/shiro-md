@@ -4,10 +4,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { importWithTestData } from '../helper.js';
 
-const { 'subscription-plan': plan, subscription, groups } = await importWithTestData([
+const { 'subscription-plan': plan, subscription, groups, billing } = await importWithTestData([
   'src/lib/subscription-plan.js',
   'src/lib/subscription.js',
   'src/lib/groups.js',
+  'src/lib/billing.js',
 ]);
 
 const DAY = 86_400_000;
@@ -91,4 +92,45 @@ test('setBotMode: input liar ditolak, nilai lama dipertahankan', () => {
   assert.equal(groups.setBotMode('g-mode@g.us', 'hacked'), 'admin');
   assert.equal(groups.setBotMode('g-mode2@g.us', 'admin'), 'admin');
   assert.equal(groups.setBotMode('g-mode2@g.us', undefined), 'admin');
+});
+
+test('premium untuk usernya = hanya akun pembeli (boughtBy)', () => {
+  const pembeli = 'pembeli@s.whatsapp.net';
+
+  // Beli Group Pro via order — boughtBy terbawa sampai sub aktif
+  const order = billing.createOrder({
+    subjectType: 'group', subjectId: 'g-buyer@g.us', planId: 'group_monthly',
+    type: 'new', boughtBy: pembeli,
+  });
+  assert.equal(order.boughtBy, pembeli);
+  billing.approveOrder(order.id, 'owner@s.whatsapp.net');
+  assert.equal(subscription.groupPremiumBuyer('g-buyer@g.us'), pembeli);
+
+  // Renew oleh orang lain TIDAK menimpa pembeli pertama
+  const renewOrder = billing.createOrder({
+    subjectType: 'group', subjectId: 'g-buyer@g.us', planId: 'group_monthly',
+    type: 'renew', boughtBy: 'orang-lain@s.whatsapp.net',
+  });
+  billing.approveOrder(renewOrder.id, 'owner@s.whatsapp.net');
+  assert.equal(subscription.groupPremiumBuyer('g-buyer@g.us'), pembeli);
+
+  // Hangus → benefit hilang (renew 30+30 hari + grace 3 → lewat di hari 70)
+  subscription.getEntitlements('g-buyer@g.us', Date.now() + 70 * DAY);
+  assert.equal(subscription.groupPremiumBuyer('g-buyer@g.us'), null);
+
+  // Trial grup: boughtBy = penklaim
+  subscription.claimGroupTrial({
+    subjectType: 'group', subjectId: 'g-buyer2@g.us', actorId: pembeli,
+  });
+  assert.equal(subscription.groupPremiumBuyer('g-buyer2@g.us'), pembeli);
+});
+
+test('groupPremiumBuyer: grup tanpa sub / sub tanpa pembeli → null', () => {
+  assert.equal(subscription.groupPremiumBuyer('g-tanpa@g.us'), null);
+  // sub hasil migrasi legacy tanpa boughtBy → null
+  const legacy = subscription.activateLegacy({
+    subjectType: 'group', subjectId: 'g-legacy2@g.us', planId: 'group_monthly', days: 5,
+  });
+  assert.equal(legacy.boughtBy, null);
+  assert.equal(subscription.groupPremiumBuyer('g-legacy2@g.us'), null);
 });
