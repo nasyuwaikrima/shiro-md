@@ -1,0 +1,208 @@
+// Test command .org — CRUD organisasi dari chat, config overlay, dan
+// gate owner. Lib organization diimport langsung (env data dir sudah
+// diset importWithTestData) karena basename-nya bentrok dengan command.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { importWithTestData } from '../helper.js';
+
+const { organization: orgCmd } = await importWithTestData([
+  'src/commands/organization.js',
+]);
+const org = await import('../../src/lib/organization.js');
+
+const GID = '1203630@g.us';
+
+function buatCtx(overrides = {}) {
+  /** @type {{ reply: any[], ownerAlert: any[] }} */
+  const sent = { reply: [], ownerAlert: [] };
+  const ctx = {
+    m: { chat: GID, key: { id: 'x' } },
+    args: [],
+    command: 'org',
+    reply: async (t) => {
+      sent.reply.push(t);
+    },
+    alert: {
+      ownerAccesAlert: async (t) => {
+        sent.ownerAlert.push(t);
+      },
+    },
+    isOwner: true,
+    isGroup: true,
+    groupName: 'Grup Uji',
+    senderNumber: '628999',
+    mess: { owner: 'Maaf hanya untuk owner bot' },
+    ...overrides,
+  };
+  return { ctx, sent };
+}
+
+// Test pertama — db masih kosong (test berbagi satu data-dir per file).
+test('bukan owner ditolak; .org daftar saat kosong → petunjuk buat', async () => {
+  const tolak = buatCtx({ isOwner: false, args: ['buat', 'Org Terlarang'] });
+  const handled = await orgCmd.handle(tolak.ctx);
+  assert.equal(handled, true);
+  assert.equal(tolak.sent.ownerAlert.length, 1);
+  assert.equal(
+    org.listOrganizations().some((o) => o.nama === 'Org Terlarang'),
+    false,
+  );
+
+  const kosong = buatCtx({ args: ['daftar'] });
+  await orgCmd.handle(kosong.ctx);
+  assert.match(kosong.sent.reply[0], /Belum ada organisasi/);
+});
+
+test('command lain tidak disentuh modul ini', async () => {
+  const { ctx, sent } = buatCtx({ command: 'menu' });
+  assert.equal(await orgCmd.handle(ctx), false);
+  assert.equal(sent.reply.length, 0);
+});
+
+test('.org buat → organisasi ada, owner = senderNumber PN', async () => {
+  const { ctx, sent } = buatCtx({ args: ['buat', 'Komunitas', 'Shiro'] });
+  const handled = await orgCmd.handle(ctx);
+  assert.equal(handled, true);
+  assert.match(sent.reply[0], /dibuat/);
+
+  const [o] = org.listOrganizations();
+  assert.equal(o.nama, 'Komunitas Shiro');
+  assert.equal(o.owner, '628999@s.whatsapp.net');
+});
+
+test('.org buat tanpa nama → petunjuk format', async () => {
+  const { ctx, sent } = buatCtx({ args: ['buat'] });
+  await orgCmd.handle(ctx);
+  assert.match(sent.reply[0], /Format/);
+});
+
+test('.org daftar → menampilkan org & workspace', async () => {
+  const orgDb = org.findOrganization('Komunitas Shiro');
+  assert.ok(orgDb);
+  org.addWorkspace(orgDb.id, 'WS Daftar', '628999');
+
+  const terisi = buatCtx({ args: ['daftar'] });
+  await orgCmd.handle(terisi.ctx);
+  assert.match(terisi.sent.reply[0], /Komunitas Shiro/);
+  assert.match(terisi.sent.reply[0], /WS Daftar/);
+});
+
+test('.org ws → lookup by nama, org tak dikenal ditolak', async () => {
+  org.createOrganization('Org WS', '628999');
+
+  const gagal = buatCtx({ args: ['ws', 'TidakAda', 'X'] });
+  await orgCmd.handle(gagal.ctx);
+  assert.match(gagal.sent.reply[0], /tidak ditemukan/);
+
+  const ok = buatCtx({ args: ['ws', 'Org WS', 'Regional', 'Timur'] });
+  await orgCmd.handle(ok.ctx);
+  assert.match(ok.sent.reply[0], /ditambahkan/);
+
+  const o = org.findOrganization('Org WS');
+  assert.ok(o);
+  assert.equal(Object.values(o.workspaces).length, 1);
+  assert.equal(Object.values(o.workspaces)[0].admin, '628999@s.whatsapp.net');
+});
+
+test('.org grup → daftar, duplikat ditolak jelas, wajib di grup', async () => {
+  const o = org.createOrganization('Org Grup', '628999');
+  assert.ok(o);
+  const ws = org.addWorkspace(o.id, 'WS Grup', '628999');
+  assert.ok(ws);
+
+  const diLuar = buatCtx({ args: ['grup', 'WS Grup'], isGroup: false });
+  await orgCmd.handle(diLuar.ctx);
+  assert.match(diLuar.sent.reply[0], /di dalam grup/);
+
+  const ok = buatCtx({ args: ['grup', 'WS Grup'] });
+  await orgCmd.handle(ok.ctx);
+  assert.match(ok.sent.reply[0], /masuk/);
+  const loc = org.resolveGroupOrg(GID);
+  assert.ok(loc);
+  assert.equal(loc.workspaceId, ws.id);
+
+  const dobel = buatCtx({ args: ['grup', 'WS Grup'] });
+  await orgCmd.handle(dobel.ctx);
+  assert.match(dobel.sent.reply[0], /sudah terdaftar/);
+});
+
+test('.org info → struktur & belum terdaftar', async () => {
+  const GID_INFO = '1203631@g.us';
+  const belum = buatCtx({
+    m: { chat: GID_INFO, key: { id: 'x' } },
+    args: ['info'],
+  });
+  await orgCmd.handle(belum.ctx);
+  assert.match(belum.sent.reply[0], /belum terdaftar/);
+
+  const o = org.createOrganization('Org Info', '628999');
+  assert.ok(o);
+  const ws = org.addWorkspace(o.id, 'WS Info', '628999');
+  assert.ok(ws);
+  org.addGroup(ws.id, GID_INFO, 'Grup Uji');
+
+  const sudah = buatCtx({ m: { chat: GID_INFO, key: { id: 'x' } } });
+  await orgCmd.handle(sudah.ctx);
+  assert.match(sudah.sent.reply[0], /Org Info/);
+  assert.match(sudah.sent.reply[0], /WS Info/);
+});
+
+test('.org set antilink on → overlay aktif; .org hapus via set kosong', async () => {
+  const GID_SET = '1203632@g.us';
+  const o = org.createOrganization('Org Set', '628999');
+  assert.ok(o);
+  const ws = org.addWorkspace(o.id, 'WS Set', '628999');
+  assert.ok(ws);
+  org.addGroup(ws.id, GID_SET, 'Grup Uji');
+  const ctxChat = { m: { chat: GID_SET, key: { id: 'x' } } };
+
+  const on = buatCtx({ ...ctxChat, args: ['set', 'antilink', 'on'] });
+  await orgCmd.handle(on.ctx);
+  assert.match(on.sent.reply[0], /tersimpan/);
+  assert.equal(org.getGroupConfig(GID_SET).antilink, true);
+
+  // set tanpa value = hapus key → kembali ke basis groups.json (false)
+  const hapus = buatCtx({ ...ctxChat, args: ['set', 'antilink'] });
+  await orgCmd.handle(hapus.ctx);
+  assert.equal(org.getGroupConfig(GID_SET).antilink, false);
+
+  // set angka tersimpan sebagai number
+  const angka = buatCtx({ ...ctxChat, args: ['set', 'tagLimit', '3'] });
+  await orgCmd.handle(angka.ctx);
+  assert.equal(org.getGroupConfig(GID_SET).tagLimit, 3);
+});
+
+test('.org set di grup tak terdaftar → ditolak', async () => {
+  const GID_BEBAS = '1203633@g.us';
+  const { ctx, sent } = buatCtx({
+    m: { chat: GID_BEBAS, key: { id: 'x' } },
+    args: ['set', 'antilink', 'on'],
+  });
+  await orgCmd.handle(ctx);
+  assert.match(sent.reply[0], /belum terdaftar/);
+});
+
+test('.org lepas → config organisasi tidak berlaku lagi', async () => {
+  const GID_LEPAS = '1203634@g.us';
+  const o = org.createOrganization('Org Lepas', '628999');
+  assert.ok(o);
+  const ws = org.addWorkspace(o.id, 'WS Lepas', '628999');
+  assert.ok(ws);
+  org.addGroup(ws.id, GID_LEPAS, 'Grup Uji');
+  org.updateGroupConfig(GID_LEPAS, { antilink: true });
+
+  const { ctx, sent } = buatCtx({
+    m: { chat: GID_LEPAS, key: { id: 'x' } },
+    args: ['lepas'],
+  });
+  await orgCmd.handle(ctx);
+  assert.match(sent.reply[0], /dilepaskan/);
+  assert.equal(org.resolveGroupOrg(GID_LEPAS), null);
+});
+
+test('subcommand tidak dikenal → bantuan', async () => {
+  const { ctx, sent } = buatCtx({ args: ['apalah'] });
+  const handled = await orgCmd.handle(ctx);
+  assert.equal(handled, true);
+  assert.match(sent.reply[0], /Kelola Organisasi/);
+});

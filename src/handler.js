@@ -21,8 +21,8 @@ import { startFeedback, endFeedback, lightFeedback, reactOnly } from './lib/feed
 import { cekJawaban } from './lib/games.js';
 import { tanyaShiro, teksDariMention, bolehTanya } from './lib/ai.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
-import { isPremiumGroup, getGroup } from './lib/groups.js';
-import { resolveGroupOrg } from './lib/organization.js';
+import { isPremiumGroup } from './lib/groups.js';
+import { getGroupConfig, resolveGroupOrg } from './lib/organization.js';
 import { cacheGroupMetadata } from './core/store.js';
 import { wasSentByUs } from './core/socket-extras.js';
 import { handlePlugins, pluginMatches, loadPlugins } from './core/plugin-loader.js';
@@ -214,16 +214,22 @@ export default async function handler(sock, m) {
       );
     const alert = new AlertMessage(sock, m);
 
-    // ---- Antilink (fitur grup premium) ----
+    // ---- Struktur komunitas (Pillar 03) — diresolvakan sekali per pesan,
+    // dipakai antilink terpusat & ctx. ----
+    const groupOrg = isGroup ? resolveGroupOrg(m.chat) : null;
+
+    // ---- Antilink (grup premium ATAU grup terdaftar organisasi) ----
     // Link invite grup dari non-admin dihapus. Butuh bot admin (wewenang
     // delete). Admin & owner lolos — mereka berhak share link.
+    // Config organisasi = kontrol terpusat owner bot: .org set antilink on
+    // berlaku untuk semua grup dalam org, tanpa peduli tier grup.
     if (
       isGroup &&
       !isAdmins &&
       !isOwner &&
       isBotAdmins &&
-      isPremiumGroup(m.chat) &&
-      getGroup(m.chat).antilink &&
+      (isPremiumGroup(m.chat) || groupOrg) &&
+      getGroupConfig(m.chat).antilink &&
       /chat\.whatsapp\.com\/\w+/i.test(m.body || '')
     ) {
       try {
@@ -272,7 +278,7 @@ export default async function handler(sock, m) {
       groupMetadata,
       groupName: groupMetadata.subject || '',
       // Struktur komunitas (Pillar 03) — null bila grup di luar organisasi.
-      organization: isGroup ? resolveGroupOrg(m.chat) : null,
+      organization: groupOrg,
       participants,
       groupOwner,
       user,

@@ -121,13 +121,17 @@ export function getGroupConfig(groupId) {
 
 /**
  * Gabungkan config baru (shallow merge, nilai baru menang) ke grup
- * terdaftar. Return config efektif; null bila grup belum terdaftar
+ * terdaftar. Nilai null MENGHAPUS key dari overlay (kembali ke basis
+ * groups.json). Return config efektif; null bila grup belum terdaftar
  * atau config bukan objek.
  */
 export function updateGroupConfig(groupId, config) {
   const loc = findGroupLocation(groupId);
   if (!loc || config === null || typeof config !== 'object') return null;
-  loc.entry.config = { ...(loc.entry.config || {}), ...config };
+  for (const [k, v] of Object.entries(config)) {
+    if (v === null) delete loc.entry.config[k];
+    else loc.entry.config[k] = v;
+  }
   save();
   return getGroupConfig(groupId);
 }
@@ -145,4 +149,51 @@ export function resolveGroupOrg(groupId) {
     workspaceId: loc.ws.id,
     workspaceNama: loc.ws.nama,
   };
+}
+
+/** Semua organisasi urut waktu dibuat — untuk .org daftar. */
+export function listOrganizations() {
+  return Object.values(db).sort((a, b) => a.createdAt - b.createdAt);
+}
+
+/**
+ * Cari organisasi by id (boleh tanpa prefiks `org-`) atau nama persis
+ * (case-insensitive). Null bila tidak ada.
+ */
+export function findOrganization(idOrNama) {
+  const q = String(idOrNama || '').trim().toLowerCase();
+  if (!q) return null;
+  for (const org of Object.values(db)) {
+    if (org.id === q || org.id === `org-${q}` || org.nama.toLowerCase() === q) {
+      return org;
+    }
+  }
+  return null;
+}
+
+/**
+ * Cari workspace lintas organisasi by id (boleh tanpa prefiks `ws-`)
+ * atau nama persis. Return { org, ws } — ws id unik global, jadi hasil
+ * selalu tunggal. Null bila tidak ada.
+ */
+export function findWorkspace(idOrNama) {
+  const q = String(idOrNama || '').trim().toLowerCase();
+  if (!q) return null;
+  for (const org of Object.values(db)) {
+    for (const ws of Object.values(org.workspaces || {})) {
+      if (ws.id === q || ws.id === `ws-${q}` || ws.nama.toLowerCase() === q) {
+        return { org, ws };
+      }
+    }
+  }
+  return null;
+}
+
+/** Lepaskan grup dari workspace-nya. Return true bila memang terdaftar. */
+export function removeGroup(groupId) {
+  const loc = findGroupLocation(groupId);
+  if (!loc) return false;
+  delete loc.ws.groups[groupId];
+  save();
+  return true;
 }
