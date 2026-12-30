@@ -1,6 +1,8 @@
 // Command tools: remini/HD, tourl, case2plugin, konverter CJS<->ESM.
 
 import fs from 'node:fs';
+import { thumbnail } from '../config.js';
+import { box } from '../lib/style.js';
 import { CatBox, TelegraPh, UploadFileUgu, floNime } from '../lib/uploader.js';
 
 /** Konverter ESM → CJS berbasis regex (cukup untuk command konversi). */
@@ -96,7 +98,7 @@ function convertEsmToCjs(code) {
 }
 
 export async function handle(ctx) {
-  const { m, sock, text, command, reply, quoted, isOwn, mime, cmd } = ctx;
+  const { m, sock, text, command, reply, quoted, isOwn, mime, cmd, alert } = ctx;
 
   switch (command) {
     // ================= REMINI / HD =================
@@ -153,15 +155,20 @@ export async function handle(ctx) {
         const uguu = await UploadFileUgu(filePath).catch(() => null);
         const flonime = await floNime(media).catch(() => null);
 
-        let hasil = '🌐 *UPLOAD TO URL*\n\n';
-        hasil += catbox ? `📦 Catbox:\n${catbox}\n\n` : '📦 Catbox: ERROR\n\n';
-        hasil += tele ? `📰 Telegraph:\n${tele}\n\n` : '📰 Telegraph: ERROR\n\n';
-        hasil += uguu ? `☁️ Uguu:\n${uguu.url || uguu}\n\n` : '☁️ Uguu: ERROR\n\n';
-        hasil += flonime?.url
-          ? `🎨 Flonime:\n${flonime.url}\n\n`
-          : '🎨 Flonime: ERROR\n\n';
-
-        reply(hasil);
+        // Hasil upload = data command → kartu hasil (pola sama dengan
+        // .short/.ip), bukan teks mentah.
+        await alert.card({
+          title: '🌐 Upload To URL',
+          thumbUrl: thumbnail,
+          body: box('Hasil Upload', [
+            catbox ? `◉ Catbox   : ${catbox}` : '◉ Catbox   : ERROR',
+            tele ? `◉ Telegraph : ${tele}` : '◉ Telegraph : ERROR',
+            uguu ? `◉ Uguu      : ${uguu.url || uguu}` : '◉ Uguu      : ERROR',
+            flonime?.url
+              ? `◉ Flonime   : ${flonime.url}`
+              : '◉ Flonime   : ERROR',
+          ]),
+        });
       } catch (e) {
         console.log(e);
         reply('Upload gagal ❌');

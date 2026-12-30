@@ -258,14 +258,17 @@ Ketik .menu untuk lihat semua fitur.
         const res = await sock.newsletterMetadata('invite', code);
         if (!res) return reply('Channel tidak ditemukan atau private.');
 
-        const teks = `
-CHANNEL INFO
-
-Nama : ${res.name}
-JID  : ${res.id}
-Subscribers : ${res.subscribers || '-'}
-`;
-        await reply(teks);
+        // Info channel = data command → kartu hasil (pola sama dengan
+        // kartu hasil command lain), bukan teks mentah.
+        await alert.card({
+          title: '📢 Channel Info',
+          thumbUrl: thumbnail,
+          body: box('Channel', [
+            `◉ Nama        : ${res.name || '-'}`,
+            `◉ JID         : ${res.id}`,
+            `◉ Subscribers : ${res.subscribers || '-'}`,
+          ]),
+        });
       } catch {
         await reply('Channel tidak ditemukan atau private.');
       }
