@@ -143,3 +143,19 @@ test('.org owner: hanya bot-owner, transfer memperbaiki peran', async () => {
   // 628111 kehilangan role owner, tapi tetap ws-admin (WS Tiga dibuatnya)
   assert.equal(org.roleInOrganization('628111@s.whatsapp.net', orgDb.id), 'ws-admin');
 });
+
+test('.org dashboard → pohon org + badge fitur, difilter per peran', async () => {
+  const owner = buatCtx({ isOwner: true, args: ['dash'] });
+  await orgCmd.handle(owner.ctx);
+  assert.match(owner.sent.reply[0], /📊 Dashboard/);
+  assert.match(owner.sent.reply[0], /Org Peran/);
+  assert.match(owner.sent.reply[0], /WS Satu/);
+  assert.match(owner.sent.reply[0], /⚡antilink/); // config org antilink on
+  assert.match(owner.sent.reply[0], /grup terdaftar/);
+
+  // user tanpa peran → kosong, bukan data orang lain
+  const asing = buatCtx({ senderNumber: '628999', senderPn: '628999@s.whatsapp.net', args: ['dashboard'] });
+  await orgCmd.handle(asing.ctx);
+  assert.match(asing.sent.reply[0], /Belum ada organisasi yang bisa kamu lihat/);
+  assert.doesNotMatch(asing.sent.reply[0], /Org Peran/);
+});

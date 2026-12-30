@@ -34,6 +34,7 @@ const BANTUAN = [
   '🏢 *Kelola Organisasi*',
   '',
   '◉ .org daftar — organisasimu (owner bot: semua)',
+  '◉ .org dashboard — pohon org + badge fitur aktif',
   '◉ .org buat <nama> — buat organisasi (maks 3 / nomor)',
   '◉ .org ws <org> <nama> — tambah workspace (owner org)',
   '◉ .org grup <ws> — daftarkan grup ini (admin ws / owner org)',
@@ -111,6 +112,43 @@ async function daftar(ctx) {
     return `◉ *${org.nama}* (${org.id})\n   Owner: ${org.owner}\n   Workspace:\n   ${wsList}\n   Grup: ${grup}`;
   });
   await ctx.reply(box('🏢 Organisasi', lines));
+  return true;
+}
+
+/** Badge fitur aktif dari config efektif grup (sumber: berjenjang). */
+function badgeFitur(gid) {
+  const cfg = getGroupConfig(gid);
+  const badge = [];
+  if (cfg.antilink) badge.push('⚡antilink');
+  if (cfg.customWelcome) badge.push('✍welcome');
+  return badge.length ? `(${badge.join(', ')})` : '';
+}
+
+async function dashboard(ctx) {
+  const semua = listOrganizations();
+  const orgs = ctx.isOwner ? semua : semua.filter((o) => roleRank(ctx, o.id) > 0);
+  if (!orgs.length) {
+    await ctx.reply('Belum ada organisasi yang bisa kamu lihat.\nBuat: *.org buat <nama>*');
+    return true;
+  }
+
+  let totalGrup = 0;
+  const lines = orgs.map((org) => {
+    const ws = Object.values(org.workspaces || {});
+    const grupSemua = ws.flatMap((w) => Object.entries(w.groups || {}));
+    totalGrup += grupSemua.length;
+    const wsLines = ws
+      .map((w) => {
+        const grup = Object.entries(w.groups || {})
+          .map(([gid, g]) => `      • ${g.nama} ${badgeFitur(gid)}`)
+          .join('\n');
+        return `   ◦ ${w.nama} — ${Object.keys(w.groups || {}).length} grup\n${grup || '      (kosong)'}`;
+      })
+      .join('\n');
+    return `◉ *${org.nama}* (${org.id})\n   Owner: ${org.owner}\n   Config org: ${ringkasConfig(org.config || {})}\n${wsLines}`;
+  });
+  lines.push(`— ${orgs.length} organisasi • ${totalGrup} grup terdaftar —`);
+  await ctx.reply(box('📊 Dashboard', lines));
   return true;
 }
 
@@ -343,6 +381,9 @@ async function route(ctx, sub) {
     case 'daftar':
     case 'list':
       return daftar(ctx);
+    case 'dashboard':
+    case 'dash':
+      return dashboard(ctx);
     case 'buat':
       return buat(ctx);
     case 'ws':
