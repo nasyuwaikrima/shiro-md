@@ -38,6 +38,13 @@ test('card: header foto + body berjudul + tombol default', async () => {
   assert.equal(sock.terkirim[0].opts.quoted, m); // quoted ke pesan user
 });
 
+test('card: header Buffer gambar diteruskan apa adanya (banner dinamis)', async () => {
+  const sock = mockSock();
+  const buf = Buffer.from('bukan-url');
+  await new alert.AlertMessage(sock, m).card({ body: 'x', thumbUrl: buf });
+  assert.equal(sock.terkirim[0].content.interactive.header.image, buf);
+});
+
 test('card: tombol custom diteruskan apa adanya', async () => {
   const sock = mockSock();
   const tombol = [{ type: 'quick_reply', id: '.checkin', text: '🎁 Checkin' }];

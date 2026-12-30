@@ -32,6 +32,11 @@ export const prefa = ['', '!', '.', ',', '/', '🐤', '🗿'];
  *  Jangan pakai path lama /f/818303.png — sudah 404 (29 Des). */
 export const thumbnail = 'https://shirocloud.nasyuwaikrima.cv/f/shiro/menu';
 
+/** Banner fitur speed test (.speed) — kotak form di gambar diisi nilai asli
+ *  saat kirim (lihat speedBanner di lib/style.js). */
+export const speedThumb =
+  'https://shirocloud.nasyuwaikrima.cv/f/shiro/shirospeed';
+
 /** Avatar fallback kalau user tidak punya foto profil. */
 export const thumb = 'https://files.catbox.moe/3l75pp';
 

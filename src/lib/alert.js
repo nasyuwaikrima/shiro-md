@@ -35,9 +35,10 @@ export const ALERT_THUMBS = {
   error: 'https://shirocloud.nasyuwaikrima.cv/f/shiro/systemerror',
 };
 
-/** Header media: .mp4 → video (animasi), selain itu → foto. */
+/** Header media: Buffer → foto langsung, .mp4 → video (animasi), selain itu → foto. */
 function alertHeader(thumbUrl) {
   if (!thumbUrl) return {};
+  if (Buffer.isBuffer(thumbUrl)) return { image: thumbUrl };
   return /\.(mp4|mov)$/i.test(thumbUrl)
     ? { video: { url: thumbUrl } }
     : { image: { url: thumbUrl } };
@@ -67,6 +68,8 @@ export class AlertMessage {
    * Opsi tambahan untuk event tanpa pesan asal (welcome/goodbye grup):
    * `chat` tujuan lain + `quoted: null` tanpa kutipan, `mentions` JID
    * yang di-highlight di body (teks wajib memuat @nomor).
+   *
+   * `thumbUrl` boleh Buffer gambar (mis. hasil speedBanner) selain URL.
    */
   async card({ title, body, thumbUrl, buttons, mentions, chat, quoted }) {
     const isi = title ? `【 ${title} 】\n\n${body}` : body;

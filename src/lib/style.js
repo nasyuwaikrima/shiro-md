@@ -15,7 +15,7 @@
 
 import axios from 'axios';
 import sharp from 'sharp';
-import { botName, idch } from '../config.js';
+import { botName, idch, speedThumb } from '../config.js';
 
 /**
  * Fetch + resize thumbnail jadi buffer JPEG persegi — untuk kartu OG
@@ -37,6 +37,61 @@ export async function ogThumb(url, size = 500) {
     // Dekorasi gagal ≠ pesan gagal — tapi WAJIB tercatat (kejadian 29 Des:
     // thumbnail kosong tanpa jejak sebabnya).
     console.warn('[ogThumb] fetch/decode gagal:', err?.message || err);
+    return null;
+  }
+}
+
+// Kotak form pada banner speed test (kanvas 1672×941): teks ditulis rata
+// kiri di dalam kotak kanan — x teks + y baseline per baris.
+const SPEED_FORM_X = 1406;
+const SPEED_FORM_ROWS = [
+  ['ping', 534],
+  ['uptime', 600],
+  ['node', 662],
+  ['platform', 722],
+];
+let speedBaseBuffer;
+
+function escapeXml(text) {
+  return String(text).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&apos;',
+  })[c]);
+}
+
+/**
+ * Banner .speed dengan kotak Ping/Uptime/Node/Platform terisi nilai asli.
+ * Buffer JPEG, atau null kalau fetch/render gagal — pemanggil fallback ke
+ * URL speedThumb apa adanya (dekorasi tidak boleh mematikan command).
+ */
+export async function speedBanner(values) {
+  try {
+    if (!speedBaseBuffer) {
+      const res = await axios.get(speedThumb, {
+        responseType: 'arraybuffer',
+        timeout: 8000,
+      });
+      speedBaseBuffer = Buffer.from(res.data);
+    }
+    const texts = SPEED_FORM_ROWS.map(([key, y]) => {
+      const raw = String(values[key] ?? '-');
+      const fontSize = Math.max(
+        14,
+        Math.min(27, Math.floor(200 / (raw.length * 0.62))),
+      );
+      return `<text x="${SPEED_FORM_X}" y="${y}" font-family="DejaVu Sans" font-weight="700" font-size="${fontSize}" fill="#f6e8ff">${escapeXml(raw)}</text>`;
+    }).join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941">${texts}</svg>`;
+    return await sharp(speedBaseBuffer)
+      .composite([{ input: Buffer.from(svg) }])
+      .flatten({ background: '#000' })
+      .jpeg({ quality: 90, mozjpeg: true })
+      .toBuffer();
+  } catch (err) {
+    console.warn('[speedBanner] gagal:', err?.message || err);
     return null;
   }
 }

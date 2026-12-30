@@ -1,9 +1,15 @@
 // Command utama: menu (kategori + status user + info bot), ping, runtime,
 // owner, saldo, info channel, fitur.
 
-import { botName, thumbnail, owner, website } from '../config.js';
+import { botName, thumbnail, owner, website, speedThumb } from '../config.js';
 import { runtime } from '../utils/message.js';
-import { styleContext, box, hms, bar as limitBar } from '../lib/style.js';
+import {
+  styleContext,
+  box,
+  hms,
+  bar as limitBar,
+  speedBanner,
+} from '../lib/style.js';
 import { tanyaShiro, resetRiwayat } from '../lib/ai.js';
 import { state } from '../state.js';
 import { msUntilLimitReset, LIMIT_MAX } from '../lib/users.js';
@@ -20,6 +26,19 @@ function greetingByHour() {
   if (hours < 15) return 'Selamat siang';
   if (hours < 18) return 'Selamat sore';
   return 'Selamat malam';
+}
+
+/** Uptime ringkas untuk kotak form banner .speed: "2h 15m 3s". */
+function compactUptime(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  const parts = [
+    [Math.floor(s / 86400), 'd'],
+    [Math.floor((s % 86400) / 3600), 'h'],
+    [Math.floor((s % 3600) / 60), 'm'],
+    [s % 60, 's'],
+  ];
+  const out = parts.filter(([v]) => v > 0).map(([v, u]) => `${v}${u}`);
+  return out.length ? out.join(' ') : '0s';
 }
 
 /** Penanda fitur: 🆕 baru · Ⓛ limit · Ⓟ premium. */
@@ -286,13 +305,21 @@ Atau ketik langsung per kategori: .menu download`;
       const start = Date.now();
       await sock.sendMessage(m.chat, { text: '🏓 Testing speed...' }, { quoted: m });
       const ping = Date.now() - start;
+      const uptimeRaw = process.uptime();
+      const thumbUrl =
+        (await speedBanner({
+          ping: `${ping} ms`,
+          uptime: compactUptime(uptimeRaw),
+          node: process.version,
+          platform: process.platform,
+        })) || speedThumb;
 
       await alert.card({
         title: '⚡ Bot Speed',
-        thumbUrl: thumbnail,
+        thumbUrl,
         body: box('Hasil', [
           `🏓 Ping: ${ping} ms`,
-          `🕒 Uptime: ${runtime(process.uptime())}`,
+          `🕒 Uptime: ${runtime(uptimeRaw)}`,
           `🚀 Node: ${process.version}`,
           `🖥️ Platform: ${process.platform}`,
         ]),
