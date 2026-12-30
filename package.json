@@ -10,7 +10,8 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "test": "node --test 'test/**/*.test.js'"
+    "test": "node --test 'test/**/*.test.js'",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [
     "whatsapp",
@@ -32,5 +33,9 @@
     "pino": "^10.4.0",
     "sharp": "^0.35.6",
     "yt-search": "^2.13.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
   }
 }
