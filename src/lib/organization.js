@@ -245,3 +245,42 @@ export function updateWorkspaceConfig(workspaceId, config) {
   }
   return null;
 }
+
+/**
+ * Peran akun dalam satu organisasi: 'owner' | 'ws-admin' | null.
+ * JID dinormalisasi ke PN — owner tersimpan sebagai digit LID (data lama)
+ * tidak akan cocok (fail-closed); perbaiki via `.org owner <org> <nomor>`.
+ */
+export function roleInOrganization(jid, orgId) {
+  const org = db[orgId];
+  if (!org || !jid) return null;
+  const pnJid = pn(jid);
+  if (org.owner === pnJid) return 'owner';
+  for (const ws of Object.values(org.workspaces || {})) {
+    if (ws.admin === pnJid) return 'ws-admin';
+  }
+  return null;
+}
+
+/** Admin dari workspace TERTENTU — bukan sekadar admin di org manapun. */
+export function isWorkspaceAdmin(jid, workspaceId) {
+  if (!jid) return false;
+  const pnJid = pn(jid);
+  for (const org of Object.values(db)) {
+    const ws = (org.workspaces || {})[workspaceId];
+    if (ws && ws.admin === pnJid) return true;
+  }
+  return false;
+}
+
+/**
+ * Transfer kepemilikan organisasi (sekaligus repair data owner lama yang
+ * tersimpan sebagai digit LID). Return org terbaru; null bila tidak ada.
+ */
+export function updateOrgOwner(orgId, jid) {
+  const org = db[orgId];
+  if (!org || !jid) return null;
+  org.owner = pn(jid);
+  save();
+  return { ...org };
+}
