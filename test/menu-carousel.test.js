@@ -34,22 +34,26 @@ function ctxWith(sock) {
   };
 }
 
-test('.menu: carousel kategori dengan header gambar + tombol buka', async () => {
+test('.menu: satu kartu (banner + status + dropdown Buka Menu), bukan carousel', async () => {
   const sock = mockSock();
   await menu.renderMainMenu(ctxWith(sock));
 
   const pesan = sock.terkirim[0].content;
-  const { body, footer, carousel } = pesan.interactive;
+  const { body, footer, header, nativeFlow, carousel } = pesan.interactive;
   assert.match(body, /Status Kamu/);
-  assert.equal(footer, '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇');
-  assert.ok(carousel.cards.length >= 5);
-  assert.ok(carousel.cards.length <= 10);
-  for (const card of carousel.cards) {
-    assert.ok(Buffer.isBuffer(card.header.image), 'header kartu berupa buffer JPEG');
-    assert.match(card.body, /┎━/);
-    assert.equal(card.buttons[0].type, 'quick_reply');
-    assert.match(card.buttons[0].id, /^\.menu /);
-  }
+  assert.match(body, /Info Bot/);
+  assert.equal(footer, '◇ Shiro MD ◇');
+  assert.ok(header?.image?.url, 'banner header berupa URL gambar');
+  // Menu utama bukan carousel lagi — carousel hanya untuk .allmenu.
+  assert.equal(carousel, undefined);
+
+  const tombol = nativeFlow.buttons[0];
+  assert.equal(tombol.type, 'single_select');
+  assert.equal(tombol.title, '📂 Buka Menu');
+  assert.ok(tombol.sections.length >= 5, 'section per kategori');
+  const semuaBaris = tombol.sections.flatMap((s) => s.rows);
+  assert.ok(semuaBaris.some((r) => r.id.startsWith('.')), 'baris = command');
+  assert.ok(semuaBaris.every((r) => r.id && r.title));
 });
 
 test('.menu tools: detail kategori berupa carousel halaman fitur', async () => {
@@ -88,14 +92,14 @@ test('.allmenu: carousel semua kategori lengkap', async () => {
   }
 });
 
-test('carousel ditolak → .menu fallback teks tetap terkirim', async () => {
+test('interactive ditolak → .menu fallback teks tetap terkirim', async () => {
   const sock = mockSock({ rejectInteractive: true });
   await menu.renderMainMenu(ctxWith(sock));
 
   assert.equal(sock.terkirim.length, 1);
   assert.equal(sock.terkirim[0].content.text !== undefined, true);
-  assert.match(sock.terkirim[0].content.text, /Kategori/);
-  assert.match(sock.terkirim[0].content.text, /\.menu/);
+  assert.match(sock.terkirim[0].content.text, /Status Kamu/);
+  assert.match(sock.terkirim[0].content.text, /Info Bot/);
 });
 
 test('sendCarousel: kartu tanpa gambar disaring, kosong → null', async () => {

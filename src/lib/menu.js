@@ -86,7 +86,12 @@ function chunk(list, size) {
   return pages;
 }
 
-/** .menu — status user + info bot + carousel kategori. */
+/**
+ * .menu — kartu menu asli (SATU pesan interaktif): banner + status user +
+ * info bot + satu tombol dropdown "Buka Menu" berisi semua command per
+ * kategori (ketuk baris = command langsung jalan). Carousel hanya untuk
+ * .allmenu — owner minta menu utama tetap satu kartu seperti semula.
+ */
 export async function renderMainMenu(ctx) {
   const { sock, m, user, isOwner, isPremium, pushname } = ctx;
   const greeting = greetingByHour();
@@ -120,45 +125,48 @@ ${box('Status Kamu', [
 
 ${box('Info Bot', infoLines)}
 
-Geser kartu kategori di bawah, lalu ketuk tombol untuk membuka daftar fitur. ✦`;
+Semua command ada di sheet — ketuk tombol di bawah. ✦`;
 
-  const entries = categoryEntries(reg, plg);
-  const cards = [];
-  for (const { cat, meta, items } of entries) {
-    const preview = items.slice(0, 6).map((it) => `◉ .${it.cmd} ${marksOf(it)}`.trimEnd());
-    if (items.length > 6) preview.push(`… +${items.length - 6} fitur lainnya`);
-    cards.push({
-      header: await categoryHeader(cat, meta, `${items.length} fitur`, `${items.length} FITUR`),
-      body: `${box(meta.label, preview)}\n\n${items.length} fitur · geser untuk kategori lain`,
-      footer: `${meta.label} · ketuk untuk buka`,
-      buttons: [
-        { type: 'quick_reply', id: `.menu ${cat}`, text: `📂 Buka ${meta.label}` },
-        { type: 'quick_reply', id: '.allmenu', text: '📋 Semua Menu' },
-      ],
+  // Button list: section = kategori, baris = command primary (ketuk = jalan).
+  const sections = [];
+  for (const [cat, meta] of Object.entries(CATEGORY_META)) {
+    const items = cat === 'plugin' ? plg : reg[cat] || [];
+    if (!items.length) continue;
+    sections.push({
+      title: meta.label,
+      rows: items.map((it) => ({
+        id: `.${it.cmd}`,
+        title: `.${it.cmd} ${marksOf(it)}`.trimEnd(),
+      })),
     });
   }
 
-  const sent = await sendCarousel(sock, m.chat, {
-    body,
-    footer: FOOTER,
-    cards,
-    contextInfo: styleContext(),
-    quoted: m,
-  });
-  if (sent) return sent;
-
-  const fallbackRows = entries.map(
-    ({ meta, items }) => `◉ ${meta.label}: ${items.length} fitur`,
-  );
-  console.error('Menu carousel gagal, fallback teks.');
-  return sock.sendMessage(
-    m.chat,
-    {
-      text: `${body}\n\n${box('Kategori', fallbackRows)}\n\nKetik .menu <kategori> untuk membuka daftar fitur.`,
-      contextInfo: styleContext(),
-    },
-    { quoted: m },
-  );
+  try {
+    return await sock.sendMessage(
+      m.chat,
+      {
+        interactive: {
+          header: { image: { url: thumbnail } },
+          body,
+          footer: '◇ Shiro MD ◇',
+          nativeFlow: {
+            buttons: [{ type: 'single_select', title: '📂 Buka Menu', sections }],
+          },
+        },
+        contextInfo: styleContext(),
+      },
+      { quoted: m },
+    );
+  } catch (err) {
+    // Host thumbnail mati/404 — dekorasi tidak boleh membunuh command;
+    // menu tetap sampai sebagai teks (fallback asli sebelum carousel).
+    console.error('Menu interactive gagal, fallback teks:', err.message);
+    return sock.sendMessage(
+      m.chat,
+      { text: body, contextInfo: styleContext() },
+      { quoted: m },
+    );
+  }
 }
 
 /** .menu <kategori> — carousel halaman daftar fitur kategori. */
