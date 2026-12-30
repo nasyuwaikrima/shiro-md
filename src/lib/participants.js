@@ -1,6 +1,7 @@
 // Handler event group-participants.update: welcome, goodbye, promote, demote.
-// Welcome bisa custom per grup (fitur premium — placeholder {user} {grup}
-// {total} dipakai di sini).
+// Welcome custom berjenjang via getGroupConfig(): org → workspace → grup
+// (groups.json / .welcomeset) — paling spesifik menang. Placeholder
+// {user} {grup} {total} dipakai di sini.
 //
 // Desain pesan biasa v2 (approve 30 Des): semua event grup = kartu
 // interaktif bentuk .groupinfo — header foto grup (fallback banner bot) +
@@ -9,7 +10,7 @@
 
 import { thumbnail } from '../config.js';
 import { state } from '../state.js';
-import { getGroup } from './groups.js';
+import { getGroupConfig } from './organization.js';
 import { AlertMessage } from './alert.js';
 import { box } from './style.js';
 import { createLogger } from '../infrastructure/logger/logger.js';
@@ -62,7 +63,7 @@ export default async function GroupParticipants(conn, { id, participants, action
       switch (action) {
         case 'add': {
           if (!state.welcome) return;
-          const custom = getGroup(id).customWelcome;
+          const custom = getGroupConfig(id).customWelcome;
           if (custom) {
             // Template custom owner/premium — teks apa adanya, tanpa kotak.
             const teks = custom
