@@ -284,3 +284,24 @@ export function updateOrgOwner(orgId, jid) {
   save();
   return { ...org };
 }
+
+/**
+ * Jam tenang berjenjang (quietStart/quietEnd jam WIB dari config efektif).
+ * `now` bisa disuntik untuk test. Rentang boleh melewati tengah malam
+ * (22 → 6); start == end dianggap mati.
+ */
+export function isQuietHours(groupId, now = Date.now()) {
+  const cfg = getGroupConfig(groupId);
+  const { quietStart, quietEnd } = cfg;
+  if (
+    quietStart == null || quietEnd == null ||
+    quietStart === quietEnd ||
+    quietStart < 0 || quietStart > 23 || quietEnd < 0 || quietEnd > 23
+  ) {
+    return false;
+  }
+  const hour = new Date(now + 7 * 3600_000).getUTCHours();
+  return quietStart < quietEnd
+    ? hour >= quietStart && hour < quietEnd
+    : hour >= quietStart || hour < quietEnd;
+}

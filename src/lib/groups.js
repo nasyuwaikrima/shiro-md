@@ -31,6 +31,8 @@ export function getGroup(id) {
       antilink: false,
       customWelcome: null,
       customGoodbye: null,
+      quietStart: null,
+      quietEnd: null,
       addedAt: Date.now(),
     };
     save();
@@ -94,6 +96,18 @@ export function setCustomGoodbye(id, text) {
   g.customGoodbye = text ? String(text).slice(0, 500) : null;
   save();
   return g.customGoodbye;
+}
+
+/**
+ * Jam tenang per grup (jam WIB 0-23, boleh lewat tengah malam).
+ * start/end null = mati. Validasi rentang di command, modul ini murni data.
+ */
+export function setQuiet(id, start, end) {
+  const g = getGroup(id);
+  g.quietStart = start ?? null;
+  g.quietEnd = end ?? null;
+  save();
+  return { quietStart: g.quietStart, quietEnd: g.quietEnd };
 }
 
 /** Semua grup premium aktif (untuk banlist ala owner / debug). */

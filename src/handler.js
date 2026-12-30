@@ -22,7 +22,7 @@ import { cekJawaban } from './lib/games.js';
 import { tanyaShiro, teksDariMention, bolehTanya } from './lib/ai.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
 import { isPremiumGroup } from './lib/groups.js';
-import { getGroupConfig, resolveGroupOrg } from './lib/organization.js';
+import { getGroupConfig, isQuietHours, resolveGroupOrg } from './lib/organization.js';
 import { cacheGroupMetadata } from './core/store.js';
 import { wasSentByUs } from './core/socket-extras.js';
 import { handlePlugins, pluginMatches, loadPlugins } from './core/plugin-loader.js';
@@ -243,20 +243,23 @@ export default async function handler(sock, m) {
       }
       // Peringatan TANPA quote pesan asli — kutipan masih menampilkan link
       // yang sudah terhapus. Pelanggar ditag via mention PN (mention @lid
-      // terbukti di-drop senyap WhatsApp — insiden 29 Des).
-      const pelanggarJid = senderNumbers.find((j) => j.endsWith('@s.whatsapp.net'));
-      const contextInfo = styleContext();
-      if (pelanggarJid) {
-        contextInfo.mentionedJid = [pelanggarJid];
-        await sock.sendMessage(m.chat, {
-          text: `⚠️ @${pelanggarJid.split('@')[0]} link grup terdeteksi & dihapus (antilink ON).`,
-          contextInfo,
-        }).catch(() => {});
-      } else {
-        await sock.sendMessage(m.chat, {
-          text: '⚠️ Link grup terdeteksi & dihapus (antilink ON).',
-          contextInfo,
-        }).catch(() => {});
+      // terbukti di-drop senyap WhatsApp — insiden 29 Des). Jam tenang:
+      // penghapusan tetap jalan, peringatan saja yang disenyapkan.
+      if (!isQuietHours(m.chat)) {
+        const pelanggarJid = senderNumbers.find((j) => j.endsWith('@s.whatsapp.net'));
+        const contextInfo = styleContext();
+        if (pelanggarJid) {
+          contextInfo.mentionedJid = [pelanggarJid];
+          await sock.sendMessage(m.chat, {
+            text: `⚠️ @${pelanggarJid.split('@')[0]} link grup terdeteksi & dihapus (antilink ON).`,
+            contextInfo,
+          }).catch(() => {});
+        } else {
+          await sock.sendMessage(m.chat, {
+            text: '⚠️ Link grup terdeteksi & dihapus (antilink ON).',
+            contextInfo,
+          }).catch(() => {});
+        }
       }
       return;
     }

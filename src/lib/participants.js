@@ -10,7 +10,7 @@
 
 import { thumbnail } from '../config.js';
 import { state } from '../state.js';
-import { getGroupConfig } from './organization.js';
+import { getGroupConfig, isQuietHours } from './organization.js';
 import { AlertMessage } from './alert.js';
 import { box } from './style.js';
 import { createLogger } from '../infrastructure/logger/logger.js';
@@ -41,6 +41,10 @@ export default async function GroupParticipants(conn, { id, participants, action
 
     const card = new AlertMessage(conn, { chat: id });
 
+    // Jam tenang: kartu event grup (welcome/goodbye/promote/demote) tidak
+    // dikirim — grup benar-benar hening. Keamanan (antilink) tetap jalan.
+    const senyap = isQuietHours(id);
+
     for (const jid of jids) {
       const sisaMember = action === 'remove' ? totalMember - 1 : totalMember;
       const number = jid.split('@')[0];
@@ -62,6 +66,7 @@ export default async function GroupParticipants(conn, { id, participants, action
 
       switch (action) {
         case 'add': {
+          if (senyap) break;
           if (!state.welcome) return;
           const custom = getGroupConfig(id).customWelcome;
           if (custom) {
@@ -85,6 +90,7 @@ export default async function GroupParticipants(conn, { id, participants, action
         }
 
         case 'remove': {
+          if (senyap) break;
           if (!state.goodbye) return;
           const customBye = getGroupConfig(id).customGoodbye;
           if (customBye) {
@@ -107,6 +113,7 @@ export default async function GroupParticipants(conn, { id, participants, action
         }
 
         case 'promote': {
+          if (senyap) break;
           if (!authorJid) return;
           const list = [authorJid, ...mentions];
           await kirim(
@@ -121,6 +128,7 @@ export default async function GroupParticipants(conn, { id, participants, action
         }
 
         case 'demote': {
+          if (senyap) break;
           if (!authorJid) return;
           const list = [authorJid, ...mentions];
           await kirim(

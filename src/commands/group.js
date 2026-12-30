@@ -7,6 +7,7 @@ import {
   setAntilink,
   setCustomWelcome,
   setCustomGoodbye,
+  setQuiet,
 } from '../lib/groups.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
 import { botName, thumbnail } from '../config.js';
@@ -437,6 +438,39 @@ export async function handle(ctx) {
 
       setCustomGoodbye(m.chat, text);
       reply('✅ Goodbye custom tersimpan.');
+      return true;
+    }
+
+    case 'quietset': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Jam tenang');
+
+      const g = getGroup(m.chat);
+      if (!text) {
+        return reply(
+          'Jam tenang saat ini: ' +
+            (g.quietStart == null ? 'OFF' : `${g.quietStart}:00–${g.quietEnd}:00 WIB`) +
+            '\nFormat: .quietset 22-6 (boleh lewat tengah malam) atau .quietset off\nSelama jam tenang: welcome/goodbye/peringatan disenyapkan; antilink tetap menghapus.',
+        );
+      }
+      if (/^(off|hapus|reset)$/i.test(text.trim())) {
+        setQuiet(m.chat, null, null);
+        return reply('✅ Jam tenang dimatikan.');
+      }
+
+      const cocok = text.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/);
+      if (!cocok) return reply('Format: .quietset 22-6 atau .quietset off');
+      const mulai = Number(cocok[1]);
+      const selesai = Number(cocok[2]);
+      if (mulai > 23 || selesai > 23 || mulai === selesai) {
+        return reply('Jam harus 0-23 dan mulai ≠ selesai.');
+      }
+
+      setQuiet(m.chat, mulai, selesai);
+      reply(
+        `✅ Jam tenang ${mulai}:00–${selesai}:00 WIB.\nWelcome/goodbye/peringatan disenyapkan — antilink tetap bekerja.`,
+      );
       return true;
     }
 
