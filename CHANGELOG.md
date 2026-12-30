@@ -13,6 +13,12 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   + grace 3 hari, `cancelAtPeriodEnd`, renewal rolling, audit via
   incident log. Keputusan produk terkunci: 30 hari rolling, grace 3 hari,
   renewal dari expiry lama, pembayaran manual (gateway terakhir).
+- **Enforcement (M3)**: langganan aktif kini menutup gate premium —
+  `isPremium` di handler (individual, `premiumFeatures`), kuota harian
+  `dailyLimit` di users.js (top-up langsung saat beli, reset
+  `max(limitMax, kuota)`), premium grup via `groupPremium` di
+  `isPremiumGroup` tanpa menyentuh tier groups.json (compatibility mode
+  sampai migrasi M7; legacy hangus + langganan aktif tetap premium).
 - **SHIRO Coin** (fondasi monetisasi, Pillar 05): ledger pra-bayar
   `data/coins.json` (atomic, audit 50 tx/user) + konversi satu arah ke
   saldo — `.coin` (cek), `.convert <jumlah>` (kurs 1 coin = 100 saldo),
