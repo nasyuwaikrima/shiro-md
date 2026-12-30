@@ -39,6 +39,12 @@ test('commandMeta: alias ter-map, marker limit/prem terbaca', () => {
   assert.equal(registry.isKnownCommand('ngasal'), false);
 });
 
+test('similarCommands: typo dekat ketemu, acak kosong', async () => {
+  assert.ok((await registry.similarCommands('sped')).includes('speed'));
+  assert.ok((await registry.similarCommands('men')).includes('menu'));
+  assert.deepEqual(await registry.similarCommands('zzzzzzzz'), []);
+});
+
 // ---- AI (tanpa network) ----
 
 test('teksDariMention: mention pertama dibuang', () => {

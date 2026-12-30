@@ -37,6 +37,11 @@ export const thumbnail = 'https://shirocloud.nasyuwaikrima.cv/f/shiro/menu';
 export const speedThumb =
   'https://shirocloud.nasyuwaikrima.cv/f/shiro/shirospeed';
 
+/** Banner balasan "command tidak ditemukan" — form Command & Kemiripan
+ *  Command diisi saat kirim (lihat similarityBanner di lib/style.js). */
+export const similarityThumb =
+  'https://shirocloud.nasyuwaikrima.cv/f/shiro/similaritycommand';
+
 /** Avatar fallback kalau user tidak punya foto profil. */
 export const thumb = 'https://files.catbox.moe/3l75pp';
 
