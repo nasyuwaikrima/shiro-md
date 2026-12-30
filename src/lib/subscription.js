@@ -4,6 +4,8 @@
 //   "<subId>": { id, subjectType, subjectId, planId, status,
 //                startsAt, expiresAt, graceUntil, cancelAtPeriodEnd,
 //                notified: { h7, h3, h1, grace },  // M6 reminder state
+//                boughtBy,                         // PN pembeli (Group Pro)
+//                claimedBy, leftAt, legacy,        // trial & lifecycle
 //                createdAt, updatedAt } }
 //
 // Kontrak (ARCHITECTURE.md §11):
@@ -74,7 +76,8 @@ function transit(sub, to, detail) {
  * Buat subscription PENDING untuk subject+plan. Ditolak (null) bila plan
  * tidak ada, target tidak cocok, atau subject masih punya sub aktif/grace.
  *
- * @param {{ subjectType: string, subjectId: string, planId: string }} data
+ * @param {{ subjectType: string, subjectId: string, planId: string,
+ *   boughtBy?: string }} data
  */
 export function createSubscription(data) {
   const plan = getPlan(data?.planId);
@@ -99,6 +102,7 @@ export function createSubscription(data) {
     graceUntil: null,
     cancelAtPeriodEnd: false,
     notified: {},
+    boughtBy: data.boughtBy || null,
     createdAt: now,
     updatedAt: now,
   };
@@ -166,7 +170,7 @@ export function activateSubscription(id) {
  * Perpanjang. Sub masih aktif → durasi ditambah dari expiry lama
  * (renewal tidak merugikan pelanggan setia); expired/grace → dari sekarang.
  */
-export function renewSubscription(id, now = Date.now()) {
+export function renewSubscription(id, now = Date.now(), boughtBy = null) {
   const sub = db[id];
   if (!sub) return null;
   const plan = getPlan(sub.planId);
@@ -176,6 +180,9 @@ export function renewSubscription(id, now = Date.now()) {
   const basis = sub.status === 'active' && sub.expiresAt > now ? sub.expiresAt : now;
   sub.expiresAt = basis + plan.durationDays * DAY;
   sub.cancelAtPeriodEnd = false;
+  // Pembeli baru mengisi boughtBy yang kosong (mis. hasil migrasi legacy);
+  // yang sudah ada tidak ditimpa — benefit milik pembeli pertama.
+  if (boughtBy && !sub.boughtBy) sub.boughtBy = boughtBy;
   if (sub.status !== 'active') sub.status = SUB_STATUS.ACTIVE;
   sub.updatedAt = now;
   audit(sub, `diperpanjang s/d ${new Date(sub.expiresAt).toISOString()}`);
@@ -230,6 +237,22 @@ export function hasEntitlement(subjectId, feature, now = Date.now()) {
 export const FREE_QUOTAS = { groupManageQuota: 5, joinQuota: 0 };
 
 /**
+ * PN pembeli Group Pro aktif untuk sebuah grup — atau null. Sumber
+ * benefit "premium untuk usernya": hanya akun yang membeli/klaim, bukan
+ * seluruh member. Kedaluwursa lazy dulu biar statusnya benar.
+ */
+export function groupPremiumBuyer(subjectId, now = Date.now()) {
+  for (const sub of Object.values(db)) {
+    if (sub.subjectId !== subjectId) continue;
+    if (sub.status === 'active' && now >= sub.expiresAt) lazilyExpire(sub, now);
+    if ((sub.status === 'active' || sub.status === 'grace') && sub.boughtBy) {
+      return sub.boughtBy;
+    }
+  }
+  return null;
+}
+
+/**
  * Angka kuota efektif subject untuk sebuah fitur mingguan.
  * Pelanggan → entitlement paketnya; free → FREE_QUOTAS (fail-closed:
  * fitur yang tidak terdaftar = 0).
@@ -282,6 +305,7 @@ export function activateLegacy({ subjectType, subjectId, planId, days, expiresAt
     graceUntil: null,
     cancelAtPeriodEnd: false,
     notified: {},
+    boughtBy: null,
     legacy: true,
     createdAt: now,
     updatedAt: now,
@@ -402,6 +426,7 @@ export function claimGroupTrial({ subjectType, subjectId, actorId, planId = 'gro
     graceUntil: null,
     cancelAtPeriodEnd: false,
     notified: {},
+    boughtBy: actorId,
     claimedBy: actorId,
     createdAt: now,
     updatedAt: now,

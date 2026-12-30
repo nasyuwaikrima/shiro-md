@@ -82,7 +82,7 @@ export function listOrders(filter = {}) {
  * bila plan salah, target tak cocok, sub aktif untuk 'new', atau masih
  * ada order pending yang belum selesai.
  */
-export function createOrder({ subjectType, subjectId, planId, type }) {
+export function createOrder({ subjectType, subjectId, planId, type, boughtBy }) {
   const plan = getPlan(planId);
   if (!plan) return null;
   if (subjectType !== plan.target) return null;
@@ -92,11 +92,13 @@ export function createOrder({ subjectType, subjectId, planId, type }) {
   let sub;
   if (type === 'new') {
     if (getActiveSubscription(subjectId)) return null;
-    sub = createSubscription({ subjectType, subjectId, planId });
+    sub = createSubscription({ subjectType, subjectId, planId, boughtBy });
     if (!sub) return null;
   } else if (type === 'renew') {
     sub = getActiveSubscription(subjectId);
     if (!sub) return null;
+    // Pembeli baru mengisi boughtBy yang kosong; tidak menimpa pembeli pertama.
+    if (boughtBy && !sub.boughtBy) sub.boughtBy = boughtBy;
   } else {
     return null;
   }
@@ -112,6 +114,7 @@ export function createOrder({ subjectType, subjectId, planId, type }) {
     type,
     status: ORDER_STATUS.PENDING,
     amount: plan.price,
+    boughtBy: boughtBy || null,
     createdAt: now,
     updatedAt: now,
     resolvedBy: null,
