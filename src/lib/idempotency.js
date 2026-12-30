@@ -11,9 +11,9 @@
 // unik per chat, jadi replay command yang sama (id sama) tertolak walau
 // proses sudah restart. Entri kedaluwarsa dibuang saat load + sweep.
 
-import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR } from '../paths.js';
+import { JsonStore } from '../infrastructure/storage/json-store.js';
 import { createLogger } from '../infrastructure/logger/logger.js';
 
 const log = createLogger('idempotency');
@@ -25,30 +25,23 @@ const KEY_TTL_MS = 24 * 3600_000;
 /** Cap entri — evicts terlama saat lewat (memory & file terikat). */
 const MAX_KEYS = 5000;
 
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+const store = new JsonStore({ file: IDEMPOTENCY_DB });
 
 /** @type {Map<string, number>} key → expiry epoch ms */
-let db = new Map();
+const db = new Map();
 
 function load() {
-  try {
-    const raw = JSON.parse(fs.readFileSync(IDEMPOTENCY_DB, 'utf8'));
-    const now = Date.now();
-    for (const [key, expiresAt] of Object.entries(raw)) {
-      if (typeof expiresAt === 'number' && expiresAt > now) {
-        db.set(key, expiresAt);
-      }
+  const raw = store.load();
+  const now = Date.now();
+  for (const [key, expiresAt] of Object.entries(raw)) {
+    if (typeof expiresAt === 'number' && expiresAt > now) {
+      db.set(key, expiresAt);
     }
-  } catch {
-    // belum ada / korup — mulai kosong (file lama tidak berisi data kritis)
   }
 }
 
 function save() {
-  const obj = Object.fromEntries(db);
-  const tmp = `${IDEMPOTENCY_DB}.tmp-${process.pid}`;
-  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2));
-  fs.renameSync(tmp, IDEMPOTENCY_DB);
+  store.write(Object.fromEntries(db));
 }
 
 load();

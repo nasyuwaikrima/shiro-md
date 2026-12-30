@@ -21,6 +21,7 @@ import handler from './handler.js';
 import { sweepBans } from './lib/bans.js';
 import { sweepGroups } from './lib/groups.js';
 import { sweepIdempotency } from './lib/idempotency.js';
+import { snapshotDataDir, BACKUP_INTERVAL_MS } from './infrastructure/storage/backup-manager.js';
 import { MessageDeduplicator } from './core/message-deduplicator.js';
 import { MessageQueue } from './core/message-queue.js';
 import { installProcessGuards, markRunning, onShutdown, shutdown, runtime } from './core/lifecycle.js';
@@ -133,10 +134,15 @@ sock.ev.on('groups.update', async (updates) => {
 
 // ---- Sweep kedaluwarsa (ban & premium grup) tiap jam — lazy check di
 // handler tetap ada; sweep merapikan JSON tanpa menunggu dibaca. ----
+let lastBackup = 0;
 const sweeper = setInterval(() => {
   sweepBans();
   sweepGroups();
   sweepIdempotency();
+  if (Date.now() - lastBackup >= BACKUP_INTERVAL_MS) {
+    lastBackup = Date.now();
+    snapshotDataDir();
+  }
 }, 3600_000);
 sweeper.unref?.();
 onShutdown(() => clearInterval(sweeper), 'sweeper');

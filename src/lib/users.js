@@ -5,14 +5,13 @@
 // Tulis selalu atomic (tmp + rename) — crash di tengah penulisan tidak
 // boleh meninggalkan users.json setengah jadi (database satu-satunya).
 
-import fs from 'node:fs';
-import path from 'node:path';
-import { DATA_DIR, USERS_DB } from '../paths.js';
+import { USERS_DB } from '../paths.js';
+import { JsonStore } from '../infrastructure/storage/json-store.js';
 
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-if (!fs.existsSync(USERS_DB)) fs.writeFileSync(USERS_DB, '{}');
+// JsonStore: atomic write, recovery dari .bak saat korup, snapshot migrasi.
+const store = new JsonStore({ file: USERS_DB });
 
-let db = JSON.parse(fs.readFileSync(USERS_DB, 'utf8'));
+let db = store.load();
 
 /** Limit harian default user baru. */
 export const LIMIT_MAX = 20;
@@ -77,11 +76,7 @@ function applyDailyReset(user) {
 }
 
 export function loadDB() {
-  try {
-    db = JSON.parse(fs.readFileSync(USERS_DB, 'utf8'));
-  } catch {
-    db = {};
-  }
+  db = store.load();
 }
 
 // db in-memory = satu sumber kebenaran selama proses hidup; bot adalah
@@ -89,11 +84,8 @@ export function loadDB() {
 // ulang di tengah operasi membuat referensi user yang sudah dipegang
 // pemanggil menjadi stale (mutasinya hilang saat saveDB menulis objek baru).
 
-/** Tulis atomic: tmp lalu rename — rename di POSIX itu atomik. */
 export function saveDB() {
-  const tmp = `${USERS_DB}.tmp-${process.pid}`;
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-  fs.renameSync(tmp, USERS_DB);
+  store.write(db);
 }
 
 export function getUser(id) {

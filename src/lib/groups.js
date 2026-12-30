@@ -11,23 +11,15 @@
 //
 // Kedaluwarsa premium dicek lazy (tiap isPremiumGroup) + sweep berkala.
 
-import fs from 'node:fs';
-import { DATA_DIR, GROUPS_DB } from '../paths.js';
+import { GROUPS_DB } from '../paths.js';
+import { JsonStore } from '../infrastructure/storage/json-store.js';
 
-if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-
-let db = (() => {
-  try {
-    return JSON.parse(fs.readFileSync(GROUPS_DB, 'utf8'));
-  } catch {
-    return {};
-  }
-})();
+// JsonStore: atomic write, recovery dari .bak saat korup, snapshot migrasi.
+const store = new JsonStore({ file: GROUPS_DB });
+const db = store.load();
 
 function save() {
-  const tmp = `${GROUPS_DB}.tmp-${process.pid}`;
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-  fs.renameSync(tmp, GROUPS_DB);
+  store.write(db);
 }
 
 /** Data grup — dibuat otomatis (tier free) kalau belum ada. */
