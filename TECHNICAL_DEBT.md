@@ -14,13 +14,13 @@
 | TD-06 | `loadPlugins()` re-import semua plugin tiap pesan (cache-busting) — I/O berulang + pertumbuhan module registry | F-10 | P0 | ✅ Phase 03 (fingerprint mtime+size, scan throttle) |
 | TD-07 | Tidak ada validasi/rollback plugin: `.addplugin` menimpa tanpa cadangan versi lama | F-12 | P1 | ✅ Phase 03 (reload transaksional + `.bak` + validasi export) |
 | TD-08 | Tidak ada timeout eksekusi plugin — plugin macet memblokir pemrosesan pesan lain | F-11 | P1 | ✅ Phase 03 (timeout 30s default, env override) |
-| TD-09 | Tiga modul storage copy-paste pola baca/tulis yang sama | F-14 | P1 | Phase 04 |
-| TD-10 | JSON korup saat import → fallback `{}` tanpa mem-backup file rusak (data hilang senyap) | F-15 | P0 | Phase 04 |
-| TD-11 | Tidak ada backup data berkala & tanpa versi schema/migration framework | F-16 | P1 | Phase 04 |
+| TD-09 | Tiga modul storage copy-paste pola baca/tulis yang sama | F-14 | P1 | ✅ Phase 04 (JsonStore terpusat; users/bans/groups/idempotency migrated) |
+| TD-10 | JSON korup saat import → fallback `{}` tanpa mem-backup file rusak (data hilang senyap) | F-15 | P0 | ✅ Phase 04 (arsip `.corrupt-*` + recovery `.bak`) |
+| TD-11 | Tidak ada backup data berkala & tanpa versi schema/migration framework | F-16 | P1 | ✅ Phase 04 (backup manager + meta sidecar + migrasi ber-snapshot) |
 | TD-12 | Tidak ada state machine koneksi / reconnect count / health tracking | F-05 | P1 | Phase 05 |
 | TD-13 | Test flat tanpa pemisahan unit/integration/regression; nol uji concurrency, failure-injection, recovery | F-21 | P1 | Phase 06 |
 | TD-14 | Tidak ada metrics runtime & command diagnostik (`.health`, `.plugins`, `.logs`) | F-20 | P1 | Phase 07 |
-| TD-15 | `readJidSet` baca disk untuk owner/premium setiap pesan | audit §4 | P2 | Phase 04 (cache di store) |
+| TD-15 | `readJidSet` baca disk untuk owner/premium setiap pesan | audit §4 | P2 | ✅ Phase 04 (cache roster fingerprint mtime+size) |
 | TD-16 | `store.loadMessage` linear scan O(n) sampai 5000 pesan | audit ARCHITECTURE | P2 | Phase 06 (index id) |
 | TD-17 | API key NVIDIA hardcoded fallback di config.js (ter-commit) | F-23 | P2 | Keputusan owner (R-06) |
 
