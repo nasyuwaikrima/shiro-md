@@ -148,7 +148,7 @@ Semua command ada di sheet — ketuk tombol di bawah. ✦`;
         interactive: {
           header: { image: { url: thumbnail } },
           body,
-          footer: '◇ Shiro MD ◇',
+          footer: FOOTER,
           nativeFlow: {
             buttons: [{ type: 'single_select', title: '📂 Buka Menu', sections }],
           },

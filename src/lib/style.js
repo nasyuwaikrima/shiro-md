@@ -136,7 +136,7 @@ export async function similarityBanner({ command, similar = [] }) {
     );
 
     const items = similar.length
-      ? similar.slice(0, 3).map((c) => `• ${c}`)
+      ? similar.slice(0, 3).map((c) => `◉ ${c}`)
       : ['Tidak ada command mirip'];
     const n = items.length;
     const firstY =
