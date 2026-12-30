@@ -6,6 +6,8 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- Security overview: `.security` (owner) — insiden 24 jam per type, total
+  tersimpan, ban aktif + tiga terbaru. Melengkapi `.incidents` (detail).
 - Eskalasi antilink otomatis: config `antilinkKick` (berjenjang) —
   pelanggar ke-N di-kick otomatis (mis. `.org setorg antilinkKick 3`),
   hitungan dari incident log; kick superadmin gagal dengan aman dan

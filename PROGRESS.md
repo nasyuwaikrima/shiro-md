@@ -52,7 +52,7 @@
 ## Progress per Pillar (0-100%)
 | Pillar | Progress | Catatan |
 |--------|----------|---------|
-| 01 — Guardian Security System | 95% | Antilink, incident log, eskalasi kick otomatis jalan. Sisa: dashboard keamanan. |
+| 01 — Guardian Security System | 98% | Antilink + eskalasi, incident log, security overview jalan. Sisa: recovery otomatis lanjutan. |
 | 02 — Silent Group Experience | 55% | Pacing, welcome/goodbye, jam tenang berjenjang jalan. Sisa: dedup notifikasi & preferensi per-user. |
 | 03 — Multi-Group Management | 55% | Data layer organization→workspace→groups selesai + test. Butuh command UI & config profile. |
 | 04 — Owner Control Center | 10% | Desain UI konsep. Butuh database & API. |
