@@ -221,8 +221,9 @@ export default async function handler(sock, m) {
     // ---- Antilink (grup premium ATAU grup terdaftar organisasi) ----
     // Link invite grup dari non-admin dihapus. Butuh bot admin (wewenang
     // delete). Admin & owner lolos — mereka berhak share link.
-    // Config organisasi = kontrol terpusat owner bot: .org set antilink on
-    // berlaku untuk semua grup dalam org, tanpa peduli tier grup.
+    // Config organisasi = kontrol terpusat owner bot: .org setorg antilink
+    // on berlaku untuk semua grup dalam org, tanpa peduli tier grup;
+    // .org set antilink on hanya grup ini.
     if (
       isGroup &&
       !isAdmins &&
