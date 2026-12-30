@@ -125,3 +125,16 @@ test('promote: mention author + target', async () => {
     '6281@s.whatsapp.net',
   ]);
 });
+
+test('jam tenang: welcome disenyapkan (window mengikuti jam sekarang)', async () => {
+  const h = new Date(Date.now() + 7 * 3600_000).getUTCHours();
+  const o = organization.findOrganization('Org Welcome');
+  assert.ok(o);
+  organization.updateOrgConfig(o.id, { quietStart: h, quietEnd: (h + 1) % 24 });
+
+  const conn = mockConn();
+  await GroupParticipants(conn, event); // add di dalam jam tenang
+  assert.equal(conn.terkirim.length, 0);
+
+  organization.updateOrgConfig(o.id, { quietStart: null, quietEnd: null });
+});

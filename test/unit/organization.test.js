@@ -137,3 +137,29 @@ test('resolveGroupOrg: terdaftar → ringkasan org+ws, di luar → null', () => 
   assert.equal(loc.workspaceId, ws.id);
   assert.equal(organization.resolveGroupOrg('000@g.us'), null);
 });
+
+test('isQuietHours: rentang harian, wrap tengah malam, mati', () => {
+  const o = organization.createOrganization('Org Quiet', '628001');
+  const ws = organization.addWorkspace(o.id, 'WSQ', '628001');
+  organization.addGroup(ws.id, 'quiet@g.us', 'G');
+  const wib = (h) => Date.UTC(2026, 0, 1, h - 7); // jam WIB → ms
+
+  // belum diset → mati
+  assert.equal(organization.isQuietHours('quiet@g.us', wib(23)), false);
+
+  organization.updateOrgConfig(o.id, { quietStart: 22, quietEnd: 6 });
+  assert.equal(organization.isQuietHours('quiet@g.us', wib(23)), true);
+  assert.equal(organization.isQuietHours('quiet@g.us', wib(2)), true);
+  assert.equal(organization.isQuietHours('quiet@g.us', wib(6)), false); // end eksklusif
+  assert.equal(organization.isQuietHours('quiet@g.us', wib(12)), false);
+
+  organization.updateOrgConfig(o.id, { quietStart: 9, quietEnd: 17 });
+  assert.equal(organization.isQuietHours('quiet@g.us', wib(10)), true);
+  assert.equal(organization.isQuietHours('quiet@g.us', wib(18)), false);
+
+  // start == end → mati; hapus key → turun ke basis (null) → mati
+  organization.updateOrgConfig(o.id, { quietStart: 9, quietEnd: 9 });
+  assert.equal(organization.isQuietHours('quiet@g.us', wib(10)), false);
+  organization.updateOrgConfig(o.id, { quietStart: null, quietEnd: null });
+  assert.equal(organization.isQuietHours('quiet@g.us', wib(10)), false);
+});
