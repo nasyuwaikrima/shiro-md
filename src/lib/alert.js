@@ -115,7 +115,7 @@ export class AlertMessage {
   }
 
   ownerAccesAlert(text) {
-    return this.send(text, '👑 KHUSUS OWNER', 'owner');
+    return this.send(text, '👑 OWNER ACCESS ONLY', 'owner');
   }
 
   /** Kirim sticker processing; false kalau aset hilang/kirim gagal. */
@@ -137,15 +137,15 @@ export class AlertMessage {
   async proccessAlert(text) {
     const sent = await this.sendProcessingSticker();
     if (sent) return sent;
-    return this.send(text, '⏳ SEDANG DIPROSES', 'processing');
+    return this.send(text, '⏳ PROCESSING REQUEST', 'processing');
   }
 
   queryAlert(text) {
-    return this.send(text, '⚠️ INPUT DIBUTUHKAN', 'input');
+    return this.send(text, '⚠️ INPUT REQUIRED', 'input');
   }
 
   premiumAlert(text) {
-    return this.send(text, '💎 FITUR PREMIUM', 'premium');
+    return this.send(text, '💎 PREMIUM FEATURE', 'premium');
   }
 
   limitAlert(text) {
@@ -153,6 +153,6 @@ export class AlertMessage {
   }
 
   systemErrorAlert(text) {
-    return this.send(text, '⚠️ KESALAHAN SISTEM', 'error');
+    return this.send(text, '⚠️ SYSTEM ERROR', 'error');
   }
 }

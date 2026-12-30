@@ -48,10 +48,9 @@ test('welcome: kartu ke grup, header fallback banner, mention PN', async () => {
 
   const kartu = content.interactive;
   assert.equal(kartu.header.image.url, config.thumbnail); // foto grup gagal → banner
-  // Judul kartu = event; nama grup pindah ke kotak isi.
-  assert.match(kartu.body, /【 👋 Welcome 】/);
-  assert.match(kartu.body, /「 Shiro Group 」/);
-  assert.match(kartu.body, /@6281 baru join/);
+  assert.match(kartu.body, /【 Shiro Group 】/);
+  assert.match(kartu.body, /👋 Welcome/);
+  assert.match(kartu.body, /@6281 join/);
   assert.equal(kartu.footer, '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇');
   assert.deepEqual(content.contextInfo.mentionedJid, ['6281@s.whatsapp.net']);
 });

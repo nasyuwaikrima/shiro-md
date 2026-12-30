@@ -42,7 +42,7 @@ test('.menu: satu kartu (banner + status + dropdown Buka Menu), bukan carousel',
   const { body, footer, header, nativeFlow, carousel } = pesan.interactive;
   assert.match(body, /Status Kamu/);
   assert.match(body, /Info Bot/);
-  assert.equal(footer, '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇');
+  assert.equal(footer, '◇ Shiro MD ◇');
   assert.ok(header?.image?.url, 'banner header berupa URL gambar');
   // Menu utama bukan carousel lagi — carousel hanya untuk .allmenu.
   assert.equal(carousel, undefined);

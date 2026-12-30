@@ -56,9 +56,6 @@ export default async function GroupParticipants(conn, { id, participants, action
           quoted: null,
         });
 
-      // Judul kartu = nama event (pola sama dengan kartu hasil command:
-      // tujuan di judul 【 】, konteks di kotak) — dulu judul kartu berisi
-      // nama grup, tidak konsisten dengan permukaan lain.
       switch (action) {
         case 'add': {
           if (!state.welcome) return;
@@ -69,12 +66,12 @@ export default async function GroupParticipants(conn, { id, participants, action
               .replaceAll('{user}', `@${number}`)
               .replaceAll('{grup}', subject)
               .replaceAll('{total}', String(sisaMember));
-            await kirim('👋 Welcome', teks, mentions);
+            await kirim(subject, teks, mentions);
           } else {
             await kirim(
-              '👋 Welcome',
-              box(subject, [
-                `@${number} baru join`,
+              subject,
+              box('👋 Welcome', [
+                `@${number} join di *${subject}*`,
                 `👥 Member sekarang: ${sisaMember}`,
               ]),
               mentions,
@@ -86,8 +83,8 @@ export default async function GroupParticipants(conn, { id, participants, action
         case 'remove':
           if (!state.goodbye) return;
           await kirim(
-            '👋 Goodbye',
-            box(subject, [
+            subject,
+            box('👋 Goodbye', [
               `@${number} sudah keluar`,
               `👥 Sisa member: ${sisaMember}`,
             ]),
@@ -99,10 +96,10 @@ export default async function GroupParticipants(conn, { id, participants, action
           if (!authorJid) return;
           const list = [authorJid, ...mentions];
           await kirim(
-            '👑 Promote',
-            box(subject, [
+            subject,
+            box('👑 Promote', [
               `@${authorJid.split('@')[0]} promote @${number}`,
-              'jadi admin grup',
+              `jadi admin *${subject}*`,
             ]),
             list,
           );
@@ -113,10 +110,9 @@ export default async function GroupParticipants(conn, { id, participants, action
           if (!authorJid) return;
           const list = [authorJid, ...mentions];
           await kirim(
-            '🚫 Demote',
-            box(subject, [
+            subject,
+            box('🚫 Demote', [
               `@${authorJid.split('@')[0]} demote @${number}`,
-              'jadi anggota',
             ]),
             list,
           );
