@@ -33,6 +33,7 @@ data/idempotency.json
 
 # Data komunitas — berisi nomor owner/admin (data runtime, bukan kode)
 data/organizations.json
+data/incidents.json
 
 # OS
 .DS_Store

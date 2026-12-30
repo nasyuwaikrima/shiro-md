@@ -1,0 +1,52 @@
+// Test incident log — jejak audit aksi keamanan.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { importWithTestData } from '../helper.js';
+
+const { incidents, bans } = await importWithTestData([
+  'src/lib/incidents.js',
+  'src/lib/bans.js',
+]);
+
+test('recordIncident: tersimpan dengan id unik, list terbaru dulu', () => {
+  const a = incidents.recordIncident({
+    type: 'antilink', chat: 'g1@g.us', actor: 'a@s', target: 't@s', detail: 'x',
+  });
+  const b = incidents.recordIncident({ type: 'ban', actor: 'o@s', target: 't@s', detail: 'permanen' });
+  assert.ok(a && b && a !== b);
+
+  const list = incidents.listIncidents(2);
+  assert.equal(list[0].id, b); // terbaru dulu
+  assert.equal(list[1].id, a);
+  assert.equal(list[1].type, 'antilink');
+  assert.equal(incidents.countIncidents(), 2);
+});
+
+test('recordIncident: tanpa type → null (dibuang)', () => {
+  assert.equal(incidents.recordIncident({}), null);
+});
+
+test('cap FIFO 500: entri terlama dibuang, terbaru utuh', () => {
+  for (let i = 0; i <= 500; i++) {
+    incidents.recordIncident({
+      type: 'tes', chat: 'c', actor: 'a', target: 't', detail: String(i),
+    });
+  }
+  assert.equal(incidents.countIncidents(), 500);
+  assert.equal(incidents.listIncidents(1)[0].detail, '500');
+});
+
+test('ban/unban lewat bans.js otomatis tercatat sebagai insiden', () => {
+  bans.banUser('628100000777', { reason: 'spam', by: '628999' });
+  bans.unbanUser('628100000777');
+
+  const list = incidents.listIncidents(4);
+  const tipe = list.map((i) => i.type);
+  assert.ok(tipe.includes('ban') && tipe.includes('unban'));
+
+  const unban = list.find((i) => i.type === 'unban');
+  assert.equal(unban.target, '628100000777@s.whatsapp.net');
+  const ban = list.find((i) => i.type === 'ban');
+  assert.equal(ban.actor, '628999@s.whatsapp.net');
+  assert.equal(ban.detail, 'permanen');
+});

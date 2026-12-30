@@ -6,6 +6,9 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- Incident log (Pillar 01): jejak audit aksi keamanan — antilink
+  (penghapusan link), ban/unban — tercatat di `data/incidents.json`
+  (gitignored, cap FIFO 500). Review via `.incidents [jumlah]` (owner).
 - Jam tenang (quiet hours) berjenjang: `quietStart`/`quietEnd` (jam WIB,
   boleh lewat tengah malam) via `.org setorg/setws/set` atau `.quietset
   22-6` per grup premium. Selama jam tenang welcome/goodbye/kartu

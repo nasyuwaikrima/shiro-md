@@ -1,0 +1,70 @@
+// Incident log — jejak audit aksi keamanan (Pillar 01).
+//
+// data/incidents.json: { "<id>": { at, type, chat, actor, target, detail } }
+//
+// Semua aksi keamanan melewati satu pintu ini supaya owner bisa meninjau
+// kembali keputusan bot (link dihapus, ban/unban) tanpa menggali log JSONL.
+// Cap FIFO 500 entri — log audit, bukan arsip permanen; forensik berat
+// tetap di file log. Data berisi nomor → gitignored.
+//
+// Tulis atomic via JsonStore (pola modul data lain). Single-writer by design.
+
+import { randomUUID } from 'node:crypto';
+import { INCIDENTS_DB } from '../paths.js';
+import { JsonStore } from '../infrastructure/storage/json-store.js';
+
+const MAX_INCIDENTS = 500;
+
+const store = new JsonStore({ file: INCIDENTS_DB });
+const db = store.load();
+
+// Penambah urutan monotonik — tie-break saat dua insiden tercatat di
+// milidetik yang sama (sort by `at` saja tidak menjamin urutan).
+let seq = 0;
+
+function save() {
+  store.write(db);
+}
+
+/**
+ * Catat satu insiden. Field bebas string — pembentukan pesan user ada di
+ * command, di sini murni data. Return id insiden.
+ *
+ * @param {{ type?: string, chat?: string, actor?: string, target?: string, detail?: string }} [opts]
+ */
+export function recordIncident({ type, chat, actor, target, detail } = {}) {
+  if (!type) return null;
+  const id = `inc-${Date.now().toString(36)}-${randomUUID().slice(0, 4)}`;
+  db[id] = {
+    at: Date.now(),
+    seq: ++seq,
+    type: String(type).slice(0, 24),
+    chat: String(chat || '-').slice(0, 64),
+    actor: String(actor || '-').slice(0, 64),
+    target: String(target || '-').slice(0, 64),
+    detail: String(detail || '').slice(0, 200),
+  };
+
+  // Cap FIFO: buang entri terlama (urutan sisip) bila lewat batas.
+  const keys = Object.keys(db);
+  for (const k of keys.slice(0, Math.max(0, keys.length - MAX_INCIDENTS))) {
+    delete db[k];
+  }
+
+  save();
+  return id;
+}
+
+/** Insiden terbaru dulu. limit dibatasi [1, 100]. */
+export function listIncidents(limit = 10) {
+  const n = Math.min(Math.max(1, Number(limit) || 10), 100);
+  return Object.entries(db)
+    .sort((a, b) => b[1].at - a[1].at || b[1].seq - a[1].seq)
+    .slice(0, n)
+    .map(([id, v]) => ({ id, ...v }));
+}
+
+/** Jumlah insiden tersimpan — untuk .health/diagnostic. */
+export function countIncidents() {
+  return Object.keys(db).length;
+}
