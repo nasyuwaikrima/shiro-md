@@ -9,7 +9,7 @@ import {
 } from '../lib/groups.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
 import { botName, thumbnail } from '../config.js';
-import { box } from '../lib/style.js';
+import { box, styleContext } from '../lib/style.js';
 import { ALERT_THUMBS } from '../lib/alert.js';
 
 /** Grup premium? Kalau bukan, kirim promosi upgrade — return true. */
@@ -77,7 +77,7 @@ export async function handle(ctx) {
         {
           text: `Sukses ${action} @${target.split('@')[0]}`,
           mentions: [target],
-          contextInfo: { mentionedJid: [target] },
+          contextInfo: { ...styleContext(), mentionedJid: [target] },
         },
         { quoted: m },
       );
@@ -121,7 +121,10 @@ export async function handle(ctx) {
         {
           text: teks,
           mentions: participants.map((a) => a.id),
-          contextInfo: { mentionedJid: participants.map((a) => a.id) },
+          contextInfo: {
+            ...styleContext(),
+            mentionedJid: participants.map((a) => a.id),
+          },
         },
         { quoted: m },
       );
@@ -141,7 +144,7 @@ export async function handle(ctx) {
         await sock.sendMessage(m.chat, {
           forward: m.quoted.fakeObj,
           mentions,
-          contextInfo: { mentionedJid: mentions },
+          contextInfo: { ...styleContext(), mentionedJid: mentions },
         });
       } else {
         await sock.sendMessage(
@@ -149,7 +152,7 @@ export async function handle(ctx) {
           {
             text: q ? q : '',
             mentions,
-            contextInfo: { mentionedJid: mentions },
+            contextInfo: { ...styleContext(), mentionedJid: mentions },
           },
           { quoted: m },
         );
@@ -270,7 +273,7 @@ export async function handle(ctx) {
       const urlGrup = `https://chat.whatsapp.com/${code}`;
       await sock.sendMessage(
         m.chat,
-        { text: urlGrup, matchedText: urlGrup },
+        { text: urlGrup, matchedText: urlGrup, contextInfo: styleContext() },
         { quoted: m },
       );
       return true;

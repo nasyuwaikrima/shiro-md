@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { OWNER_DB } from '../paths.js';
 import { owner as configOwner, mess } from '../config.js';
 import { state } from '../state.js';
+import { styleContext } from '../lib/style.js';
 import { Case } from '../lib/case-manager.js';
 import {
   banUser,
@@ -341,7 +342,11 @@ export async function handle(ctx) {
       }
       await sock.sendMessage(
         m.chat,
-        { text: teks, mentions: list, contextInfo: { mentionedJid: list } },
+        {
+          text: teks,
+          mentions: list,
+          contextInfo: { ...styleContext(), mentionedJid: list },
+        },
         { quoted: m },
       );
       return true;

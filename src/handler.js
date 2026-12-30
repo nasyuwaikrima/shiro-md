@@ -213,7 +213,15 @@ export default async function handler(sock, m) {
     if (!user) user = createUser(sender);
 
     // ---- Helpers ----
-    const reply = (teks) => sock.sendMessage(m.chat, { text: teks }, { quoted: m });
+    // Semua balasan teks wajib membawa contextInfo gaya Shiro — termasuk
+    // label "Diteruskan dari channel" (forwardedNewsletterMessageInfo),
+    // identitas inti pesan bot. styleContext terbukti delivery-safe.
+    const reply = (teks) =>
+      sock.sendMessage(
+        m.chat,
+        { text: teks, contextInfo: styleContext() },
+        { quoted: m },
+      );
     const alert = new AlertMessage(sock, m);
 
     // ---- Antilink (fitur grup premium) ----
