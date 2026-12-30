@@ -20,6 +20,7 @@ const CATEGORY_FILES = {
   'tools.js': 'tools',
   'utility.js': 'tools',
   'owner.js': 'owner',
+  'diagnostics.js': 'owner',
   'custom.js': 'tambahan',
 };
 
