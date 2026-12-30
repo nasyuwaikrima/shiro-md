@@ -142,7 +142,7 @@ shiro-md/
 | -------- | ------- |
 | Utama    | `.menu` `.allmenu` `.ping` `.runtime` `.totalfitur` `.owner` `.saldo` `.cekidch` |
 | Ekonomi  | `.checkin` `.ref` `.tebak` `.top` `.tf` |
-| Group    | `.promote` `.demote` `.kick` `.open` `.close` `.tagall` `.hidetag` `.linkgc` `.resetlinkgc` `.groupinfo` `.adminlist` |
+| Group    | `.promote` `.demote` `.kick` `.open` `.close` `.tagall` `.hidetag` `.linkgc` `.resetlinkgc` `.groupinfo` `.adminlist` `.quietset` |
 | Owner    | `.welcome` `.goodbye` `.setppbot` `.delppbot` `.autoread` `.self` `.public` `.addowner` `.listowner` `.delowner` `.addcase` `.delcase` `.listcase` `.getcase` `.org` |
 | Tools    | `.remini` `.tourl` `.case2plugin` `.cjs2esm` `.esm2cjs` `.kalk` `.hash` `.b64` `.b64d` `.password` `.qr` `.short` `.cuaca` `.wiki` `.tr` `.ip` `.npm` `.remind` `.sticker` `.toimg` |
 | Download | `.play` `.ytmp3` `.ytmp4` `.ytsearch` `.spotifyplay` `.pin` `.download` `.aio` (+ ±50 situs via aio) |
@@ -194,6 +194,7 @@ grup (.org set)  >  workspace (.org setws)  >  organisasi (.org setorg)
 | `antilink` | `on`/`off` — link invite dari non-admin dihapus otomatis |
 | `customWelcome` | template welcome — placeholder `{user}` `{grup}` `{total}` |
 | `customGoodbye` | template goodbye — `{total}` = sisa member |
+| `quietStart` / `quietEnd` | jam tenang (WIB 0-23, boleh lewat tengah malam) — welcome/goodbye/peringatan disenyapkan; antilink tetap menghapus. Set via `.org setorg quietStart 22` + `.org setorg quietEnd 6`, atau per grup premium: `.quietset 22-6` |
 
 Contoh: `.org setorg antilink on` → semua grup dalam organisasi terlindungi,
 tanpa peduli tier premium grup (keputusan ada di pemilik org). Mengosongkan

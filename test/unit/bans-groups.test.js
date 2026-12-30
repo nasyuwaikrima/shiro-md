@@ -84,4 +84,10 @@ test('unset premium, antilink & welcome custom tersimpan', () => {
   groups.setCustomGoodbye('gc1@g.us', 'Dadah {user}');
   assert.equal(groups.getGroup('gc1@g.us').customGoodbye, 'Dadah {user}');
   assert.equal(groups.setCustomGoodbye('gc1@g.us', null), null);
+
+  groups.setQuiet('gc1@g.us', 22, 6);
+  assert.equal(groups.getGroup('gc1@g.us').quietStart, 22);
+  assert.equal(groups.getGroup('gc1@g.us').quietEnd, 6);
+  groups.setQuiet('gc1@g.us', null, null);
+  assert.equal(groups.getGroup('gc1@g.us').quietStart, null);
 });

@@ -53,7 +53,7 @@
 | Pillar | Progress | Catatan |
 |--------|----------|---------|
 | 01 — Guardian Security System | 85% | Antilink, spam guard aktif. Butuh incident system & recovery. |
-| 02 — Silent Group Experience | 30% | Pacing & welcome/goodbye jalan. Butuh notification policy, quiet hours. |
+| 02 — Silent Group Experience | 55% | Pacing, welcome/goodbye, jam tenang berjenjang jalan. Sisa: dedup notifikasi & preferensi per-user. |
 | 03 — Multi-Group Management | 55% | Data layer organization→workspace→groups selesai + test. Butuh command UI & config profile. |
 | 04 — Owner Control Center | 10% | Desain UI konsep. Butuh database & API. |
 | 05 — Premium & Subscription Engine | 15% | Konsep entitlement engine. Butuh implementasi core. |

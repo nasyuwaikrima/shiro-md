@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- Jam tenang (quiet hours) berjenjang: `quietStart`/`quietEnd` (jam WIB,
+  boleh lewat tengah malam) via `.org setorg/setws/set` atau `.quietset
+  22-6` per grup premium. Selama jam tenang welcome/goodbye/kartu
+  promote/demote dan peringatan antilink disenyapkan — penghapusan link
+  tetap berjalan (keamanan senyap).
 - README: panduan komunitas multi-grup — konsep, matriks peran, command
   `.org`, config berjenjang, dan catatan perilaku antilink (kebalikan
   owner/admin, syarat bot admin).
