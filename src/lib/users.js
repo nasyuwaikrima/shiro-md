@@ -7,6 +7,7 @@
 
 import { USERS_DB } from '../paths.js';
 import { JsonStore } from '../infrastructure/storage/json-store.js';
+import { getEntitlements } from './subscription.js';
 
 // JsonStore: atomic write, recovery dari .bak saat korup, snapshot migrasi.
 const store = new JsonStore({ file: USERS_DB });
@@ -65,11 +66,13 @@ function wibYesterday() {
     .slice(0, 10);
 }
 
-/** Reset limit harian 00:00 WIB — mutasi user bila waktunya telah tiba. */
+/** Reset limit harian 00:00 WIB — mutasi user bila waktunya telah tiba.
+ *  Kuota paket (subscription) ikut: dasar = max(limitMax, dailyLimit). */
 function applyDailyReset(user) {
   const now = Date.now();
   if (!user.limitResetAt || now >= user.limitResetAt) {
-    user.limit = user.limitMax ?? LIMIT_MAX;
+    const kuota = Number(getEntitlements(user.id).dailyLimit) || 0;
+    user.limit = Math.max(user.limitMax ?? LIMIT_MAX, kuota);
     user.limitResetAt = nextWibMidnight();
     saveDB();
   }
@@ -278,9 +281,15 @@ export function toggleMention(id) {
   return user.mentionOff;
 }
 
-/** Kurangi limit user. Return false kalau limit tidak cukup. */
+/** Kurangi limit user. Return false kalau limit tidak cukup.
+ *  Kuota paket di-top-up langsung saat dibeli — tanpa nunggu reset. */
 export function kurangiLimit(id, amount = 1) {
   const user = getUser(id) ?? createUser(id);
+  const kuota = Number(getEntitlements(id).dailyLimit) || 0;
+  if (kuota > user.limit) {
+    user.limit = kuota;
+    saveDB();
+  }
   if (user.limit < amount) return false;
   user.limit -= amount;
   saveDB();

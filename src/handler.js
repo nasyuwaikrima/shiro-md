@@ -22,6 +22,7 @@ import { cekJawaban } from './lib/games.js';
 import { tanyaShiro, teksDariMention, bolehTanya } from './lib/ai.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
 import { isPremiumGroup } from './lib/groups.js';
+import { hasEntitlement } from './lib/subscription.js';
 import { getGroupConfig, isQuietHours, resolveGroupOrg } from './lib/organization.js';
 import { recordIncident, countByIncident } from './lib/incidents.js';
 import { cacheGroupMetadata } from './core/store.js';
@@ -100,7 +101,13 @@ export default async function handler(sock, m) {
     const senderPn = senderNumbers.find((j) => j.endsWith('@s.whatsapp.net')) || null;
 
     const premiumSet = premiumJids.get();
-    const isPremium = senderNumbers.some((j) => premiumSet.has(j));
+    // M3 compatibility mode: premium.json (legacy) ATAU langganan aktif
+    // dengan entitlement premiumFeatures — subscription jadi lapisan
+    // tambahan tanpa mengubah jalur lama (migrasi penuh di M7).
+    const isPremium =
+      senderNumbers.some(
+        (j) => premiumSet.has(j) || hasEntitlement(j, 'premiumFeatures'),
+      );
 
     // ---- Mode self (hanya owner yang bisa pakai bot) ----
     if (state.self && !isOwner) return;
