@@ -1,13 +1,14 @@
 // Command .org — kelola struktur komunitas Organization → Workspace →
-// Groups (Pillar 03) langsung dari chat. Owner-only: struktur ini
-// dikendalikan pemilik bot, bukan admin grup.
+// Groups (Pillar 03) langsung dari chat.
 //
-// Referensi org/workspace menerima id penuh ATAU nama persis — id yang
-// panjang tidak perlu diketik utuh kalau nama sudah unik.
+// Matriks akses (fail-closed — peran tidak dikenali = ditolak):
+//   owner bot (isOwner)      : semua, semua organisasi
+//   owner organisasi         : kelola org-nya (ws, grup, setorg/setws)
+//   admin workspace          : daftar/lepaskan grup + config di ws-nya saja
 //
-// Config overlay (`.org set`) dieksekusi handler — saat ini antilink
-// terpusat: satu key menyalakan antilink untuk semua grup dalam org,
-// tanpa peduli tier premium grup (keputusan ada di tangan owner bot).
+// Referensi org/workspace menerima id penuh ATAU nama persis.
+// Config berjenjang: grup > workspace > organisasi (paling spesifik menang).
+// Antilink terpusat dieksekusi handler via getGroupConfig().
 
 import {
   addGroup,
@@ -16,32 +17,67 @@ import {
   findOrganization,
   findWorkspace,
   getGroupConfig,
+  isWorkspaceAdmin,
   listOrganizations,
   loadOrganization,
   removeGroup,
   resolveGroupOrg,
+  roleInOrganization,
   updateGroupConfig,
   updateOrgConfig,
+  updateOrgOwner,
   updateWorkspaceConfig,
 } from '../lib/organization.js';
 import { box } from '../lib/style.js';
 
 const BANTUAN = [
-  '🏢 *Kelola Organisasi* (owner)',
+  '🏢 *Kelola Organisasi*',
   '',
-  '◉ .org daftar — semua organisasi',
-  '◉ .org buat <nama> — buat organisasi',
-  '◉ .org ws <org> <nama> — tambah workspace',
-  '◉ .org grup <ws> — daftarkan grup ini',
+  '◉ .org daftar — organisasimu (owner bot: semua)',
+  '◉ .org buat <nama> — buat organisasi (maks 3 / nomor)',
+  '◉ .org ws <org> <nama> — tambah workspace (owner org)',
+  '◉ .org grup <ws> — daftarkan grup ini (admin ws / owner org)',
   '◉ .org lepas — lepaskan grup ini',
-  '◉ .org info — struktur grup ini',
+  '◉ .org info — struktur & peranmu',
   '◉ .org config — config efektif grup ini',
   '◉ .org set <key> <value> — config grup ini (kosong = hapus)',
-  '◉ .org setws <key> <value> — semua grup di workspace ini',
-  '◉ .org setorg <key> <value> — semua grup di organisasi ini',
+  '◉ .org setws <key> <value> — semua grup di workspace (owner org)',
+  '◉ .org setorg <key> <value> — semua grup di organisasi (owner org)',
+  '◉ .org owner <org> <nomor> — transfer owner (owner bot)',
   '',
   'Config berjenjang: grup > workspace > organisasi. Nilai: on/off, angka, teks.',
 ];
+
+const LEVEL = {
+  set: { target: 'grup', label: 'grup ini', minRank: 1 },
+  setws: { target: 'ws', label: 'semua grup di workspace ini', minRank: 2 },
+  setorg: { target: 'org', label: 'semua grup di organisasi ini', minRank: 2 },
+};
+
+/** PN JID akun pengirim — utamakan hasil resolve LID dari handler. */
+function pnJid(ctx) {
+  if (ctx.senderPn) return ctx.senderPn;
+  return `${String(ctx.senderNumber || '').replace(/\D/g, '')}@s.whatsapp.net`;
+}
+
+/** 3 = owner bot, 2 = owner organisasi, 1 = admin ws, 0 = tanpa peran. */
+function roleRank(ctx, orgId) {
+  if (ctx.isOwner) return 3;
+  const role = roleInOrganization(pnJid(ctx), orgId);
+  return role === 'owner' ? 2 : role === 'ws-admin' ? 1 : 0;
+}
+
+/** ws-admin hanya boleh mengelola grup di workspace-nya sendiri. */
+function adminWsCocok(ctx, loc) {
+  if (roleRank(ctx, loc.orgId) >= 2) return true;
+  const org = loadOrganization(loc.orgId);
+  return org?.workspaces?.[loc.workspaceId]?.admin === pnJid(ctx);
+}
+
+async function tolak(ctx, pesan) {
+  await ctx.reply(pesan);
+  return true;
+}
 
 /** on/off → boolean, angka → number, kosong → null (hapus key). */
 function parseValue(tokens) {
@@ -54,23 +90,24 @@ function parseValue(tokens) {
 
 function ringkasConfig(config) {
   const entri = Object.entries(config);
-  if (!entri.length) return '(kosong — semua mengikuti groups.json)';
+  if (!entri.length) return '(kosong)';
   return entri.map(([k, v]) => `◉ ${k}: ${v}`).join('\n');
 }
 
 async function daftar(ctx) {
-  const orgs = listOrganizations();
+  const semua = listOrganizations();
+  const orgs = ctx.isOwner
+    ? semua
+    : semua.filter((o) => roleRank(ctx, o.id) > 0);
   if (!orgs.length) {
-    await ctx.reply('Belum ada organisasi. Buat: *.org buat <nama>*');
+    await ctx.reply('Belum ada organisasi yang bisa kamu kelola.\nBuat baru: *.org buat <nama>*');
     return true;
   }
 
   const lines = orgs.map((org) => {
     const ws = Object.values(org.workspaces || {});
     const grup = ws.reduce((n, w) => n + Object.keys(w.groups || {}).length, 0);
-    const wsList = ws
-      .map((w) => `${w.id} «${w.nama}»`)
-      .join('\n   ') || '-';
+    const wsList = ws.map((w) => `${w.id} «${w.nama}»`).join('\n   ') || '-';
     return `◉ *${org.nama}* (${org.id})\n   Owner: ${org.owner}\n   Workspace:\n   ${wsList}\n   Grup: ${grup}`;
   });
   await ctx.reply(box('🏢 Organisasi', lines));
@@ -83,8 +120,14 @@ async function buat(ctx) {
     await ctx.reply('Format: *.org buat <nama>*\nContoh: .org buat Komunitas Shiro');
     return true;
   }
+  if (!ctx.isOwner) {
+    const milik = listOrganizations().filter((o) => o.owner === pnJid(ctx)).length;
+    if (milik >= 3) {
+      return tolak(ctx, 'Maksimal 3 organisasi per nomor.\nTransfer/hapus lewat owner bot: .developerbot');
+    }
+  }
 
-  const org = createOrganization(nama, ctx.senderNumber);
+  const org = createOrganization(nama, pnJid(ctx));
   if (!org) {
     await ctx.reply('Nama organisasi tidak boleh kosong.');
     return true;
@@ -101,6 +144,9 @@ async function tambahWs(ctx) {
     await ctx.reply(`Organisasi *${ctx.args[1] || ''}* tidak ditemukan. Cek: *.org daftar*`);
     return true;
   }
+  if (roleRank(ctx, org.id) < 2) {
+    return tolak(ctx, 'Hanya *owner organisasi* atau owner bot yang bisa menambah workspace.');
+  }
 
   const nama = ctx.args.slice(2).join(' ').trim();
   if (!nama) {
@@ -108,7 +154,7 @@ async function tambahWs(ctx) {
     return true;
   }
 
-  const ws = addWorkspace(org.id, nama, ctx.senderNumber);
+  const ws = addWorkspace(org.id, nama, pnJid(ctx));
   if (!ws) {
     await ctx.reply('Nama workspace tidak boleh kosong.');
     return true;
@@ -138,6 +184,12 @@ async function daftarkanGrup(ctx) {
     await ctx.reply(`Workspace *${ctx.args[1] || ''}* tidak ditemukan.`);
     return true;
   }
+  if (roleRank(ctx, temuan.org.id) === 0) {
+    return tolak(ctx, 'Hanya owner bot, owner organisasi, atau admin workspace yang bisa mendaftarkan grup.');
+  }
+  if (roleRank(ctx, temuan.org.id) === 1 && !isWorkspaceAdmin(pnJid(ctx), temuan.ws.id)) {
+    return tolak(ctx, 'Workspace itu di luar area admin kamu.');
+  }
 
   const entry = addGroup(temuan.ws.id, ctx.m.chat, ctx.groupName);
   if (!entry) {
@@ -155,10 +207,16 @@ async function lepaskanGrup(ctx) {
     await ctx.reply('Command ini jalan di dalam grup.');
     return true;
   }
-  if (!removeGroup(ctx.m.chat)) {
+  const loc = resolveGroupOrg(ctx.m.chat);
+  if (!loc) {
     await ctx.reply('Grup ini tidak terdaftar di organisasi manapun.');
     return true;
   }
+  if (roleRank(ctx, loc.orgId) === 0 || !adminWsCocok(ctx, loc)) {
+    return tolak(ctx, 'Hanya owner bot, owner organisasi, atau admin workspace-nya yang bisa melepas grup.');
+  }
+
+  removeGroup(ctx.m.chat);
   await ctx.reply('✅ Grup dilepaskan dari organisasi. Config organisasi tidak lagi berlaku di sini.');
   return true;
 }
@@ -173,13 +231,18 @@ async function info(ctx) {
     await ctx.reply('Grup ini belum terdaftar di organisasi.\nDaftarkan: *.org grup <ws>*');
     return true;
   }
+  if (roleRank(ctx, loc.orgId) === 0) {
+    return tolak(ctx, 'Struktur organisasi hanya tampil untuk owner bot, owner organisasi, atau admin workspace.');
+  }
 
   const org = loadOrganization(loc.orgId);
   const ws = org?.workspaces?.[loc.workspaceId];
+  const peran = ctx.isOwner ? 'owner bot' : roleInOrganization(pnJid(ctx), loc.orgId);
   const lines = [
     `◉ Org: *${loc.orgNama}* (${loc.orgId})`,
     `◉ Workspace: *${loc.workspaceNama}*`,
     `◉ Admin WS: ${ws?.admin || '-'}`,
+    `◉ Peranmu: ${peran}`,
     `◉ Config org: ${ringkasConfig(org?.config || {})}`,
     `◉ Config ws: ${ringkasConfig(ws?.config || {})}`,
     `◉ Config grup: ${ringkasConfig(ws?.groups?.[ctx.m.chat]?.config || {})}`,
@@ -214,12 +277,6 @@ async function configGrup(ctx) {
   return true;
 }
 
-const LEVEL = {
-  set: { target: 'grup', label: 'grup ini' },
-  setws: { target: 'ws', label: 'semua grup di workspace ini' },
-  setorg: { target: 'org', label: 'semua grup di organisasi ini' },
-};
-
 async function setConfig(ctx, level) {
   if (!ctx.isGroup) {
     await ctx.reply('Command ini jalan di dalam grup.');
@@ -229,6 +286,9 @@ async function setConfig(ctx, level) {
   if (!loc) {
     await ctx.reply('Grup belum terdaftar di organisasi — tidak ada config untuk diubah.\nDaftarkan: *.org grup <ws>*');
     return true;
+  }
+  if (roleRank(ctx, loc.orgId) < LEVEL[level].minRank || !adminWsCocok(ctx, loc)) {
+    return tolak(ctx, `Config *${LEVEL[level].label}* hanya untuk ${LEVEL[level].minRank >= 2 ? 'owner organisasi' : 'admin workspace / owner organisasi'}.`);
   }
 
   const key = String(ctx.args[1] || '').trim();
@@ -250,6 +310,28 @@ async function setConfig(ctx, level) {
   }
   await ctx.reply(
     `✅ Config *${key}* (${LEVEL[level].label}) tersimpan.\n\n${ringkasConfig(getGroupConfig(ctx.m.chat))}`,
+  );
+  return true;
+}
+
+async function transferOwner(ctx) {
+  if (!ctx.isOwner) {
+    return tolak(ctx, 'Transfer owner organisasi hanya lewat owner bot.');
+  }
+  const org = findOrganization(ctx.args[1]);
+  if (!org) {
+    await ctx.reply(`Organisasi *${ctx.args[1] || ''}* tidak ditemukan. Cek: *.org daftar*`);
+    return true;
+  }
+  const nomor = String(ctx.args[2] || '').replace(/\D/g, '');
+  if (!nomor) {
+    await ctx.reply(`Format: *.org owner <org> <nomor>*\nContoh: .org owner ${org.nama} 6281234567890`);
+    return true;
+  }
+
+  const baru = updateOrgOwner(org.id, nomor);
+  await ctx.reply(
+    `✅ Owner *${org.nama}* kini *${baru.owner}*.\nCatatan: peran admin workspace tidak berubah.`,
   );
   return true;
 }
@@ -277,6 +359,8 @@ async function route(ctx, sub) {
     case 'setws':
     case 'setorg':
       return setConfig(ctx, sub);
+    case 'owner':
+      return transferOwner(ctx);
     default:
       await ctx.reply(BANTUAN.join('\n'));
       return true;
@@ -284,11 +368,7 @@ async function route(ctx, sub) {
 }
 
 export async function handle(ctx) {
-  const { command, args, alert, isOwner, mess } = ctx;
+  const { command, args } = ctx;
   if (command !== 'org' && command !== 'organisasi') return false;
-  if (!isOwner) {
-    await alert.ownerAccesAlert(mess?.owner);
-    return true;
-  }
   return route(ctx, args[0]);
 }

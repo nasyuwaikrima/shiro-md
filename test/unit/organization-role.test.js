@@ -1,0 +1,145 @@
+// Test matriks peran .org — owner bot > owner organisasi > admin workspace
+// > tanpa peran. Fail-closed: peran tak dikenali selalu ditolak.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { importWithTestData } from '../helper.js';
+
+const { organization: orgCmd } = await importWithTestData([
+  'src/commands/organization.js',
+]);
+const org = await import('../../src/lib/organization.js');
+
+const ORG = '1203650@g.us';
+const GA = '1203651@g.us'; // ws1
+const GB = '1203652@g.us'; // ws1
+const GC = '1203653@g.us'; // ws2
+
+// --- Setup data via lib (sekali, dipakai seluruh file) ---
+const orgDb = org.createOrganization('Org Peran', '628111');
+assert.ok(orgDb);
+const ws1 = org.addWorkspace(orgDb.id, 'WS Satu', '628222');
+const ws2 = org.addWorkspace(orgDb.id, 'WS Dua', '628333');
+assert.ok(ws1 && ws2);
+org.addGroup(ws1.id, GA, 'Grup A');
+org.addGroup(ws1.id, GB, 'Grup B');
+org.addGroup(ws2.id, GC, 'Grup C');
+
+function buatCtx(overrides = {}) {
+  /** @type {{ reply: any[] }} */
+  const sent = { reply: [] };
+  const ctx = {
+    m: { chat: GA, key: { id: 'x' } },
+    args: [],
+    command: 'org',
+    reply: async (t) => {
+      sent.reply.push(t);
+    },
+    isOwner: false,
+    isGroup: true,
+    groupName: 'Grup',
+    senderNumber: '628999',
+    senderPn: '628999@s.whatsapp.net',
+    ...overrides,
+  };
+  return { ctx, sent };
+}
+
+test('lib role: owner, ws-admin, tanpa peran; LID fail-closed', () => {
+  assert.equal(org.roleInOrganization('628111@s.whatsapp.net', orgDb.id), 'owner');
+  assert.equal(org.roleInOrganization('628222@s.whatsapp.net', orgDb.id), 'ws-admin');
+  assert.equal(org.roleInOrganization('628999@s.whatsapp.net', orgDb.id), null);
+  // owner tersimpan sebagai digit LID → tidak cocok (fail-closed)
+  assert.equal(org.roleInOrganization('628999@s.whatsapp.net', 'org-tidakada'), null);
+  assert.equal(org.isWorkspaceAdmin('628222@s.whatsapp.net', ws1.id), true);
+  assert.equal(org.isWorkspaceAdmin('628222@s.whatsapp.net', ws2.id), false);
+});
+
+test('user tanpa peran: info & set ditolak', async () => {
+  const info = buatCtx({ args: ['info'] });
+  await orgCmd.handle(info.ctx);
+  assert.match(info.sent.reply[0], /Struktur organisasi hanya tampil/);
+
+  const set = buatCtx({ args: ['set', 'antilink', 'on'] });
+  await orgCmd.handle(set.ctx);
+  assert.match(set.sent.reply[0], /admin workspace \/ owner organisasi/);
+  assert.equal(org.getGroupConfig(GA).antilink, false);
+});
+
+test('admin ws: set grup OK, setorg ditolak, grup lintas ws ditolak', async () => {
+  const admin = { senderNumber: '628222', senderPn: '628222@s.whatsapp.net' };
+
+  const info = buatCtx({ ...admin, args: ['info'] });
+  await orgCmd.handle(info.ctx);
+  assert.match(info.sent.reply[0], /Peranmu: ws-admin/);
+
+  const set = buatCtx({ ...admin, args: ['set', 'antilink', 'on'] });
+  await orgCmd.handle(set.ctx);
+  assert.match(set.sent.reply[0], /tersimpan/);
+  assert.equal(org.getGroupConfig(GA).antilink, true);
+
+  const setorg = buatCtx({ ...admin, args: ['setorg', 'antilink', 'off'] });
+  await orgCmd.handle(setorg.ctx);
+  assert.match(setorg.sent.reply[0], /owner organisasi/);
+
+  const lintas = buatCtx({
+    ...admin,
+    m: { chat: '1203659@g.us', key: { id: 'x' } },
+    args: ['grup', 'WS Dua'],
+  });
+  await orgCmd.handle(lintas.ctx);
+  assert.match(lintas.sent.reply[0], /di luar area admin/);
+
+  const sedashboard = buatCtx({
+    ...admin,
+    m: { chat: '1203658@g.us', key: { id: 'x' } },
+    args: ['grup', 'WS Satu'],
+  });
+  await orgCmd.handle(sedashboard.ctx);
+  assert.match(sedashboard.sent.reply[0], /masuk/);
+});
+
+test('owner org: setorg berlaku lintas workspace; ws baru dibuat', async () => {
+  const pemilik = { senderNumber: '628111', senderPn: '628111@s.whatsapp.net' };
+
+  const setorg = buatCtx({ ...pemilik, m: { chat: GC, key: { id: 'x' } }, args: ['setorg', 'antilink', 'on'] });
+  await orgCmd.handle(setorg.ctx);
+  assert.match(setorg.sent.reply[0], /semua grup di organisasi ini/);
+  // berlaku untuk grup di ws lain yang tidak punya override
+  assert.equal(org.getGroupConfig(GB).antilink, true);
+  assert.equal(org.getGroupConfig(GC).antilink, true);
+
+  const wsBaru = buatCtx({ ...pemilik, args: ['ws', 'Org Peran', 'WS Tiga'] });
+  await orgCmd.handle(wsBaru.ctx);
+  assert.match(wsBaru.sent.reply[0], /ditambahkan/);
+});
+
+test('.org daftar untuk ws-admin → hanya org yang dikelola', async () => {
+  org.createOrganization('Org Orang Lain', '628555');
+
+  const admin = buatCtx({
+    senderNumber: '628222',
+    senderPn: '628222@s.whatsapp.net',
+    args: ['daftar'],
+  });
+  await orgCmd.handle(admin.ctx);
+  assert.match(admin.sent.reply[0], /Org Peran/);
+  assert.doesNotMatch(admin.sent.reply[0], /Org Orang Lain/);
+
+  const asing = buatCtx({ senderNumber: '628555', senderPn: '628555@s.whatsapp.net', args: ['daftar'] });
+  await orgCmd.handle(asing.ctx);
+  assert.match(asing.sent.reply[0], /Org Orang Lain/);
+  assert.doesNotMatch(asing.sent.reply[0], /Org Peran/);
+});
+
+test('.org owner: hanya bot-owner, transfer memperbaiki peran', async () => {
+  const bukan = buatCtx({ senderNumber: '628222', senderPn: '628222@s.whatsapp.net', args: ['owner', 'Org Peran', '628888'] });
+  await orgCmd.handle(bukan.ctx);
+  assert.match(bukan.sent.reply[0], /hanya lewat owner bot/);
+
+  const legit = buatCtx({ isOwner: true, args: ['owner', 'Org Peran', '628888'] });
+  await orgCmd.handle(legit.ctx);
+  assert.match(legit.sent.reply[0], /kini \*628888@s\.whatsapp\.net\*/);
+  assert.equal(org.roleInOrganization('628888@s.whatsapp.net', orgDb.id), 'owner');
+  // 628111 kehilangan role owner, tapi tetap ws-admin (WS Tiga dibuatnya)
+  assert.equal(org.roleInOrganization('628111@s.whatsapp.net', orgDb.id), 'ws-admin');
+});

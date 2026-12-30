@@ -38,18 +38,10 @@ function buatCtx(overrides = {}) {
 }
 
 // Test pertama — db masih kosong (test berbagi satu data-dir per file).
-test('bukan owner ditolak; .org daftar saat kosong → petunjuk buat', async () => {
-  const tolak = buatCtx({ isOwner: false, args: ['buat', 'Org Terlarang'] });
-  const handled = await orgCmd.handle(tolak.ctx);
-  assert.equal(handled, true);
-  assert.equal(tolak.sent.ownerAlert.length, 1);
-  assert.equal(
-    org.listOrganizations().some((o) => o.nama === 'Org Terlarang'),
-    false,
-  );
-
+test('.org daftar saat kosong → petunjuk buat', async () => {
   const kosong = buatCtx({ args: ['daftar'] });
-  await orgCmd.handle(kosong.ctx);
+  const handled = await orgCmd.handle(kosong.ctx);
+  assert.equal(handled, true);
   assert.match(kosong.sent.reply[0], /Belum ada organisasi/);
 });
 
@@ -74,6 +66,21 @@ test('.org buat tanpa nama → petunjuk format', async () => {
   const { ctx, sent } = buatCtx({ args: ['buat'] });
   await orgCmd.handle(ctx);
   assert.match(sent.reply[0], /Format/);
+});
+
+test('.org buat oleh user biasa → self-service, cap 3 organisasi', async () => {
+  const mk = (nama) =>
+    buatCtx({ isOwner: false, senderNumber: '628777', args: ['buat', nama] });
+  for (const nama of ['Org User 1', 'Org User 2', 'Org User 3']) {
+    await orgCmd.handle(mk(nama).ctx);
+  }
+  const penuh = mk('Org User 4');
+  await orgCmd.handle(penuh.ctx);
+  assert.match(penuh.sent.reply[0], /Maksimal 3 organisasi/);
+  assert.equal(
+    org.listOrganizations().filter((o) => o.owner === '628777@s.whatsapp.net').length,
+    3,
+  );
 });
 
 test('.org daftar → menampilkan org & workspace', async () => {

@@ -6,6 +6,13 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- Akses `.org` berbasis peran: **owner bot** (semua) > **owner organisasi**
+  (kelola org-nya: workspace, grup, config setorg/setws) > **admin
+  workspace** (daftar/lepaskan grup + config grup di ws-nya saja).
+  Fail-closed: peran tak dikenali selalu ditolak. `.org buat` kini
+  self-service untuk semua user (maks 3 organisasi per nomor), `.org
+  owner <org> <nomor>` transfer kepemilikan (owner bot) — sekaligus
+  memperbaiki data owner lama yang tersimpan sebagai digit LID.
 - Pillar 03 — Multi-Group Management (65%): command owner `.org` untuk
   mengelola Organization → Workspace → Groups dari chat (`daftar`, `buat`,
   `ws`, `grup`, `lepas`, `info`, `config`, `set`). Lookup organisasi &
