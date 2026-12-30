@@ -15,58 +15,96 @@ import { getPlan } from '../lib/subscription-plan.js';
 import { activateLegacy } from '../lib/subscription.js';
 import { premiumJids } from '../lib/roster.js';
 import { listLegacyPremiumGroups } from '../lib/groups.js';
+import { ALERT_THUMBS, AlertMessage } from '../lib/alert.js';
 import { sisaWaktu } from '../lib/bans.js';
 import { box } from '../lib/style.js';
 
+const PREMIUM_THUMB = ALERT_THUMBS.premium;
 const rp = (n) => `Rp ${Number(n || 0).toLocaleString('id-ID')}`;
-
-function umurOrder(ts) {
-  return sisaWaktu(ts) === 'kadaluarsa' ? 'baru saja' : sisaWaktu(ts);
-}
 
 async function daftarOrder(ctx) {
   const semua = ctx.args[0] === 'semua';
   const orders = listOrders(semua ? {} : { status: 'pending' }).slice(0, 15);
   if (!orders.length) {
-    await ctx.reply(semua ? 'Belum ada order.' : 'Tidak ada order menunggu verifikasi.');
+    await ctx.alert.card({
+      title: semua ? '🧾 Semua Order' : '⏳ Order Menunggu Verifikasi',
+      body: semua
+        ? 'Belum ada order sama sekali.'
+        : 'Tidak ada order yang menunggu. Santai dulu.',
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [{ type: 'quick_reply', id: '.subs semua', text: '🧾 Semua' }],
+    });
     return true;
   }
+
+  const pending = orders.filter((o) => o.status === 'pending');
   const lines = orders.map((o) => {
     const p = getPlan(o.planId);
     return `◉ *${o.id}*\n  ${p?.name || o.planId} • ${o.type} • ${rp(o.amount)}\n  ${o.subjectId}${semua ? ` • ${o.status}` : ''}`;
   });
-  await ctx.reply(
-    box(semua ? '🧾 Semua Order' : '⏳ Order Menunggu Verifikasi', [
-      ...lines,
-      '',
-      `Setujui: *.subacc <kode>*\nTolak: *.subrej <kode> <alasan>*`,
-    ]),
-  );
+  // Tombol ACC maks 3 (batas tombol WhatsApp) — sisanya lewat .subacc manual.
+  const tombol = pending
+    .slice(0, 3)
+    .map((o) => ({ type: 'quick_reply', id: `.subacc ${o.id}`, text: '✅ ACC' }));
+
+  await ctx.alert.card({
+    title: semua ? '🧾 Semua Order' : `⏳ ${pending.length} Order Menunggu`,
+    body: lines.join('\n\n'),
+    thumbUrl: PREMIUM_THUMB,
+    buttons: [
+      ...tombol,
+      ...(pending.length === 0 || pending.length > 3
+        ? [{ type: 'quick_reply', id: '.subs', text: '🔄 Refresh' }]
+        : []),
+    ].slice(0, 3),
+  });
   return true;
 }
 
-/** Beri tahu pelanggan — gagal kirim tidak menggagalkan proses. */
-async function kabari(ctx, subjectId, text) {
+/** Beri tahu pelanggan lewat kartu — gagal kirim tidak menggagalkan proses. */
+async function kabari(ctx, subjectId, { title, body, buttons }) {
   try {
-    await ctx.sock.sendMessage(subjectId, { text });
+    await new AlertMessage(ctx.sock, null).card({
+      title,
+      body,
+      chat: subjectId,
+      quoted: null,
+      thumbUrl: PREMIUM_THUMB,
+      buttons,
+    });
   } catch {
-    // jid tidak valid /_privacy setting — status order tetap benar
+    // jid tidak valid / privacy setting — status order tetap benar
   }
 }
 
 async function setujui(ctx) {
   const kode = ctx.args[0];
   if (!kode) {
-    await ctx.reply('Format: *.subacc <kode-order>*\nDaftar: *.subs*');
+    await ctx.alert.card({
+      title: '⚠️ Format Kurang',
+      body: 'Tap order di daftar, atau pakai *.subacc <kode-order>*:',
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [{ type: 'quick_reply', id: '.subs', text: '🧾 Daftar Order' }],
+    });
     return true;
   }
   const order = getOrder(kode);
   if (!order) {
-    await ctx.reply(`Order *${kode}* tidak ada.`);
+    await ctx.alert.card({
+      title: 'ℹ️ Order Tidak Ditemukan',
+      body: `Order *${kode}* tidak ada.`,
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [{ type: 'quick_reply', id: '.subs', text: '🧾 Daftar Order' }],
+    });
     return true;
   }
   if (order.status !== 'pending') {
-    await ctx.reply(`Order *${kode}* sudah *${order.status}* — tidak bisa diproses ulang.`);
+    await ctx.alert.card({
+      title: 'ℹ️ Sudah Diproses',
+      body: `Order *${kode}* statusnya *${order.status}* — tidak bisa diproses ulang.`,
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [{ type: 'quick_reply', id: '.subs', text: '🧾 Daftar Order' }],
+    });
     return true;
   }
 
@@ -78,34 +116,44 @@ async function setujui(ctx) {
 
   const p = getPlan(hasil.order.planId);
   const sub = hasil.subscription;
-  await ctx.reply(
-    box(
-      '✅ Order Disetujui',
-      [
-        `◉ ${hasil.order.id} — ${p?.name || hasil.order.planId}`,
-        `◉ Subject: ${hasil.order.subjectId}`,
-        `◉ Status: *${sub.status}*${sub.expiresAt ? `\n◉ Berakhir: ${sisaWaktu(sub.expiresAt)} lagi` : ''}`,
-      ],
-    ),
-  );
-  await kabari(
-    ctx,
-    hasil.order.subjectId,
-    `✅ Pembayaran terverifikasi! Paket *${p?.name || hasil.order.planId}* kamu *${sub.status}*${sub.expiresAt ? ` — berakhir ${sisaWaktu(sub.expiresAt)} lagi` : ''}.\nCek: .myplan`,
-  );
+  await ctx.alert.card({
+    title: '✅ Order Disetujui',
+    body: [
+      `◉ ${hasil.order.id} — ${p?.name || hasil.order.planId}`,
+      `◉ Subject: ${hasil.order.subjectId}`,
+      `◉ Status: *${sub.status}*${sub.expiresAt ? `\n◉ Berakhir: ${sisaWaktu(sub.expiresAt)} lagi` : ''}`,
+    ].join('\n'),
+    thumbUrl: PREMIUM_THUMB,
+    buttons: [{ type: 'quick_reply', id: '.subs', text: '🧾 Order Lain' }],
+  });
+  await kabari(ctx, hasil.order.subjectId, {
+    title: '✅ Pembayaran Terverifikasi',
+    body: `Paket *${p?.name || hasil.order.planId}* kamu *${sub.status}*${sub.expiresAt ? ` — berakhir ${sisaWaktu(sub.expiresAt)} lagi.` : ''}`,
+    buttons: [{ type: 'quick_reply', id: '.myplan', text: '💎 Cek Status' }],
+  });
   return true;
 }
 
 async function tolak(ctx) {
   const kode = ctx.args[0];
   if (!kode) {
-    await ctx.reply('Format: *.subrej <kode-order> <alasan>*\nDaftar: *.subs*');
+    await ctx.alert.card({
+      title: '⚠️ Format Kurang',
+      body: 'Pakai: *.subrej <kode-order> <alasan>* — daftar order lewat tombol:',
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [{ type: 'quick_reply', id: '.subs', text: '🧾 Daftar Order' }],
+    });
     return true;
   }
   const alasan = ctx.args.slice(1).join(' ') || 'ditolak owner';
   const order = getOrder(kode);
   if (!order || order.status !== 'pending') {
-    await ctx.reply(`Order *${kode}* tidak ada atau sudah diproses.`);
+    await ctx.alert.card({
+      title: 'ℹ️ Order Tidak Bisa Diproses',
+      body: `Order *${kode}* tidak ada atau sudah diproses.`,
+      thumbUrl: PREMIUM_THUMB,
+      buttons: [{ type: 'quick_reply', id: '.subs', text: '🧾 Daftar Order' }],
+    });
     return true;
   }
 
@@ -114,12 +162,17 @@ async function tolak(ctx) {
     await ctx.reply(`Gagal menolak *${kode}*.`);
     return true;
   }
-  await ctx.reply(`❌ Order *${kode}* ditolak: ${alasan}`);
-  await kabari(
-    ctx,
-    ditolak.subjectId,
-    `❌ Order *${ditolak.id}* ditolak owner: ${alasan}\nBisa minta ulang lewat .subscribe`,
-  );
+  await ctx.alert.card({
+    title: '❌ Order Ditolak',
+    body: `*${ditolak.id}* — ${alasan}`,
+    thumbUrl: PREMIUM_THUMB,
+    buttons: [{ type: 'quick_reply', id: '.subs', text: '🧾 Order Lain' }],
+  });
+  await kabari(ctx, ditolak.subjectId, {
+    title: '❌ Order Ditolak',
+    body: `Order *${ditolak.id}* ditolak: ${alasan}. Bisa minta ulang kapan saja.`,
+    buttons: [{ type: 'quick_reply', id: '.plans', text: '🛍️ Lihat Paket' }],
+  });
   return true;
 }
 

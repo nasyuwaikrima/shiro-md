@@ -44,6 +44,13 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   asli. Idempotent (subject ber-sub aktif dilewati), jalur legacy tidak
   dimatikan otomatis (compatibility mode M3 tetap jalan sampai owner
   yakin mengosongkan premium.json / tier manual).
+- **UI etalase interaktif**: seluruh permukaan pelanggan (`.plans`
+  `.subscribe` `.myplan` `.renew`) dan verifikasi owner (`.subs`
+  `.subacc` `.subrej`) tampil sebagai kartu foto premium + tombol
+  quick_reply — ID tombol = command (tap `.subscribe <plan>` langsung
+  jadi order, `.subacc <kode>` langsung approve). Notifikasi approve/
+  reject ke pelanggan juga kartu. Kartu gagal kirim → fallback teks
+  (dekorasi tidak mematikan pesan).
 - **SHIRO Coin** (fondasi monetisasi, Pillar 05): ledger pra-bayar
   `data/coins.json` (atomic, audit 50 tx/user) + konversi satu arah ke
   saldo — `.coin` (cek), `.convert <jumlah>` (kurs 1 coin = 100 saldo),
