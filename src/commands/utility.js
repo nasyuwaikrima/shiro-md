@@ -110,7 +110,7 @@ export async function handle(ctx) {
     case 'kalk':
     case 'kalkulator':
     case 'hitung': {
-      if (!text) return alert.queryAlert('Contoh: .kalk (12 + 8) * 3');
+      if (!text) return reply('Contoh: .kalk (12 + 8) * 3');
       try {
         const hasil = formatNumber(evaluate(text));
         await alert.card({
@@ -119,14 +119,14 @@ export async function handle(ctx) {
           body: box('Hasil', [`◉ Soal  : ${text}`, `◉ Hasil : ${hasil}`]),
         });
       } catch (err) {
-        alert.send(err.message, '⚠️ GAGAL', 'error');
+        reply(`❌ ${err.message}`);
       }
       return true;
     }
 
     // ================= HASH =================
     case 'hash': {
-      if (!text) return alert.queryAlert('Contoh: .hash halo dunia');
+      if (!text) return reply('Contoh: .hash halo dunia');
       const hash = (algo) => crypto.createHash(algo).update(text).digest('hex');
       await alert.card({
         title: '🔐 Hash',
@@ -147,7 +147,7 @@ export async function handle(ctx) {
     case 'b64decode': {
       const decode = /d$|decode/i.test(command);
       if (!text) {
-        return alert.queryAlert(
+        return reply(
           decode
             ? 'Contoh: .b64d aGFsbyBkdW5pYQ=='
             : 'Contoh: .b64 halo dunia',
@@ -157,9 +157,7 @@ export async function handle(ctx) {
         const result = decode
           ? Buffer.from(text.trim(), 'base64').toString('utf8')
           : Buffer.from(text, 'utf8').toString('base64');
-        if (!result) {
-          return alert.send('Hasil kosong / input tidak valid.', '⚠️ GAGAL', 'error');
-        }
+        if (!result) return reply('Hasil kosong / input tidak valid.');
         await alert.card({
           title: decode ? '🔓 Base64 Decode' : '🔒 Base64 Encode',
           thumbUrl: thumbnail,
@@ -169,7 +167,7 @@ export async function handle(ctx) {
           ]),
         });
       } catch {
-        alert.queryAlert('Input Base64 tidak valid.');
+        reply('❌ Input Base64 tidak valid.');
       }
       return true;
     }
@@ -199,14 +197,10 @@ export async function handle(ctx) {
     // ================= QR CODE =================
     case 'qr':
     case 'qrcode': {
-      if (!text) {
-        return alert.queryAlert('Contoh: .qr https://shirocloud.nasyuwaikrima.cv');
-      }
+      if (!text) return reply('Contoh: .qr https://shirocloud.nasyuwaikrima.cv');
       const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=12&data=${encodeURIComponent(text)}`;
       const image = await ogThumb(qrUrl, 600);
-      if (!image) {
-        return alert.send('Gagal membuat QR code, coba lagi nanti.', '⚠️ GAGAL', 'error');
-      }
+      if (!image) return reply('❌ Gagal membuat QR code, coba lagi nanti.');
       await sock.sendMessage(
         m.chat,
         { image, caption: `🔳 QR Code\n\nIsi: ${text}` },
@@ -220,7 +214,7 @@ export async function handle(ctx) {
     case 'shortlink': {
       const url = text.trim().split(/\s+/)[0];
       if (!/^https?:\/\/\S+$/i.test(url)) {
-        return alert.queryAlert('Contoh: .short https://example.com/link-panjang');
+        return reply('Contoh: .short https://example.com/link-panjang');
       }
       try {
         let short = '';
@@ -251,7 +245,7 @@ export async function handle(ctx) {
           ]),
         });
       } catch (err) {
-        alert.send(err.message, '⚠️ GAGAL', 'error');
+        reply(`❌ ${err.message}`);
       }
       return true;
     }
@@ -259,23 +253,19 @@ export async function handle(ctx) {
     // ================= CUACA =================
     case 'cuaca':
     case 'weather': {
-      if (!text) return alert.queryAlert('Contoh: .cuaca Jakarta');
+      if (!text) return reply('Contoh: .cuaca Jakarta');
       try {
         const geo = await getJson(
           `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(text)}&count=1&language=id&format=json`,
         );
         const place = geo?.results?.[0];
-        if (!place) {
-          return alert.send(`Lokasi "${text}" tidak ditemukan.`, '⚠️ GAGAL', 'error');
-        }
+        if (!place) return reply(`Lokasi "${text}" tidak ditemukan.`);
 
         const data = await getJson(
           `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto`,
         );
         const cur = data?.current;
-        if (!cur) {
-          return alert.send('Data cuaca tidak tersedia.', '⚠️ GAGAL', 'error');
-        }
+        if (!cur) return reply('Data cuaca tidak tersedia.');
 
         const lokasi = [place.name, place.admin1, place.country]
           .filter(Boolean)
@@ -292,7 +282,7 @@ export async function handle(ctx) {
           ])}`,
         });
       } catch (err) {
-        alert.send(`Gagal ambil data cuaca: ${err.message}`, '⚠️ GAGAL', 'error');
+        reply(`❌ Gagal ambil data cuaca: ${err.message}`);
       }
       return true;
     }
@@ -300,19 +290,13 @@ export async function handle(ctx) {
     // ================= WIKIPEDIA =================
     case 'wiki':
     case 'wikipedia': {
-      if (!text) return alert.queryAlert('Contoh: .wiki Ibu Kota Indonesia');
+      if (!text) return reply('Contoh: .wiki Ibu Kota Indonesia');
       try {
         const search = await getJson(
           `https://id.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(text)}&srlimit=1&format=json&origin=*`,
         );
         const title = search?.query?.search?.[0]?.title;
-        if (!title) {
-          return alert.send(
-            `Artikel "${text}" tidak ditemukan di Wikipedia.`,
-            '⚠️ GAGAL',
-            'error',
-          );
-        }
+        if (!title) return reply(`Artikel "${text}" tidak ditemukan di Wikipedia.`);
         const summary = await getJson(
           `https://id.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`,
         );
@@ -325,7 +309,7 @@ export async function handle(ctx) {
           body: `${extract.slice(0, 900)}${link ? `\n\n🔗 ${link}` : ''}`,
         });
       } catch (err) {
-        alert.send(`Gagal mengambil Wikipedia: ${err.message}`, '⚠️ GAGAL', 'error');
+        reply(`❌ Gagal mengambil Wikipedia: ${err.message}`);
       }
       return true;
     }
@@ -336,7 +320,7 @@ export async function handle(ctx) {
       const target = (args[0] || '').toLowerCase();
       const isi = args.slice(1).join(' ');
       if (!/^[a-z]{2,3}(-[a-z]{2,4})?$/.test(target) || !isi) {
-        return alert.queryAlert('Contoh: .tr en selamat pagi dunia');
+        return reply('Contoh: .tr en selamat pagi dunia');
       }
       try {
         const res = await translateText(isi, target);
@@ -350,7 +334,7 @@ export async function handle(ctx) {
           ]),
         });
       } catch (err) {
-        alert.send(`Gagal menerjemahkan: ${err.message}`, '⚠️ GAGAL', 'error');
+        reply(`❌ Gagal menerjemahkan: ${err.message}`);
       }
       return true;
     }
@@ -358,14 +342,14 @@ export async function handle(ctx) {
     // ================= DNS / IP =================
     case 'ip':
     case 'dns': {
-      if (!text) return alert.queryAlert('Contoh: .ip google.com');
+      if (!text) return reply('Contoh: .ip google.com');
       const domain = text
         .trim()
         .replace(/^https?:\/\//i, '')
         .split('/')[0]
         .toLowerCase();
       if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)) {
-        return alert.queryAlert('Domain tidak valid. Contoh: .ip google.com');
+        return reply('Domain tidak valid. Contoh: .ip google.com');
       }
       try {
         const [v4, v6] = await Promise.allSettled([
@@ -375,11 +359,7 @@ export async function handle(ctx) {
         const ipv4 = v4.status === 'fulfilled' ? v4.value : [];
         const ipv6 = v6.status === 'fulfilled' ? v6.value : [];
         if (!ipv4.length && !ipv6.length) {
-          return alert.send(
-            `Domain ${domain} tidak memiliki record A/AAAA.`,
-            '⚠️ GAGAL',
-            'error',
-          );
+          return reply(`Domain ${domain} tidak memiliki record A/AAAA.`);
         }
         await alert.card({
           title: '🌐 DNS Lookup',
@@ -390,7 +370,7 @@ export async function handle(ctx) {
           ]),
         });
       } catch (err) {
-        alert.send(`Lookup gagal: ${err.message}`, '⚠️ GAGAL', 'error');
+        reply(`❌ Lookup gagal: ${err.message}`);
       }
       return true;
     }
@@ -399,9 +379,9 @@ export async function handle(ctx) {
     case 'npm':
     case 'npminfo': {
       const pkg = text.trim();
-      if (!pkg) return alert.queryAlert('Contoh: .npm axios');
+      if (!pkg) return reply('Contoh: .npm axios');
       if (!/^(@[a-z0-9._~-]+\/)?[a-z0-9._~-]+$/i.test(pkg)) {
-        return alert.queryAlert('Nama package tidak valid. Contoh: .npm axios');
+        return reply('Nama package tidak valid. Contoh: .npm axios');
       }
       try {
         const info = await getJson(
@@ -420,11 +400,7 @@ export async function handle(ctx) {
           body: box('Info Package', lines),
         });
       } catch (err) {
-        alert.send(
-          `Package "${pkg}" tidak ditemukan atau gagal diambil.`,
-          '⚠️ GAGAL',
-          'error',
-        );
+        reply(`❌ Package "${pkg}" tidak ditemukan atau gagal diambil.`);
       }
       return true;
     }
@@ -451,30 +427,25 @@ export async function handle(ctx) {
 
       if (first === 'cancel') {
         const id = args[1];
-        if (!id) return alert.queryAlert('Contoh: .remind cancel 1');
-        const batal = cancelReminder(m.chat, id);
-        return batal
-          ? reply(`✅ Pengingat #${id} dibatalkan.`)
-          : alert.send(
-              `Pengingat #${id} tidak ditemukan.`,
-              '⚠️ GAGAL',
-              'error',
-            );
+        if (!id) return reply('Contoh: .remind cancel 1');
+        return reply(
+          cancelReminder(m.chat, id)
+            ? `✅ Pengingat #${id} dibatalkan.`
+            : `Pengingat #${id} tidak ditemukan.`,
+        );
       }
 
       const durationMs = parseDuration(args[0]);
       const pesan = args.slice(1).join(' ').trim();
       if (!durationMs || durationMs <= 0) {
-        return alert.queryAlert(
+        return reply(
           'Format: .remind <durasi> <pesan>\nContoh: .remind 10m minum obat\nDaftar: .remind list · Batalkan: .remind cancel <id>',
         );
       }
       if (durationMs > 30 * 86_400_000) {
-        return alert.send('Durasi maksimal pengingat 30 hari.', '⚠️ GAGAL', 'error');
+        return reply('Durasi maksimal pengingat 30 hari.');
       }
-      if (!pesan) {
-        return alert.queryAlert('Pesannya mana? Contoh: .remind 10m minum obat');
-      }
+      if (!pesan) return reply('Pesannya mana? Contoh: .remind 10m minum obat');
 
       const rec = addReminder({
         chatId: m.chat,
@@ -511,9 +482,7 @@ export async function handle(ctx) {
     case 'stiker':
     case 's': {
       if (!/image\//.test(mime)) {
-        return alert.queryAlert(
-          'Kirim/reply gambar dengan caption .sticker (video butuh ffmpeg).',
-        );
+        return reply('Kirim/reply gambar dengan caption .sticker (video butuh ffmpeg).');
       }
       try {
         const media = await downloadMedia(sock, quoted);
@@ -523,7 +492,7 @@ export async function handle(ctx) {
           .toBuffer();
         await sock.sendMessage(m.chat, { sticker }, { quoted: m });
       } catch (err) {
-        alert.send(`Gagal membuat sticker: ${err.message}`, '⚠️ GAGAL', 'error');
+        reply(`❌ Gagal membuat sticker: ${err.message}`);
       }
       return true;
     }
@@ -532,7 +501,7 @@ export async function handle(ctx) {
     case 'toimg':
     case 'toimage': {
       if (!/webp|sticker/.test(mime)) {
-        return alert.queryAlert('Reply sticker dengan caption .toimg');
+        return reply('Reply sticker dengan caption .toimg');
       }
       try {
         const media = await downloadMedia(sock, quoted);
@@ -543,7 +512,7 @@ export async function handle(ctx) {
           { quoted: m },
         );
       } catch (err) {
-        alert.send(`Gagal konversi sticker: ${err.message}`, '⚠️ GAGAL', 'error');
+        reply(`❌ Gagal konversi sticker: ${err.message}`);
       }
       return true;
     }
