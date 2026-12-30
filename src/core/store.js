@@ -19,6 +19,12 @@ const MAX_MESSAGES = 5000;
 /** @type {Map<string, import('@whiskeysockets/baileys').WAMessage>} */
 const messages = new Map();
 
+// Index 'jid:id' → key messages (TD-16): loadMessage dulu scan linear O(n)
+// sampai 5000 entri setiap quoted message — sekarang O(1). Cap & urutan
+// sisip mengikuti `messages`; entri basi dibersihkan lazy saat lookup.
+/** @type {Map<string, string>} */
+const byId = new Map();
+
 function messageKey(key) {
   return `${key.remoteJid}:${key.id}:${key.fromMe ? 'me' : 'them'}`;
 }
@@ -28,12 +34,17 @@ function evictIfNeeded() {
     const oldest = messages.keys().next().value;
     messages.delete(oldest);
   }
+  while (byId.size > MAX_MESSAGES) {
+    const oldestIdx = byId.keys().next().value;
+    byId.delete(oldestIdx);
+  }
 }
 
 /** Simpan satu pesan (dipanggil dari messages.upsert & messaging-history.set). */
 export function storeMessage(msg) {
   if (!msg?.key?.id || !msg.key.remoteJid) return;
   messages.set(messageKey(msg.key), msg);
+  byId.set(`${msg.key.remoteJid}:${msg.key.id}`, messageKey(msg.key));
   evictIfNeeded();
 }
 
@@ -44,10 +55,16 @@ export function getStoredMessage(key) {
 
 /** Cari pesan berdasarkan jid + id — untuk quoted message (getQuotedObj). */
 export function loadMessage(jid, id) {
-  for (const msg of messages.values()) {
-    if (msg.key.remoteJid === jid && msg.key.id === id) return msg;
+  const idx = `${jid}:${id}`;
+  const key = byId.get(idx);
+  if (key === undefined) return null;
+
+  const msg = messages.get(key);
+  if (!msg) {
+    byId.delete(idx); // index menunjuk pesan yang sudah ter-evict
+    return null;
   }
-  return null;
+  return msg;
 }
 
 /**
