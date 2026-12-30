@@ -23,7 +23,7 @@ import { tanyaShiro, teksDariMention, bolehTanya } from './lib/ai.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
 import { isPremiumGroup } from './lib/groups.js';
 import { getGroupConfig, isQuietHours, resolveGroupOrg } from './lib/organization.js';
-import { recordIncident } from './lib/incidents.js';
+import { recordIncident, countByIncident } from './lib/incidents.js';
 import { cacheGroupMetadata } from './core/store.js';
 import { wasSentByUs } from './core/socket-extras.js';
 import { handlePlugins, pluginMatches, loadPlugins } from './core/plugin-loader.js';
@@ -246,14 +246,33 @@ export default async function handler(sock, m) {
       // yang sudah terhapus. Pelanggar ditag via mention PN (mention @lid
       // terbukti di-drop senyap WhatsApp — insiden 29 Des). Jam tenang:
       // penghapusan tetap jalan, peringatan saja yang disenyapkan.
+      const jamTenang = isQuietHours(m.chat);
+      let detail = jamTenang ? 'link dihapus (jam tenang, senyap)' : 'link dihapus';
+
+      // Eskalasi otomatis: antilinkKick (config berjenjang) = batas
+      // pelanggaran sebelum pelanggar dikick. Kick superadmin pasti gagal
+      // — tetap tercatat untuk ditinjau owner.
+      const ambang = Number(getGroupConfig(m.chat).antilinkKick) || 0;
+      if (ambang > 0) {
+        const ke = countByIncident('antilink', { chat: m.chat, target: m.sender }) + 1;
+        if (ke >= ambang) {
+          try {
+            await sock.groupParticipantsUpdate(m.chat, [m.sender], 'remove');
+            detail = `kick otomatis — pelanggaran ke-${ke} (batas ${ambang})`;
+          } catch {
+            detail = `kick gagal (wewenang?) — pelanggaran ke-${ke} (batas ${ambang})`;
+          }
+        }
+      }
+
       recordIncident({
         type: 'antilink',
         chat: m.chat,
         actor: senderPn || sender,
         target: m.sender,
-        detail: isQuietHours(m.chat) ? 'link dihapus (jam tenang, senyap)' : 'link dihapus',
+        detail,
       });
-      if (!isQuietHours(m.chat)) {
+      if (!jamTenang) {
         const pelanggarJid = senderNumbers.find((j) => j.endsWith('@s.whatsapp.net'));
         const contextInfo = styleContext();
         if (pelanggarJid) {
