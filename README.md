@@ -4,6 +4,9 @@ WhatsApp bot base berbasis [Baileys 7](https://baileys.wiki) (WhiskeySockets) �
 ESM penuh, session SQLite, plugin system hot-reload, dan command bawaan
 (group, downloader, tools, owner).
 
+> 📐 **Arsitektur & akses** — data lengkap, matriks peran, alur sistem, dan
+> rencana ke depan: [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
 > **v2.0.0 — Restorasi.** Proyek yang terbengkalai ini dihidupkan kembali:
 > migrasi dari fork Baileys 6.x lawas (`socketon`) ke Baileys **7.3.1** resmi,
 > konversi CommonJS → ESM, bersih-bersih dependensi, dan penataan ulang

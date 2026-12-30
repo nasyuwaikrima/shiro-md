@@ -1,0 +1,197 @@
+# ARCHITECTURE — Shiro MD
+
+Dokumen acuan arsitektur: apa saja datanya, bagaimana sistem bekerja,
+siapa berhak mengakses apa, dan ke mana proyek ini menuju. Diupdate setiap
+lapisan baru masuk — kalau kode dan dokumen ini bertentangan, kode yang
+benar dan dokumen wajib disegerakan.
+
+**Stack**: Node.js ≥ 22.13 (ESM penuh) • Baileys 7.3.1 (WhiskeySockets) •
+JSON via `JsonStore` (atomic write + `.bak` recovery + schema versioning) •
+SQLite hanya untuk session • tanpa build step • typecheck TypeScript
+(`checkJs`, tanpa transpile).
+
+---
+
+## 1. Alur pesan — dari WhatsApp sampai balasan
+
+```
+WhatsApp ──ws──▶ socket.js (Baileys 7, auth SQLite)
+                    │ messages.upsert
+                    ▼
+              index.js ── storeMessage → dedupe (in-memory)
+                    │                    └─ duplikat redelivery dibuang
+                    ▼
+              message-queue.js ── antrean per-chat FIFO (urut per chat,
+                    │               concurrency 5 global, timeout 120s/task,
+                    ▼               flood → task terlama dibuang)
+              handler.js
+                 ├─ filter protokol (echo, pesan >10 menit, status@broadcast)
+                 ├─ identitas pengirim: LID → PN (lidMapping) → cek ban
+                 ├─ bangun ctx (user, group, peran, config berjenjang)
+                 ├─ gate keamanan: antilink (+ eskalasi kick, incident log)
+                 ├─ plugin hot-reload (fingerprint, rollback transaksional)
+                 └─ dispatcher command (src/commands/*, case registry)
+                    ▼
+              pacing: ⏳ react → sticker → typing → jeda acak → hasil → ✅
+```
+
+Aktor di setiap tahap: **bot** (satu proses, single-writer semua data),
+**pengirim** (user yang dikenali per PN/LID), **owner** (via command
+manajemen). Tidak ada komponen eksternal yang menulis data — Owner Center
+web (rencana) wajib read-only atau lewat command proxy.
+
+## 2. Data & penyimpanan
+
+Semua state di `data/` (JSON via JsonStore) — atomic write, `.bak`
+recovery otomatis saat korup, schema versioning di sidecar `.meta.json`.
+Tidak ada database eksternal.
+
+| File | Isi | Ditulis oleh | Akses siapa | Git |
+| --- | --- | --- | --- | --- |
+| `users.json` | profil per-user: exp, level, saldo, limit, refCode, checkin streak, gameWins, `mentionOff` | `lib/users.js` | handler, command ekonomi, tagall/hidetag (preferensi senyap) | ❌ ignored |
+| `groups.json` | per grup: tier free/premium, antilink, customWelcome/Goodbye, quietStart/End | `lib/groups.js` | handler, participants, `.quietset` | ✅ tracked (hanya ID grup, tanpa nomor pribadi) |
+| `organizations.json` | org → workspace → grup, `config` berjenjang (antilink, customWelcome/Goodbye, quietStart/End, antilinkKick, key bebas), peran (owner/admin) | `lib/organization.js` | handler, `.org`, participants | ❌ ignored (nomor owner/admin) |
+| `incidents.json` | jejak audit keamanan: antilink, ban/unban, kick otomatis (cap FIFO 500) | `lib/incidents.js` | `.incidents`, `.security`, eskalasi antilink | ❌ ignored (nomor terlibat) |
+| `bans.json` | ban user: reason, by, until (permanen/berwaktu) | `lib/bans.js` | handler (gate), `.banlist` | ❌ ignored (nomor) |
+| `owner.json` | daftar owner tambahan | `lib/roster.js` | handler (isOwner) | ❌ ignored |
+| `premium.json` | user premium | `lib/roster.js` | handler (premium gate) | ❌ ignored |
+| `idempotency.json` | key operasi → TTL (anti-replay) | `lib/idempotency.js` | internal | ❌ ignored |
+| `session/shiro.db` | kredensial WhatsApp (SQLite + WAL) | Baileys auth state | socket | ❌ ignored |
+| `logs/shiro.log` | JSONL observability (logger) | logger | `.logs`, `.diag`, sampler | ❌ ignored |
+| `backups/` | snapshot pra-migrasi + backup berkala `data/` | backup-manager | recovery manual | ❌ ignored |
+
+**Aturan akses data**: satu modul = satu pemilik file (users.js → users.json,
+dst). Modul lain tidak pernah menulis file milik modul lain — hanya lewat
+API publiknya. Kredensial & nomor pribadi selalu gitignored; ID grup
+(groups.json) boleh di-track karena bukan data pribadi.
+
+## 3. Peran & matriks akses
+
+Hierarki (fail-closed — peran tidak dikenali selalu ditolak):
+
+```
+Owner bot  ▸  Owner organisasi  ▸  Admin workspace  ▸  Member
+                 (per-org data)       (per-ws data)
+Premium user & Admin grup = lapisan horizontal (fitur/grup, bukan hierarki)
+Banned user = dikeluarkan dari semua kecuali .owner
+```
+
+### Matriks akses
+
+| Aksi | Owner bot | Owner org | Admin ws | Admin grup | Premium | Member |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: |
+| `.menu` `.ping` `.saldo` `.fitur` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `.checkin` `.tebak` `.tf` `.ref` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `.senyap` (opt-out tag) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `.org buat` | ✅ | ✅ (cap 3) | ✅ (cap 3) | ✅ (cap 3) | ✅ (cap 3) | ✅ (cap 3) |
+| `.org daftar` / `.dashboard` | semua org | org-nya | org-nya | ❌ | ❌ | ❌ |
+| `.org info` / `.config` | ✅ | org-nya | ws-nya | ❌ | ❌ | ❌ |
+| `.org ws` (tambah workspace) | ✅ | org-nya | ❌ | ❌ | ❌ | ❌ |
+| `.org grup` (daftarkan grup) | ✅ | org-nya | ws-nya saja | ❌ | ❌ | ❌ |
+| `.org pindah` (antar workspace) | ✅ | org-nya | ❌ | ❌ | ❌ | ❌ |
+| `.org lepas` | ✅ | org-nya | ws-nya saja | ❌ | ❌ | ❌ |
+| `.org set` (config grup) | ✅ | org-nya | ws-nya saja | ❌ | ❌ | ❌ |
+| `.org setws` / `.setorg` | ✅ | org-nya | ❌ | ❌ | ❌ | ❌ |
+| `.org owner` (transfer) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `.antilink` `.welcomeset` `.goodbyeset` `.quietset` | ✅ | — | — | ✅ (grup premium) | — | ❌ |
+| `.tagall` `.hidetag` `.promote` `.kick` `.closegc` | ✅ | — | — | ✅ (bot harus admin) | — | ❌ |
+| Fitur Ⓟ (download berat) | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| `.ban` `.unban` `.banlist` | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `.setgroupprem` `.cekpremgroup` | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `.addowner` `.self` `.autoread` | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `.addcase` `.addplugin` `.delplugin` | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `.health` `.diag` `.logs` `.incidents` `.security` | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Eval `=>` `>` `$` | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+**Titik penegakan** (defense in depth, tiga lapis):
+
+1. **Handler** (`handler.js`) — gate ban (kecuali `.owner`), gate premium
+   Ⓟ, potong limit, mode `self`, LID→PN sebelum semua cek peran.
+2. **Command** (`src/commands/*`) — cek `isOwner`/`isAdmins`/`isBotAdmins`
+   + gate premium grup per fitur.
+3. **Lib** (`lib/organization.js`) — `roleInOrganization` fail-closed:
+   peran tak dikenali ditolak meski command lolos.
+
+**Kebal khusus (by design)**: owner bot & admin grup tidak pernah kena
+antilink; owner bot tidak bisa di-ban; ban kedaluwursa otomatis bebas
+(lazy + sweep).
+
+## 4. Config berjenjang
+
+Satu aturan untuk semua config komunitas — **paling spesifik menang**:
+
+```
+grup (.org set)  >  workspace (.org setws)  >  organisasi (.org setorg)
+                        di atas basis groups.json (.antilink, .welcomeset, ...)
+```
+
+- Dibaca lewat `getGroupConfig(groupId)` — grup di luar organisasi murni
+  `groups.json` (fitur lama tak tersentuh).
+- Mengosongkan value di satu tingkat = hapus key → turun ke tingkat atas.
+- **Titik eksekusi**: `antilink` (handler), `customWelcome`/`customGoodbye`
+  (participants), `quietStart`/`quietEnd` (participants + handler),
+  `antilinkKick` (handler eskalasi). Key bebas lain tersimpan & tampil di
+  `.org config` — dieksekusi saat fiturnya dibuat.
+
+## 5. Sistem keamanan
+
+- **Antilink** — semua harus TRUE: di grup, pengirim bukan admin/owner,
+  bot admin, (grup premium ATAU terdaftar org), flag ON, teks match
+  `chat.whatsapp.com/<code>`. Aksi: hapus pesan → incident log → peringatan
+  **tanpa quote** (jejak link hilang) dengan mention PN pelanggar —
+  kecuali jam tenang (senyap total).
+- **Eskalasi** — `antilinkKick: N`: pelanggaran ke-N (hitung incident log
+  per chat+target) → kick otomatis. Kick superadmin gagal dengan aman dan
+  tetap tercatat.
+- **Jam tenang** — `quietStart`/`quietEnd` (WIB, wrap tengah malam):
+  welcome/goodbye/kartu event + peringatan disenyapkan; penghapusan
+  tetap jalan.
+- **Ban** — permanen/berwaktu, kedaluwursa lazy-expire, owner bot kebal,
+  jalur lapor `.owner` tetap terbuka.
+- **Incident log** — cap FIFO 500, tie-break `seq`, `.incidents` kronologis,
+  `.security` ringkasan 24 jam.
+
+## 6. Ekonomi & limit
+
+Limit harian **20** (reset 00:00 WIB) — hanya command fitur yang memotong
+(menu/ekonomi/owner gratis). Bonus checkin/referral bersifat harian.
+Exp per command → naik level → reward saldo. `.senyap` dan toggle
+preferensi gratis.
+
+## 7. Plugin runtime
+
+Plugin = ESM di `src/plugins/`, hot-reload berbasis fingerprint
+(mtime+size) — file tak berubah tidak di-import ulang. Reload
+transaksional: versi baru gagal → versi lama tetap (rollback). Eksekusi
+timeout + isolasi error per plugin. Kompatibilitas: default export
+function + `.command`; properti `owner/premium/group/private` = gate
+otomatis.
+
+## 8. Observability
+
+`.health` (koneksi/queue/plugin/memori), `.diag` (detail), `.logs` (tail
+JSONL), `.incidents` (audit kronologis), `.security` (ringkasan 24 jam +
+ban aktif), metrics counter in-memory, sampler eksternal read-only
+(`scripts/metrics-sampler.js`), soak harness sintetis
+(`scripts/soak-harness.js`).
+
+## 9. Rencana arsitektur ke depan
+
+| Pillar | Status | Rencana |
+| --- | --- | --- |
+| 01 Guardian Security | 98% | recovery otomatis lanjutan (notif owner saat bot dicabut admin-nya di grup org) |
+| 02 Silent Group Experience | 65% | quiet hours per-user, dedup notifikasi |
+| 03 Multi-Group Management | 92% | dipakai dulu di produksi; fitur baru mengikuti kebutuhan nyata |
+| 04 Owner Control Center | 10% | dashboard web **read-only** atas `data/*.json` via API terpisah (tidak pernah menulis langsung) — perubahan tetap lewat command proxy agar atomic write & incident log konsisten |
+| 05 Premium & Subscription Engine | 15% | entitlement engine: siklus sewa grup/user, pengingat kedaluwarsa, kuota per fitur |
+| 06–12 | <20% | menunggu fondasi 04/05 |
+
+**Kontrak yang dijaga setiap lapisan baru**:
+
+1. Data baru = modul baru + `JsonStore` (atomic, `.bak`, versioned) —
+   jangan pernah tulis file milik modul lain.
+2. Akses selalu fail-closed; cek peran di tiga titik (handler/command/lib).
+3. Config komunitas selalu berjenjang via `getGroupConfig()`.
+4. Aksi keamanan selalu ke incident log.
+5. `typecheck` + `npm test` hijau sebelum commit; tanpa abstraksi yang
+   dipakai < 3 tempat (pragmatic, skill 18).

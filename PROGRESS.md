@@ -20,8 +20,8 @@
 - **Active Files Being Modified**: tidak ada (sesi selesai bersih)
 - **Blockers/Issues**: tidak ada
 - **Next Immediate Steps** (sisa 10% — future, bukan blocker):
-  1. Dashboard web / Owner Center integration (Pillar 04)
-  2. Konflik pindah workspace (remove/move grup antar ws) — tunggu pemakaian nyata ≥ 3 tempat
+  1. Dokumentasi arsitektur lengkap (data, peran, alur, roadmap) — **selesai: ARCHITECTURE.md**
+  2. Dashboard web / Owner Center integration (Pillar 04) — kontrak read-only, lihat ARCHITECTURE.md §9
   3. Audit peran lintas org (satu nomor admin di banyak org) — bila dibutuhkan
 - **Knowledge Gaps**:
   - Sinkronisasi in-memory vs file: pola `db = store.load()` memegang referensi yang sama — mutasi langsung + `save()`. JANGAN memanggil `store.load()` ulang di tengah operasi.
