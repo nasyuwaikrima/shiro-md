@@ -12,15 +12,18 @@ import * as tools from './tools.js';
 import * as utility from './utility.js';
 import * as download from './download.js';
 import * as custom from './custom.js';
+import * as diagnostics from './diagnostics.js';
 import { exec } from 'node:child_process';
 import util from 'node:util';
 import { similarCommands, isKnownCommand } from '../lib/registry.js';
+import { count as metricsCount } from '../infrastructure/metrics/metrics.js';
 import { similarityBanner } from '../lib/style.js';
 import { similarityThumb } from '../config.js';
 
-const modules = [main, economy, group, owner, tools, utility, download, custom];
+const modules = [main, economy, group, owner, tools, utility, download, custom, diagnostics];
 
 export async function dispatchCommand(ctx) {
+  metricsCount('commands.dispatched');
   for (const mod of modules) {
     const handled = await mod.handle(ctx);
     if (handled) return true;
