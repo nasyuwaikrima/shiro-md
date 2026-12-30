@@ -2,7 +2,7 @@
 // manage owner tambahan, dan case manager runtime.
 
 import fs from 'node:fs';
-import { OWNER_DB } from '../paths.js';
+import { getOwnerList as readOwnerList, setOwnerList as writeOwnerList } from '../lib/roster.js';
 import { owner as configOwner, mess } from '../config.js';
 import { state } from '../state.js';
 import { styleContext } from '../lib/style.js';
@@ -20,19 +20,6 @@ import {
   unsetGroupPremium,
   isPremiumGroup,
 } from '../lib/groups.js';
-
-function readOwnerList() {
-  try {
-    const raw = JSON.parse(fs.readFileSync(OWNER_DB, 'utf8'));
-    return Array.isArray(raw) ? raw : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeOwnerList(list) {
-  fs.writeFileSync(OWNER_DB, JSON.stringify(list, null, 2));
-}
 
 /** LID → PN kalau bisa; kalau tidak, return null (jangan tebak). */
 async function toPN(sock, jid) {

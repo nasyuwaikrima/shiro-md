@@ -5,9 +5,8 @@
 // src/commands/, test-case mati dibuang, typo `relply` diperbaiki, dan
 // check owner/premium kini sadar-LID (sender di group bisa berupa JID @lid).
 
-import fs from 'node:fs';
 import { getInteractiveResponse } from '@whiskeysockets/baileys';
-import { OWNER_DB, PREMIUM_DB } from './paths.js';
+import { ownerJids, premiumJids } from './lib/roster.js';
 import { owner as configOwner, mess, prefa } from './config.js';
 import { state } from './state.js';
 import {
@@ -35,19 +34,6 @@ import { createLogger } from './infrastructure/logger/logger.js';
 import { classifyError } from './errors/index.js';
 
 const log = createLogger('handler');
-
-/** Baca file JSON berisi list nomor/JID → Set JIDPN ternormalisasi. */
-function readJidSet(file) {
-  try {
-    const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-    const list = Array.isArray(raw) ? raw : [];
-    return new Set(
-      list.map((v) => `${String(v).replace(/[^0-9]/g, '')}@s.whatsapp.net`),
-    );
-  } catch {
-    return new Set();
-  }
-}
 
 const allIdsOf = (p) => [p.id, p.lid, p.pn].filter(Boolean);
 
@@ -103,12 +89,12 @@ export default async function handler(sock, m) {
 
     const ownerSet = new Set([
       botNumber,
-      ...readJidSet(OWNER_DB),
+      ...ownerJids.get(),
       ...configOwner.map((v) => `${String(v).replace(/[^0-9]/g, '')}@s.whatsapp.net`),
     ]);
     const isOwner = senderNumbers.some((j) => ownerSet.has(j));
 
-    const premiumSet = readJidSet(PREMIUM_DB);
+    const premiumSet = premiumJids.get();
     const isPremium = senderNumbers.some((j) => premiumSet.has(j));
 
     // ---- Mode self (hanya owner yang bisa pakai bot) ----
