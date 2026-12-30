@@ -18,6 +18,7 @@ const CATEGORY_FILES = {
   'download.js': 'download',
   'group.js': 'group',
   'tools.js': 'tools',
+  'utility.js': 'tools',
   'owner.js': 'owner',
   'custom.js': 'tambahan',
 };
@@ -62,7 +63,9 @@ const MARKERS = {
 function casesFromFile(file) {
   const src = fs.readFileSync(file, 'utf8');
   const out = [];
-  const re = /((?:case\s+['"`][^'"`]+['"`]\s*:\s*)+)\{/g;
+  // Anchor di awal baris supaya teks contoh di dalam string (mis. pesan
+  // "case 'x': { ... }") tidak ikut terbaca sebagai command.
+  const re = /^[ \t]*((?:case\s+['"`][^'"`]+['"`]\s*:\s*)+)\{/gm;
   let match;
   while ((match = re.exec(src)) !== null) {
     const labels = [...match[1].matchAll(/case\s+['"`]([^'"`]+)['"`]/g)].map(

@@ -9,6 +9,7 @@ import * as economy from './economy.js';
 import * as group from './group.js';
 import * as owner from './owner.js';
 import * as tools from './tools.js';
+import * as utility from './utility.js';
 import * as download from './download.js';
 import * as custom from './custom.js';
 import { exec } from 'node:child_process';
@@ -17,7 +18,7 @@ import { similarCommands } from '../lib/registry.js';
 import { similarityBanner } from '../lib/style.js';
 import { similarityThumb } from '../config.js';
 
-const modules = [main, economy, group, owner, tools, download, custom];
+const modules = [main, economy, group, owner, tools, utility, download, custom];
 
 export async function dispatchCommand(ctx) {
   for (const mod of modules) {
