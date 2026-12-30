@@ -194,6 +194,7 @@ grup (.org set)  >  workspace (.org setws)  >  organisasi (.org setorg)
 | Key | Efek |
 | --- | --- |
 | `antilink` | `on`/`off` — link invite dari non-admin dihapus otomatis |
+| `antilinkKick` | angka — pelanggar ke-N di-kick otomatis (mis. `.org setorg antilinkKick 3`); jejak di `.incidents` |
 | `customWelcome` | template welcome — placeholder `{user}` `{grup}` `{total}` |
 | `customGoodbye` | template goodbye — `{total}` = sisa member |
 | `quietStart` / `quietEnd` | jam tenang (WIB 0-23, boleh lewat tengah malam) — welcome/goodbye/peringatan disenyapkan; antilink tetap menghapus. Set via `.org setorg quietStart 22` + `.org setorg quietEnd 6`, atau per grup premium: `.quietset 22-6` |

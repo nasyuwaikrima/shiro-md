@@ -68,3 +68,18 @@ export function listIncidents(limit = 10) {
 export function countIncidents() {
   return Object.keys(db).length;
 }
+
+/**
+ * Hitung insiden per type + filter opsional (chat/target) — sumber
+ * eskalasi pelanggar berulang (antilinkKick). Scan linear, data kecil.
+ *
+ * @param {string} type
+ * @param {{ chat?: string, target?: string }} [filter]
+ */
+export function countByIncident(type, { chat, target } = {}) {
+  return Object.values(db).filter(
+    (v) => v.type === type &&
+      (!chat || v.chat === chat) &&
+      (!target || v.target === target),
+  ).length;
+}

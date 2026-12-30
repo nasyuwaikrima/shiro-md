@@ -6,6 +6,10 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- Eskalasi antilink otomatis: config `antilinkKick` (berjenjang) —
+  pelanggar ke-N di-kick otomatis (mis. `.org setorg antilinkKick 3`),
+  hitungan dari incident log; kick superadmin gagal dengan aman dan
+  tetap tercatat.
 - Incident log (Pillar 01): jejak audit aksi keamanan — antilink
   (penghapusan link), ban/unban — tercatat di `data/incidents.json`
   (gitignored, cap FIFO 500). Review via `.incidents [jumlah]` (owner).

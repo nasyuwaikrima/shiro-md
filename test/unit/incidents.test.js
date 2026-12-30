@@ -50,3 +50,18 @@ test('ban/unban lewat bans.js otomatis tercatat sebagai insiden', () => {
   assert.equal(ban.actor, '628999@s.whatsapp.net');
   assert.equal(ban.detail, 'permanen');
 });
+
+test('countByIncident: filter type + chat + target untuk eskalasi', () => {
+  incidents.recordIncident({ type: 'antilink', chat: 'ga@g.us', target: 'u1@s', detail: '' });
+  incidents.recordIncident({ type: 'antilink', chat: 'ga@g.us', target: 'u1@s', detail: '' });
+  incidents.recordIncident({ type: 'antilink', chat: 'gb@g.us', target: 'u1@s', detail: '' });
+  incidents.recordIncident({ type: 'ban', chat: 'ga@g.us', target: 'u1@s', detail: '' });
+
+  // pelanggar sama di chat sama → 2 (dasar keputusan kick otomatis)
+  assert.equal(incidents.countByIncident('antilink', { chat: 'ga@g.us', target: 'u1@s' }), 2);
+  // tanpa filter chat → lintas grup ikut dihitung
+  assert.equal(incidents.countByIncident('antilink', { target: 'u1@s' }), 3);
+  // type berbeda tidak tercampur
+  assert.equal(incidents.countByIncident('ban', { target: 'u1@s' }), 1);
+  assert.equal(incidents.countByIncident('antilink', { chat: 'ga@g.us', target: 'lain@s' }), 0);
+});
