@@ -113,6 +113,13 @@ export function setQuiet(id, start, end) {
   return { quietStart: g.quietStart, quietEnd: g.quietEnd };
 }
 
+/** Grup premium jalur LEGACY (tier groups.json) — sumber migrasi M7. */
+export function listLegacyPremiumGroups() {
+  return Object.entries(db)
+    .filter(([, g]) => g.tier === 'premium')
+    .map(([id, g]) => ({ id, premiumUntil: g.premiumUntil }));
+}
+
 /** Semua grup premium aktif (untuk banlist ala owner / debug). */
 export function listPremiumGroups() {
   return Object.entries(db)

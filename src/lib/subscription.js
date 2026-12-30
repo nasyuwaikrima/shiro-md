@@ -230,6 +230,50 @@ export function sweepSubscriptions(now = Date.now()) {
 }
 
 /**
+ * Migrasi premium legacy → subscription (M7). Idempotent: subject yang
+ * masih punya sub aktif/grace dilewati (null). Provenance `legacy: true`
+ * + audit; expiry: grup pakai premiumUntil nyata, user premium.json
+ * tidak punya expiry → owner tentukan hari (default durasi plan).
+ * Jalur lama TIDAK dimatikan otomatis — compatibility mode tetap jalan
+ * sampai owner yakin lalu mengosongkan premium.json/tier manual.
+ */
+/**
+ * @param {{ subjectType: string, subjectId: string, planId: string,
+ *   days?: number | null, expiresAt?: number | null }} data
+ */
+export function activateLegacy({ subjectType, subjectId, planId, days, expiresAt }) {
+  const plan = getPlan(planId);
+  if (!plan || subjectType !== plan.target) return null;
+  if (getActiveSubscription(subjectId)) return null;
+
+  const id = newId();
+  const now = Date.now();
+  const hari = Number(days);
+  const durasi = Number.isInteger(hari) && hari > 0 ? hari : plan.durationDays;
+  const exp = Number.isInteger(expiresAt)
+    ? expiresAt
+    : now + durasi * DAY;
+  db[id] = {
+    id,
+    subjectType,
+    subjectId,
+    planId,
+    status: SUB_STATUS.ACTIVE,
+    startsAt: now,
+    expiresAt: exp,
+    graceUntil: null,
+    cancelAtPeriodEnd: false,
+    notified: {},
+    legacy: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+  save();
+  audit(db[id], `legacy_migration (${subjectId}) — aktivasi langsung tanpa order`);
+  return db[id];
+}
+
+/**
  * Reminder siklus hidup (M6) — H-7/H-3/H-1 + pemberitahuan masuk grace.
  * Return [[subjectId, text], ...] yang BELUM pernah dikirim per threshold
  * dan langsung ditandai terkirim (pengirim gagal = reminder hilang;

@@ -12,6 +12,9 @@ import {
   getOrder,
 } from '../lib/billing.js';
 import { getPlan } from '../lib/subscription-plan.js';
+import { activateLegacy } from '../lib/subscription.js';
+import { premiumJids } from '../lib/roster.js';
+import { listLegacyPremiumGroups } from '../lib/groups.js';
 import { sisaWaktu } from '../lib/bans.js';
 import { box } from '../lib/style.js';
 
@@ -120,6 +123,57 @@ async function tolak(ctx) {
   return true;
 }
 
+/**
+ * Migrasi premium legacy → subscription (M7), provenance legacy_migration.
+ * - User premium.json (tanpa expiry) → individual_monthly, durasi argumen
+ *   (default 30 hari, review owner).
+ * - Grup tier premium groups.json → group_monthly, expiry = premiumUntil
+ *   nyata; permanen → default durasi.
+ * Idempotent: subject yang sudah punya sub aktif dilewati. Jalur legacy
+ * tidak dimatikan — compatibility mode tetap jalan (M3).
+ */
+async function migrasi(ctx) {
+  const days = Number.isInteger(Number(ctx.args[0])) && Number(ctx.args[0]) > 0
+    ? Number(ctx.args[0])
+    : null;
+
+  let jadi = 0;
+  let lewati = 0;
+  for (const jid of premiumJids.get()) {
+    const sub = activateLegacy({
+      subjectType: 'user', subjectId: jid, planId: 'individual_monthly', days,
+    });
+    sub ? jadi++ : lewati++;
+  }
+
+  let grupJadi = 0;
+  let grupLewati = 0;
+  for (const g of listLegacyPremiumGroups()) {
+    const sub = activateLegacy({
+      subjectType: 'group',
+      subjectId: g.id,
+      planId: 'group_monthly',
+      days,
+      expiresAt: g.premiumUntil ?? undefined,
+    });
+    sub ? grupJadi++ : grupLewati++;
+  }
+
+  await ctx.reply(
+    box(
+      '🔁 Migrasi Premium Legacy',
+      [
+        `◉ User: ${jadi} dimigrasi, ${lewati} dilewati (sudah punya sub)`,
+        `◉ Grup: ${grupJadi} dimigrasi, ${grupLewati} dilewati`,
+        `◉ Durasi user premium.json: *${days ?? 30} hari* (tanpa expiry di file lama — review manual)`,
+        '',
+        `Jalur legacy belum dimatikan. Setelah yakin, kosongkan premium.json / turunkan tier grup manual.`,
+      ],
+    ),
+  );
+  return true;
+}
+
 export async function handle(ctx) {
   if (!ctx.isOwner) return false;
   switch (ctx.command) {
@@ -131,6 +185,9 @@ export async function handle(ctx) {
     }
     case 'subrej': {
       return tolak(ctx);
+    }
+    case 'submigrate': {
+      return migrasi(ctx);
     }
     default:
       return false;
