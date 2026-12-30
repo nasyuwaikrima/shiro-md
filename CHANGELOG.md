@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **SHIRO Coin** (fondasi monetisasi, Pillar 05): ledger pra-bayar
+  `data/coins.json` (atomic, audit 50 tx/user) + konversi satu arah ke
+  saldo — `.coin` (cek), `.convert <jumlah>` (kurs 1 coin = 100 saldo),
+  `.coinadd <nomor> <jumlah>` (owner, wajib incident log). Payment
+  gateway sengaja terakhir: sumber coin saat ini grant manual owner.
 - Pindah workspace: `.org pindah <ws>` (owner organisasi) — grup berpindah
   antar workspace dalam organisasi yang sama, config overlay ikut.
 - Preferensi `.senyap` (per user): anggota yang tidak mau di-tag bisa

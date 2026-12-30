@@ -52,6 +52,7 @@ Tidak ada database eksternal.
 | `groups.json` | per grup: tier free/premium, antilink, customWelcome/Goodbye, quietStart/End | `lib/groups.js` | handler, participants, `.quietset` | ✅ tracked (hanya ID grup, tanpa nomor pribadi) |
 | `organizations.json` | org → workspace → grup, `config` berjenjang (antilink, customWelcome/Goodbye, quietStart/End, antilinkKick, key bebas), peran (owner/admin) | `lib/organization.js` | handler, `.org`, participants | ❌ ignored (nomor owner/admin) |
 | `incidents.json` | jejak audit keamanan: antilink, ban/unban, kick otomatis (cap FIFO 500) | `lib/incidents.js` | `.incidents`, `.security`, eskalasi antilink | ❌ ignored (nomor terlibat) |
+| `coins.json` | SHIRO Coin per user: balance + ledger tx (cap 50) | `lib/coins.js` | `.coin`, `.convert`, `.coinadd` | ❌ ignored (data finansial) |
 | `bans.json` | ban user: reason, by, until (permanen/berwaktu) | `lib/bans.js` | handler (gate), `.banlist` | ❌ ignored (nomor) |
 | `owner.json` | daftar owner tambahan | `lib/roster.js` | handler (isOwner) | ❌ ignored |
 | `premium.json` | user premium | `lib/roster.js` | handler (premium gate) | ❌ ignored |
@@ -83,6 +84,8 @@ Banned user = dikeluarkan dari semua kecuali .owner
 | `.menu` `.ping` `.saldo` `.fitur` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `.checkin` `.tebak` `.tf` `.ref` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `.senyap` (opt-out tag) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `.coin` / `.convert` (coin → saldo) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `.coinadd` (grant coin) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `.org buat` | ✅ | ✅ (cap 3) | ✅ (cap 3) | ✅ (cap 3) | ✅ (cap 3) | ✅ (cap 3) |
 | `.org daftar` / `.dashboard` | semua org | org-nya | org-nya | ❌ | ❌ | ❌ |
 | `.org info` / `.config` | ✅ | org-nya | ws-nya | ❌ | ❌ | ❌ |
@@ -183,7 +186,7 @@ ban aktif), metrics counter in-memory, sampler eksternal read-only
 | 02 Silent Group Experience | 65% | quiet hours per-user, dedup notifikasi |
 | 03 Multi-Group Management | 92% | dipakai dulu di produksi; fitur baru mengikuti kebutuhan nyata |
 | 04 Owner Control Center | 10% | dashboard web **read-only** atas `data/*.json` via API terpisah (tidak pernah menulis langsung) — perubahan tetap lewat command proxy agar atomic write & incident log konsisten |
-| 05 Premium & Subscription Engine | 15% | entitlement engine: siklus sewa grup/user, pengingat kedaluwarsa, kuota per fitur |
+| 05 Premium & Subscription Engine | 30% | **fondasi SHIRO Coin jalan** (ledger + konversi ke saldo). Lanjut: plan catalog → subscription core → entitlement resolver → billing (manual dulu, gateway terakhir) |
 | 06–12 | <20% | menunggu fondasi 04/05 |
 
 **Kontrak yang dijaga setiap lapisan baru**:
@@ -195,3 +198,31 @@ ban aktif), metrics counter in-memory, sampler eksternal read-only
 4. Aksi keamanan selalu ke incident log.
 5. `typecheck` + `npm test` hijau sebelum commit; tanpa abstraksi yang
    dipakai < 3 tempat (pragmatic, skill 18).
+
+## 10. Monetisasi — SHIRO Coin (fondasi Subscription Engine)
+
+**SHIRO Coin** = unit pra-bayar komunitas. Kontrak:
+
+```
+[grant: .coinadd owner / reward / nanti: gateway] → LEDGER coins.json
+                                                          │
+.convert (user, satu arah)                                 ▼
+                                            saldo (users.json) ──▶ dipakai fitur
+```
+
+- **Ledger = sumber kebenaran** — setiap pergerakan coin tercatat
+  (`type`, `amount`, `source`, `note`), cap 50 tx/user, atomic write.
+- **Konversi satu arah** coin → saldo via `users.addBalance` (pemilik
+  saldo tetap users.js). Kurs `COIN_TO_SALDO = 100` — satu konstanta
+  kebijakan harga.
+- **Payment gateway sengaja TERAKHIR**: sumber coin hari ini = grant
+  manual owner (`.coinadd`, source `manual-owner`, wajib incident log).
+  Nanti gateway hanya menambah `source: 'gateway'` + order/payment
+  (M5 roadmap Subscription) — ledger, konversi, dan command tidak berubah.
+- **Fail-closed**: jumlah bukan integer positif → ditolak; coin kurang →
+  ditolak tanpa efek samping.
+
+**Alur ke Subscription Engine** (M1–M7): coin adalah unit yang nanti
+dibeli lewat order/gateway; premium entitlement dibeli pakai coin atau
+langsung gateway; konversi ke saldo tetap satu pintu yang sama. Tidak ada
+jalur coin → premium yang melompati ledger.
