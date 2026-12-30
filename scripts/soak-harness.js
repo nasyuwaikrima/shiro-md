@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Synthetic soak harness — menguji engine pemrosesan pesan (dedupe → queue
 // → task) di bawah beban berkelanjutan TANPA WhatsApp. Deliverable
-// VALIDATION_PLAN.md (V-01/V-02/V-04): tooling pengujian, bukan fitur produk.
+// validasi produksi: tooling pengujian, bukan fitur produk.
 //
 // Yang diuji di sini adalah kode nyata repo (MessageDeduplicator,
 // MessageQueue, PluginRegistry) — bukan simulasi engine. Trafik sintetis:

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Sampler metrik eksternal untuk proses yang sedang hidup (Linux /proc).
-// Deliverable VALIDATION_PLAN.md V-02: mengambil RSS/process & error log
+// Deliverable validasi produksi: mengambil RSS/process & error log
 // dari proses bot TANPA menyentuh prosesnya (read-only).
 //
 // Pemakaian:
