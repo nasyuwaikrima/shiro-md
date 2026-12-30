@@ -213,7 +213,7 @@ Ketik .menu untuk lihat semua fitur.
     // ================= AI SHIRO =================
     case 'ai': {
       if (!text) {
-        return reply(
+        return alert.queryAlert(
           'Tanya apa ke Shiro?\nContoh:\n.ai jelaskan cara kerja kompresi gambar\n\nDi grup juga bisa: tag aku, contoh  @shiro apa itu tailwind',
         );
       }
@@ -227,7 +227,11 @@ Ketik .menu untuk lihat semua fitur.
         await reply(jawaban);
       } catch (err) {
         console.error('[ai] gagal:', err?.message || err);
-        await reply('Aduh, otakku lagi nyetel ulang 🫠 Coba lagi sebentar ya!');
+        await alert.send(
+          'Aduh, otakku lagi nyetel ulang 🫠 Coba lagi sebentar ya!',
+          '⚠️ GAGAL',
+          'error',
+        );
       }
       return true;
     }
@@ -242,7 +246,7 @@ Ketik .menu untuk lihat semua fitur.
     // ================= CEK ID CHANNEL =================
     case 'cekidch': {
       if (!text) {
-        return reply(
+        return alert.queryAlert(
           'Masukkan link channel.\nContoh:\n.cekidch https://whatsapp.com/channel/xxxx',
         );
       }
@@ -251,12 +255,16 @@ Ketik .menu untuk lihat semua fitur.
       // spasi, atau teks tambahan di belakangnya).
       const code = text.match(/channel\/([0-9A-Za-z_-]+)/)?.[1];
       if (!code) {
-        return reply('Link channel tidak valid.\nContoh: https://whatsapp.com/channel/0029Vb...');
+        return alert.queryAlert(
+          'Link channel tidak valid.\nContoh: https://whatsapp.com/channel/0029Vb...',
+        );
       }
 
       try {
         const res = await sock.newsletterMetadata('invite', code);
-        if (!res) return reply('Channel tidak ditemukan atau private.');
+        if (!res) {
+          return alert.send('Channel tidak ditemukan atau private.', '⚠️ GAGAL', 'error');
+        }
 
         const teks = `
 CHANNEL INFO
@@ -267,7 +275,7 @@ Subscribers : ${res.subscribers || '-'}
 `;
         await reply(teks);
       } catch {
-        await reply('Channel tidak ditemukan atau private.');
+        await alert.send('Channel tidak ditemukan atau private.', '⚠️ GAGAL', 'error');
       }
       return true;
     }

@@ -61,17 +61,21 @@ async function postDownloadRequest(downloadUrl, userUrl, csrfToken, cookies) {
 }
 
 export async function handle(ctx) {
-  const { m, sock, text, command, reply, quoted, q } = ctx;
+  const { m, sock, text, command, reply, quoted, q, alert } = ctx;
 
   switch (command) {
     // ================= PLAY (YouTube → MP3) =================
     case 'ytplay':
     case 'song':
     case 'play': {
-      if (!text) return reply('Contoh:\n.play Alan Walker Faded');
+      if (!text) {
+        return alert.queryAlert('Contoh:\n.play Alan Walker Faded');
+      }
 
       const search = await yts(text);
-      if (!search.videos.length) return reply('Video tidak ditemukan');
+      if (!search.videos.length) {
+        return alert.send('Video tidak ditemukan', '⚠️ GAGAL', 'error');
+      }
 
       const video = search.videos[0];
       reply(`🎵 ${video.title}\n⏳ Downloading...`);
@@ -81,13 +85,19 @@ export async function handle(ctx) {
         res = await ytdl.download(video.url, 'mp3');
       } catch (e) {
         console.error('play gagal:', e?.message || e);
-        return reply('Gagal mengambil audio dari YouTube, coba lagi nanti.');
+        return alert.send(
+          'Gagal mengambil audio dari YouTube, coba lagi nanti.',
+          '⚠️ GAGAL',
+          'error',
+        );
       }
       if (!res?.status) {
-        return reply(
+        return alert.send(
           typeof res?.msg === 'string' && res.msg
             ? res.msg
             : 'Gagal mengambil audio, coba lagi nanti.',
+          '⚠️ GAGAL',
+          'error',
         );
       }
 
@@ -107,11 +117,13 @@ export async function handle(ctx) {
     case 'ytsearch':
     case 'youtubesearch':
     case 'yts': {
-      if (!text) return reply('Contoh: .yts kucing');
+      if (!text) return alert.queryAlert('Contoh: .yts kucing');
 
       const res = await yts(text);
       const videos = res.videos.slice(0, 5);
-      if (!videos.length) return reply('Video tidak ditemukan');
+      if (!videos.length) {
+        return alert.send('Video tidak ditemukan', '⚠️ GAGAL', 'error');
+      }
 
       const thumbnails = await Promise.all(
         videos.map((v) => ogThumb(v.thumbnail, 640, 360)),
@@ -177,13 +189,17 @@ export async function handle(ctx) {
 
     // ================= YTMP4 =================
     case 'ytmp4': {
-      if (!text) return reply('Contoh:\n.ytmp4 link | 720');
+      if (!text) {
+        return alert.queryAlert('Contoh:\n.ytmp4 link | 720');
+      }
 
       const [link, qualityRaw] = text.split('|').map((v) => v?.trim());
       const quality = qualityRaw || '360';
 
       if (!link || !/^https?:\/\//i.test(link)) {
-        return reply('Link YouTube-nya mana? Contoh:\n.ytmp4 https://youtu.be/xxxx | 720');
+        return alert.queryAlert(
+          'Link YouTube-nya mana? Contoh:\n.ytmp4 https://youtu.be/xxxx | 720',
+        );
       }
 
       reply(`⏳ Processing MP4 ${quality}p...`);
@@ -193,13 +209,19 @@ export async function handle(ctx) {
         res = await ytdl.download(link, quality);
       } catch (e) {
         console.error('ytmp4 gagal:', e?.message || e);
-        return reply('Gagal mengambil video dari YouTube, coba lagi nanti.');
+        return alert.send(
+          'Gagal mengambil video dari YouTube, coba lagi nanti.',
+          '⚠️ GAGAL',
+          'error',
+        );
       }
       if (!res?.status) {
-        return reply(
+        return alert.send(
           typeof res?.msg === 'string' && res.msg
             ? res.msg
             : 'Gagal mengambil video, coba lagi nanti.',
+          '⚠️ GAGAL',
+          'error',
         );
       }
 
@@ -273,14 +295,20 @@ export async function handle(ctx) {
     case 'instagram':
     case 'facebook':
     case 'aio': {
-      if (!q) return reply('link Sosmed?');
+      if (!q) return alert.queryAlert('link Sosmed?');
 
       const sendMediaAutoType = async (url, title) => {
         try {
           const res = await axios.get(url, { responseType: 'arraybuffer' });
           const buff = Buffer.from(res.data);
           const fileInfo = await fileTypeFromBuffer(buff);
-          if (!fileInfo) return reply(`Gagal deteksi tipe file: ${title}`);
+          if (!fileInfo) {
+            return alert.send(
+              `Gagal deteksi tipe file: ${title}`,
+              '⚠️ GAGAL',
+              'error',
+            );
+          }
 
           const mime = fileInfo.mime;
           if (mime.startsWith('video/')) {
@@ -297,7 +325,7 @@ export async function handle(ctx) {
             );
           }
         } catch (err) {
-          reply(`Gagal kirim media: ${err.message}`);
+          alert.send(`Gagal kirim media: ${err.message}`, '⚠️ GAGAL', 'error');
         }
       };
 
@@ -312,7 +340,7 @@ export async function handle(ctx) {
         await sock.sendMessage(m.chat, { react: { text: '💕', key: m.key } });
       } catch (err) {
         await sock.sendMessage(m.chat, { react: { text: '😳', key: m.key } });
-        reply(err.message);
+        await alert.send(err.message, '⚠️ GAGAL', 'error');
       }
       return true;
     }
