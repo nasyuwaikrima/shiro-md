@@ -8,6 +8,7 @@ import * as main from './main.js';
 import * as economy from './economy.js';
 import * as coin from './coin.js';
 import * as subscription from './subscription.js';
+import * as billing from './billing.js';
 import * as group from './group.js';
 import * as owner from './owner.js';
 import * as tools from './tools.js';
@@ -23,7 +24,7 @@ import { count as metricsCount } from '../infrastructure/metrics/metrics.js';
 import { similarityBanner } from '../lib/style.js';
 import { similarityThumb } from '../config.js';
 
-const modules = [main, economy, coin, subscription, group, owner, tools, utility, download, organization, custom, diagnostics];
+const modules = [main, economy, coin, subscription, billing, group, owner, tools, utility, download, organization, custom, diagnostics];
 
 export async function dispatchCommand(ctx) {
   metricsCount('commands.dispatched');
