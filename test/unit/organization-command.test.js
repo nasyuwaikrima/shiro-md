@@ -5,18 +5,30 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { importWithTestData } from '../helper.js';
 
-const { organization: orgCmd } = await importWithTestData([
+const { organization: orgCmd, subscription } = await importWithTestData([
   'src/commands/organization.js',
+  'src/lib/subscription.js',
 ]);
 const org = await import('../../src/lib/organization.js');
+
+// Fitur org kini premium-gated — aktor test diberi langganan aktif agar
+// gate lolos dan test tetap murni soal peran organisasi.
+for (const nomor of ['628999', '628777']) {
+  const sub = subscription.createSubscription({
+    subjectType: 'user',
+    subjectId: `${nomor}@s.whatsapp.net`,
+    planId: 'individual_monthly',
+  });
+  subscription.activateSubscription(sub.id);
+}
 
 const GID = '1203630@g.us';
 
 function buatCtx(overrides = {}) {
-  /** @type {{ reply: any[], ownerAlert: any[] }} */
-  const sent = { reply: [], ownerAlert: [] };
+  /** @type {{ reply: any[], ownerAlert: any[], premiumAlert: any[], limitAlert: any[] }} */
+  const sent = { reply: [], ownerAlert: [], premiumAlert: [], limitAlert: [] };
   const ctx = {
-    m: { chat: GID, key: { id: 'x' } },
+    m: { chat: GID, key: { id: 'x' }, sender: '628999@s.whatsapp.net' },
     args: [],
     command: 'org',
     reply: async (t) => {
@@ -26,11 +38,18 @@ function buatCtx(overrides = {}) {
       ownerAccesAlert: async (t) => {
         sent.ownerAlert.push(t);
       },
+      premiumAlert: async (t) => {
+        sent.premiumAlert.push(t);
+      },
+      limitAlert: async (t) => {
+        sent.limitAlert.push(t);
+      },
     },
     isOwner: true,
     isGroup: true,
     groupName: 'Grup Uji',
     senderNumber: '628999',
+    senderPn: '628999@s.whatsapp.net',
     mess: { owner: 'Maaf hanya untuk owner bot' },
     ...overrides,
   };
@@ -70,7 +89,12 @@ test('.org buat tanpa nama → petunjuk format', async () => {
 
 test('.org buat oleh user biasa → self-service, cap 3 organisasi', async () => {
   const mk = (nama) =>
-    buatCtx({ isOwner: false, senderNumber: '628777', args: ['buat', nama] });
+    buatCtx({
+      isOwner: false,
+      senderNumber: '628777',
+      senderPn: '628777@s.whatsapp.net',
+      args: ['buat', nama],
+    });
   for (const nama of ['Org User 1', 'Org User 2', 'Org User 3']) {
     await orgCmd.handle(mk(nama).ctx);
   }
