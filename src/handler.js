@@ -104,7 +104,9 @@ export default async function handler(sock, m) {
     // M3 compatibility mode: premium.json (legacy) ATAU langganan aktif
     // dengan entitlement premiumFeatures — subscription jadi lapisan
     // tambahan tanpa mengubah jalur lama (migrasi penuh di M7).
-    const isPremium =
+    // Diisi ulang di blok grup: member grup Group Pro ikut premium
+    // selama berada di dalam grupnya.
+    let isPremium =
       senderNumbers.some(
         (j) => premiumSet.has(j) || hasEntitlement(j, 'premiumFeatures'),
       );
@@ -207,6 +209,13 @@ export default async function handler(sock, m) {
         (p) => p.admin && senderNumbers.some((j) => allIdsOf(p).includes(j)),
       );
       isGroupOwner = senderNumbers.some((j) => j === groupOwner);
+
+      // Group Pro termasuk premium untuk usernya: semua member grup
+      // premium = premium selama berada di dalam grup (fitur Ⓟ & bebas
+      // limit harian di grup). Keberlakuan konteks-grup — di chat pribadi
+      // mereka kembali ke status asalnya. Premium individual tetap
+      // personal dan TIDAK membuat grup jadi premium.
+      if (isPremiumGroup(m.chat)) isPremium = true;
     }
 
     // ---- User DB ----
