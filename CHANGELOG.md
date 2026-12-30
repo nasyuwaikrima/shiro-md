@@ -19,6 +19,12 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   `max(limitMax, kuota)`), premium grup via `groupPremium` di
   `isPremiumGroup` tanpa menyentuh tier groups.json (compatibility mode
   sampai migrasi M7; legacy hangus + langganan aktif tetap premium).
+- **Customer Commands (M4)**: `.plans` (etalase paket), `.subscribe`
+  (order langganan; alias `.beli`, `.subscribe batal` membatalkan),
+  `.myplan` (status + sisa waktu), `.renew` (perpanjang — sisa masa
+  aktif menumpuk). Order manual `lib/billing.js`: state machine
+  pending → approved/rejected/cancelled, satu order pending per
+  subject, approve idempotent, audit incident log.
 - **SHIRO Coin** (fondasi monetisasi, Pillar 05): ledger pra-bayar
   `data/coins.json` (atomic, audit 50 tx/user) + konversi satu arah ke
   saldo — `.coin` (cek), `.convert <jumlah>` (kurs 1 coin = 100 saldo),

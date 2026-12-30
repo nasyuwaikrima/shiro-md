@@ -251,7 +251,7 @@ dimigrasikan bertahap — M7).
 | M1 Plan Catalog | katalog paket, benefit, durasi, kuota, validasi | ✅ `lib/subscription-plan.js` |
 | M2 Subscription Core | `lib/subscription.js`, lifecycle, entitlement resolver | ✅ fail-closed, lazy expiry, cancelAtPeriodEnd |
 | M3 Quota & Enforcement | premium gate terpusat via entitlement, kuota per paket | ✅ handler Ⓟ + kuota users.js + isPremiumGroup — compatibility mode |
-| M4 Customer Commands | `.plans` `.subscribe` `.myplan` `.renew` `.invoice` | ❌ |
+| M4 Customer Commands | `.plans` `.subscribe` `.myplan` `.renew` | ✅ + `lib/billing.js` (order state machine, idempotency per subject); `.invoice` menyusul di M5 |
 | M5 Billing | order → verifikasi manual owner → aktivasi; **gateway di ujung** | ❌ |
 | M6 Lifecycle Automation | reminder H-7/H-3/H-1, expiry, grace, reconciliation | ❌ (lazy expiry + `sweepSubscriptions()` sudah tersedia) |
 | M7 Migration & Release | migrasi premium lama (provenance `legacy_migration`), rollout | ❌ |
