@@ -36,6 +36,7 @@ data/organizations.json
 data/incidents.json
 data/coins.json
 data/subscriptions.json
+data/orders.json
 
 # OS
 .DS_Store
