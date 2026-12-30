@@ -59,6 +59,18 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   apa pun; order trial diblokir fail-closed di billing (harus lewat
   `.claim`). Tombol etalase sadar konteks (grup → Group Pro, pribadi →
   Trial/Mingguan/Bulanan).
+- **Kebijakan akses fitur** (entitlement baru: `orgAccess`,
+  `groupManageQuota`, `joinQuota`): `.org` khusus pelanggan aktif
+  (free dibekukan otomatis saat langganan habis); `.join` free dilarang
+  total, pelanggan dapat kuota mingguan (reset Senin 00:00 WIB);
+  kelola grup (kick/promote/demote/close/open) dibatasi kuota mingguan —
+  free 5/minggu, pelanggan hingga 200/minggu. Kuota disimpan per user
+  (`weekly` di users.json) dengan reset otomatis.
+- **Auto-leave grup**: langganan Group Pro yang grace-nya lewat tanpa
+  perpanjang → bot keluar dari grup otomatis (dicek sweeper per jam,
+  ditandai `leftAt`, gagal kirim dicoba ulang). Fitur premium & org
+  membeku otomatis via entitlement fail-closed. Grup hasil migrasi
+  legacy tidak diejek keluar — keputusannya milik owner.
 - **SHIRO Coin** (fondasi monetisasi, Pillar 05): ledger pra-bayar
   `data/coins.json` (atomic, audit 50 tx/user) + konversi satu arah ke
   saldo — `.coin` (cek), `.convert <jumlah>` (kurs 1 coin = 100 saldo),

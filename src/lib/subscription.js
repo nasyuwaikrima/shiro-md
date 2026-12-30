@@ -222,6 +222,24 @@ export function hasEntitlement(subjectId, feature, now = Date.now()) {
   return Boolean(getEntitlements(subjectId, now)[feature]);
 }
 
+/**
+ * Kuota fitur mingguan untuk non-pelanggan (free) — kecil, bukan nol
+ * semuanya: kelola grup masih boleh dikit, join dilarang total.
+ * Nol = fitur tertutup untuk free.
+ */
+export const FREE_QUOTAS = { groupManageQuota: 5, joinQuota: 0 };
+
+/**
+ * Angka kuota efektif subject untuk sebuah fitur mingguan.
+ * Pelanggan → entitlement paketnya; free → FREE_QUOTAS (fail-closed:
+ * fitur yang tidak terdaftar = 0).
+ */
+export function quotaOf(subjectId, key, now = Date.now()) {
+  const ent = getEntitlements(subjectId, now);
+  if (ent.active) return Number(ent[key]) || 0;
+  return FREE_QUOTAS[key] ?? 0;
+}
+
 /** Sweep kedaluwursa massal — dipasang berkala di index.js (M6). */
 export function sweepSubscriptions(now = Date.now()) {
   for (const sub of Object.values(db)) {
@@ -310,6 +328,33 @@ export function claimTrial({ subjectType, subjectId, planId = 'trial_3day' }) {
   save();
   audit(db[id], 'trial claim — aktif langsung tanpa order');
   return { ok: true, sub: db[id] };
+}
+
+/**
+ * Grup yang harus ditinggalkan bot: langganan Group Pro EXPIRED (grace
+ * 3 hari lewat tanpa perpanjang) dan belum ditandai leftAt. Beku fitur
+ * sudah otomatis via entitlement fail-closed; ini kebijakan keluar.
+ * Sub hasil migrasi legacy (legacy: true) TIDAK diejek keluar — keputusan
+ * grup lama ada di tangan owner.
+ */
+export function expiredGroupsPendingLeave(now = Date.now()) {
+  return Object.values(db).filter(
+    (s) =>
+      s.subjectType === 'group' &&
+      s.status === SUB_STATUS.EXPIRED &&
+      !s.leftAt &&
+      s.legacy !== true,
+  );
+}
+
+/** Tandai bot sudah keluar dari grup (atau grup sudah tidak ada). */
+export function markGroupLeft(subId, now = Date.now()) {
+  const sub = db[subId];
+  if (!sub) return null;
+  sub.leftAt = now;
+  sub.updatedAt = now;
+  save();
+  return sub;
 }
 
 /**

@@ -22,7 +22,12 @@ import handler from './handler.js';
 import { sweepBans } from './lib/bans.js';
 import { sweepGroups } from './lib/groups.js';
 import { sweepIdempotency } from './lib/idempotency.js';
-import { sweepSubscriptions, checkReminders } from './lib/subscription.js';
+import {
+  sweepSubscriptions,
+  checkReminders,
+  expiredGroupsPendingLeave,
+  markGroupLeft,
+} from './lib/subscription.js';
 import { snapshotDataDir, BACKUP_INTERVAL_MS } from './infrastructure/storage/backup-manager.js';
 import { messageDedup as dedup, messageQueue as queue } from './core/message-processing.js';
 import { count as metricsCount } from './infrastructure/metrics/metrics.js';
@@ -150,6 +155,14 @@ const sweeper = setInterval(() => {
   sweepSubscriptions();
   for (const [jid, text] of checkReminders()) {
     sock.sendMessage(jid, { text }).catch(() => {});
+  }
+  // Kebijakan keluar: langganan Group Pro yang grace-nya lewat tanpa
+  // perpanjang → bot keluar dari grup (fitur sudah beku otomatis).
+  for (const g of expiredGroupsPendingLeave()) {
+    sock
+      .groupLeave(g.subjectId)
+      .then(() => markGroupLeft(g.id))
+      .catch(() => {}); // gagal → dicoba lagi sweep berikutnya
   }
   if (Date.now() - lastBackup >= BACKUP_INTERVAL_MS) {
     lastBackup = Date.now();

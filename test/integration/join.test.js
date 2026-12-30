@@ -1,16 +1,20 @@
-// Test .join — bot masuk grup lewat link invite (owner only).
+// Test .join — bot masuk grup lewat link invite.
+// Kebijakan akses: owner bot bebas; pelanggan aktif dapat kuota mingguan
+// (joinQuota); free dilarang total.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { importWithTestData } from '../helper.js';
 
-const { group, config } = await importWithTestData([
+const { group, config, subscription, users } = await importWithTestData([
   'src/commands/group.js',
   'src/config.js',
+  'src/lib/subscription.js',
+  'src/lib/users.js',
 ]);
 
 function buatCtx(overrides = {}) {
-  /** @type {{ reply: any[], ownerAlert: any[], invite: any[], meta: any[] }} */
-  const calls = { reply: [], ownerAlert: [], invite: [], meta: [] };
+  /** @type {{ reply: any[], ownerAlert: any[], premiumAlert: any[], limitAlert: any[], invite: any[], meta: any[] }} */
+  const calls = { reply: [], ownerAlert: [], premiumAlert: [], limitAlert: [], invite: [], meta: [] };
   const ctx = {
     m: { chat: '120363@g.us', key: { id: 'x' } },
     sock: {
@@ -45,6 +49,12 @@ function buatCtx(overrides = {}) {
     alert: {
       ownerAccesAlert: async (teks) => {
         calls.ownerAlert.push(teks);
+      },
+      premiumAlert: async (teks) => {
+        calls.premiumAlert.push(teks);
+      },
+      limitAlert: async (teks) => {
+        calls.limitAlert.push(teks);
       },
       send: async () => {},
       card: async () => {},
@@ -108,16 +118,60 @@ test('.join: link domain lain ditolak', async () => {
   assert.match(calls.reply[0], /tidak valid/i);
 });
 
-test('.join: non-owner ditolak dengan alert owner', async () => {
+test('.join: user free dilarang total — premiumAlert, tidak invite', async () => {
   const { ctx, calls } = buatCtx({
     isOwner: false,
+    senderPn: 'free-join@s.whatsapp.net',
+    m: { chat: '120363@g.us', key: { id: 'x' }, sender: 'free-join@s.whatsapp.net' },
     text: 'https://chat.whatsapp.com/AbC123xYz',
   });
   await group.handle(ctx);
 
   assert.equal(calls.invite.length, 0);
-  assert.deepEqual(calls.ownerAlert, [config.mess.owner]);
+  assert.equal(calls.premiumAlert.length, 1);
+  assert.match(calls.premiumAlert[0], /pelanggan/i);
   assert.equal(calls.reply.length, 0);
+});
+
+test('.join: pelanggan aktif boleh — kuota mingguan terpakai', async () => {
+  const pn = 'prem-join@s.whatsapp.net';
+  const sub = subscription.createSubscription({
+    subjectType: 'user', subjectId: pn, planId: 'individual_monthly',
+  });
+  subscription.activateSubscription(sub.id);
+
+  const { ctx, calls } = buatCtx({
+    isOwner: false,
+    senderPn: pn,
+    m: { chat: '120363@g.us', key: { id: 'x' }, sender: pn },
+    text: 'https://chat.whatsapp.com/AbC123xYz',
+  });
+  await group.handle(ctx);
+
+  assert.deepEqual(calls.invite, ['AbC123xYz']);
+  assert.equal(calls.premiumAlert.length, 0);
+});
+
+test('.join: pelanggan dengan kuota habis → limitAlert, tidak invite', async () => {
+  const pn = 'prem-penuh@s.whatsapp.net';
+  const sub = subscription.createSubscription({
+    subjectType: 'user', subjectId: pn, planId: 'individual_monthly',
+  });
+  subscription.activateSubscription(sub.id);
+  users.pakaiKuotaMingguan(pn, 'join', 2);
+  users.pakaiKuotaMingguan(pn, 'join', 2); // kuota joinQuota = 2 habis
+
+  const { ctx, calls } = buatCtx({
+    isOwner: false,
+    senderPn: pn,
+    m: { chat: '120363@g.us', key: { id: 'x' }, sender: pn },
+    text: 'https://chat.whatsapp.com/AbC123xYz',
+  });
+  await group.handle(ctx);
+
+  assert.equal(calls.invite.length, 0);
+  assert.equal(calls.limitAlert.length, 1);
+  assert.match(calls.limitAlert[0], /mingguan habis/);
 });
 
 test('.join: invite balikin null → pesan kode kedaluwarsa/penuh', async () => {

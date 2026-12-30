@@ -4,10 +4,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { importWithTestData } from '../helper.js';
 
-const { organization: orgCmd } = await importWithTestData([
+const { organization: orgCmd, subscription } = await importWithTestData([
   'src/commands/organization.js',
+  'src/lib/subscription.js',
 ]);
 const org = await import('../../src/lib/organization.js');
+
+// Fitur org premium-gated — semua aktor peran diberi langganan aktif
+// supaya test murni soal matriks peran organisasi, bukan gate premium.
+for (const nomor of ['628111', '628222', '628333', '628555', '628888', '628999']) {
+  const sub = subscription.createSubscription({
+    subjectType: 'user',
+    subjectId: `${nomor}@s.whatsapp.net`,
+    planId: 'individual_monthly',
+  });
+  subscription.activateSubscription(sub.id);
+}
 
 const ORG = '1203650@g.us';
 const GA = '1203651@g.us'; // ws1
@@ -25,14 +37,22 @@ org.addGroup(ws1.id, GB, 'Grup B');
 org.addGroup(ws2.id, GC, 'Grup C');
 
 function buatCtx(overrides = {}) {
-  /** @type {{ reply: any[] }} */
-  const sent = { reply: [] };
+  /** @type {{ reply: any[], premiumAlert: any[], limitAlert: any[] }} */
+  const sent = { reply: [], premiumAlert: [], limitAlert: [] };
   const ctx = {
-    m: { chat: GA, key: { id: 'x' } },
+    m: { chat: GA, key: { id: 'x' }, sender: '628999@s.whatsapp.net' },
     args: [],
     command: 'org',
     reply: async (t) => {
       sent.reply.push(t);
+    },
+    alert: {
+      premiumAlert: async (t) => {
+        sent.premiumAlert.push(t);
+      },
+      limitAlert: async (t) => {
+        sent.limitAlert.push(t);
+      },
     },
     isOwner: false,
     isGroup: true,
@@ -43,6 +63,18 @@ function buatCtx(overrides = {}) {
   };
   return { ctx, sent };
 }
+
+test('gate premium: user tanpa langganan ditolak sebelum matriks peran', async () => {
+  const free = buatCtx({
+    senderNumber: '629000',
+    senderPn: '629000@s.whatsapp.net',
+    args: ['daftar'],
+  });
+  await orgCmd.handle(free.ctx);
+  assert.equal(free.sent.reply.length, 0);
+  assert.equal(free.sent.premiumAlert.length, 1);
+  assert.match(free.sent.premiumAlert[0], /organisasi/i);
+});
 
 test('lib role: owner, ws-admin, tanpa peran; LID fail-closed', () => {
   assert.equal(org.roleInOrganization('628111@s.whatsapp.net', orgDb.id), 'owner');
