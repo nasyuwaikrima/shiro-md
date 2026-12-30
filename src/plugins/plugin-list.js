@@ -1,21 +1,29 @@
 // Plugin manager: daftar semua plugin.
 
-import fs from 'node:fs';
-import { PLUGINS_DIR } from '../paths.js';
+import { pluginRegistry } from '../core/plugin-runtime.js';
 import { createLogger } from '../infrastructure/logger/logger.js';
 
 const log = createLogger('plugin:list');
 
+const MARK = {
+  active: '✅',
+  'active-duplicate': '⚠️',
+  failed: '❌',
+};
+
 const handler = async (m, { reply }) => {
   try {
-    const files = fs
-      .readdirSync(PLUGINS_DIR)
-      .filter((f) => f.endsWith('.js') && !f.startsWith('_'));
-    if (files.length < 1) return reply('Tidak ada file plugin');
+    await pluginRegistry.refresh({ force: true });
+    const health = pluginRegistry.health();
+    if (health.length < 1) return reply('Tidak ada file plugin');
 
-    let teks = `\nTotal file plugins: ${files.length}\n\n`;
-    for (const f of files) {
-      teks += `- ${f}\n`;
+    const aktif = health.filter((h) => h.state !== 'failed').length;
+    let teks = `\nTotal plugin: ${health.length} (aktif: ${aktif})\n\n`;
+    for (const h of health) {
+      teks += `${MARK[h.state] ?? '•'} ${h.file}`;
+      if (h.state === 'active-duplicate') teks += ' — command bentrok, file pertama menang';
+      if (h.lastError) teks += ` — error terakhir: ${h.lastError}`;
+      teks += '\n';
     }
     return reply(teks);
   } catch (err) {

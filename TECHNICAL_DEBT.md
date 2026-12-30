@@ -11,9 +11,9 @@
 | TD-03 | ±60 `console.*` tersebar tanpa level, struktur, rotasi, retensi | F-19 | P1 | ✅ Phase 01 (`infrastructure/logger`) |
 | TD-04 | Tidak ada deduplication pesan → eksekusi ganda mungkin saat redelivery (berbahaya untuk `.tf`) | F-08 | P0 | Phase 02 |
 | TD-05 | Pemrosesan pesan paralel bebas: tanpa queue, tanpa urutan per-chat, tanpa concurrency bound, tanpa timeout per task | F-07/F-13 | P0 | Phase 02 |
-| TD-06 | `loadPlugins()` re-import semua plugin tiap pesan (cache-busting) — I/O berulang + pertumbuhan module registry | F-10 | P0 | Phase 03 |
-| TD-07 | Tidak ada validasi/rollback plugin: `.addplugin` menimpa tanpa cadangan versi lama | F-12 | P1 | Phase 03 |
-| TD-08 | Tidak ada timeout eksekusi plugin — plugin macet memblokir pemrosesan pesan lain | F-11 | P1 | Phase 03 |
+| TD-06 | `loadPlugins()` re-import semua plugin tiap pesan (cache-busting) — I/O berulang + pertumbuhan module registry | F-10 | P0 | ✅ Phase 03 (fingerprint mtime+size, scan throttle) |
+| TD-07 | Tidak ada validasi/rollback plugin: `.addplugin` menimpa tanpa cadangan versi lama | F-12 | P1 | ✅ Phase 03 (reload transaksional + `.bak` + validasi export) |
+| TD-08 | Tidak ada timeout eksekusi plugin — plugin macet memblokir pemrosesan pesan lain | F-11 | P1 | ✅ Phase 03 (timeout 30s default, env override) |
 | TD-09 | Tiga modul storage copy-paste pola baca/tulis yang sama | F-14 | P1 | Phase 04 |
 | TD-10 | JSON korup saat import → fallback `{}` tanpa mem-backup file rusak (data hilang senyap) | F-15 | P0 | Phase 04 |
 | TD-11 | Tidak ada backup data berkala & tanpa versi schema/migration framework | F-16 | P1 | Phase 04 |
