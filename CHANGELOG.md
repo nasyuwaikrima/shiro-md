@@ -6,6 +6,10 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- Welcome per organisasi: `.org setorg customWelcome <teks>` (placeholder
+  `{user}` `{grup}` `{total}`) berlaku untuk semua grup anggota org —
+  config berjenjang org → ws → grup, paling spesifik menang; kosongkan
+  value untuk kembali ke `.welcomeset` per grup.
 - Akses `.org` berbasis peran: **owner bot** (semua) > **owner organisasi**
   (kelola org-nya: workspace, grup, config setorg/setws) > **admin
   workspace** (daftar/lepaskan grup + config grup di ws-nya saja).
