@@ -6,6 +6,13 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Subscription Core (M1+M2)**: katalog paket (`individual_monthly`,
+  `group_monthly`) dengan validasi schema + `lib/subscription.js` —
+  lifecycle PENDING→ACTIVE→GRACE→EXPIRED/CANCELLED (state machine,
+  transisi ilegal ditolak), entitlement resolver fail-closed, lazy expiry
+  + grace 3 hari, `cancelAtPeriodEnd`, renewal rolling, audit via
+  incident log. Keputusan produk terkunci: 30 hari rolling, grace 3 hari,
+  renewal dari expiry lama, pembayaran manual (gateway terakhir).
 - **SHIRO Coin** (fondasi monetisasi, Pillar 05): ledger pra-bayar
   `data/coins.json` (atomic, audit 50 tx/user) + konversi satu arah ke
   saldo — `.coin` (cek), `.convert <jumlah>` (kurs 1 coin = 100 saldo),
