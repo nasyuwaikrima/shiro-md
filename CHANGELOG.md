@@ -25,6 +25,12 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   aktif menumpuk). Order manual `lib/billing.js`: state machine
   pending → approved/rejected/cancelled, satu order pending per
   subject, approve idempotent, audit incident log.
+- **Billing Manual (M5)**: verifikasi order oleh owner bot — `.subs`
+  (daftar order pending / semua), `.subacc <kode>` (setujui → aktivasi
+  atau perpanjangan idempotent), `.subrej <kode> <alasan>` (tolak).
+  Pelanggan dinotifikasi langsung di chat subject; gagal kirim tidak
+  menggagalkan aktivasi. Pembayaran otomatis (gateway) menyusul —
+  nanti hanya menambah order dengan source `gateway`.
 - **SHIRO Coin** (fondasi monetisasi, Pillar 05): ledger pra-bayar
   `data/coins.json` (atomic, audit 50 tx/user) + konversi satu arah ke
   saldo — `.coin` (cek), `.convert <jumlah>` (kurs 1 coin = 100 saldo),
