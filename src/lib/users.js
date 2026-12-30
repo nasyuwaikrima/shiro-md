@@ -284,6 +284,53 @@ export function kurangiLimit(id, amount = 1) {
   return true;
 }
 
+/** Top user untuk leaderboard — by 'balance' atau 'level'. */
+export function getLeaderboard(limit = 5, by = 'balance') {
+  const key = by === 'level' ? 'level' : 'balance';
+  return Object.values(db)
+    .map((u) => ({
+      id: u.id,
+      balance: u.balance ?? 0,
+      level: u.level ?? 1,
+      exp: u.exp ?? 0,
+      checkinStreak: u.checkinStreak ?? 0,
+      gameWins: u.gameWins ?? 0,
+    }))
+    .sort(
+      (a, b) =>
+        b[key] - a[key] ||
+        b.level - a.level ||
+        b.exp - a.exp ||
+        String(a.id).localeCompare(String(b.id)),
+    )
+    .slice(0, Math.max(1, limit));
+}
+
+/**
+ * Transfer saldo antar user. Return:
+ * - { ok:true, balance, targetBalance }
+ * - { ok:false, reason:'invalid' | 'self' | 'insufficient' }
+ */
+export function transferBalance(fromId, toId, amount) {
+  const nominal = Number(amount);
+  if (!Number.isInteger(nominal) || nominal <= 0) {
+    return { ok: false, reason: 'invalid' };
+  }
+  if (!fromId || !toId || fromId === toId) {
+    return { ok: false, reason: 'self' };
+  }
+
+  const from = getUser(fromId) ?? createUser(fromId);
+  if ((from.balance ?? 0) < nominal) {
+    return { ok: false, reason: 'insufficient' };
+  }
+  const to = getUser(toId) ?? createUser(toId);
+  from.balance -= nominal;
+  to.balance = (to.balance ?? 0) + nominal;
+  saveDB();
+  return { ok: true, balance: from.balance, targetBalance: to.balance };
+}
+
 /** Millisecond menuju reset limit berikutnya (00:00 WIB) — untuk menu. */
 export function msUntilLimitReset() {
   return Math.max(0, nextWibMidnight() - Date.now());

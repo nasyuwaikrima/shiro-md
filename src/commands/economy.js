@@ -13,6 +13,8 @@ import {
   msUntilLimitReset,
   expForNext,
   LIMIT_MAX,
+  getLeaderboard,
+  transferBalance,
 } from '../lib/users.js';
 import {
   mulaiTebak,
@@ -33,7 +35,7 @@ const REF_FAIL_TEXT = {
 };
 
 export async function handle(ctx) {
-  const { m, sock, command, reply, user, alert } = ctx;
+  const { m, sock, command, args, reply, user, alert, sender } = ctx;
 
   switch (command) {
     // ================= SALDO / PROFIL =================
@@ -133,6 +135,76 @@ Jawab langsung di chat ini, siapa cepat dia dapat! ✦`,
             { quoted: m },
           )
           .catch(() => {});
+      });
+      return true;
+    }
+
+    // ================= LEADERBOARD =================
+    case 'top':
+    case 'leaderboard':
+    case 'lb': {
+      const by = /level|exp/i.test(ctx.text || '') ? 'level' : 'balance';
+      const rows = getLeaderboard(5, by);
+      if (!rows.length) return reply('Belum ada data user untuk leaderboard.');
+
+      const lines = rows.map((u, i) => {
+        const name = String(u.id).split('@')[0];
+        return `◉ ${i + 1}. ${name} — ${u.balance} saldo · Lv.${u.level}`;
+      });
+
+      await alert.card({
+        title: `🏆 Leaderboard ${by === 'level' ? 'Level' : 'Saldo'}`,
+        thumbUrl: thumbnail,
+        buttons: [
+          { type: 'quick_reply', id: '.saldo', text: '💳 Saldo' },
+          { type: 'quick_reply', id: '.checkin', text: '🎁 Checkin' },
+          { type: 'quick_reply', id: '.menu', text: '📜 Menu' },
+        ],
+        body: `${box('Top 5', lines)}\n\nLihat ranking level: .top level`,
+      });
+      return true;
+    }
+
+    // ================= TRANSFER SALDO =================
+    case 'tf':
+    case 'transfer': {
+      const amount = /^\d+$/.test(args[0] || '') ? Number(args[0]) : 0;
+      if (!Number.isSafeInteger(amount) || amount <= 0) {
+        return reply('Contoh: .tf 100 628xxx — atau reply pesan orangnya lalu ketik .tf 100');
+      }
+
+      let target = m.mentionedJid?.[0] || m.quoted?.sender || null;
+      if (!target && args[1]) {
+        let num = args[1].replace(/\D/g, '');
+        if (num.startsWith('0')) num = `62${num.slice(1)}`;
+        if (num.length >= 6) target = `${num}@s.whatsapp.net`;
+      }
+      if (!target) {
+        return reply('Penerima tidak ditemukan. Tag, reply, atau tulis nomornya: .tf 100 628xxx');
+      }
+
+      const res = transferBalance(sender, target, amount);
+      if (!res.ok) {
+        const failText = {
+          invalid: 'Jumlah transfer tidak valid.',
+          self: 'Tidak bisa transfer ke diri sendiri.',
+          insufficient: 'Saldo kamu tidak cukup untuk transfer ini.',
+        };
+        return reply(failText[res.reason] || 'Transfer gagal.');
+      }
+
+      await alert.card({
+        title: '💸 Transfer Saldo',
+        thumbUrl: thumbnail,
+        buttons: [
+          { type: 'quick_reply', id: '.saldo', text: '💳 Saldo' },
+          { type: 'quick_reply', id: '.menu', text: '📜 Menu' },
+        ],
+        body: `${box('Transfer Berhasil', [
+          `◉ Ke       : ${String(target).split('@')[0]}`,
+          `◉ Jumlah   : ${amount} saldo`,
+          `◉ Sisa kamu: ${res.balance} saldo`,
+        ])}`,
       });
       return true;
     }
