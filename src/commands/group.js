@@ -9,7 +9,8 @@ import {
   setCustomGoodbye,
   setQuiet,
 } from '../lib/groups.js';
-import { getUser, toggleMention } from '../lib/users.js';
+import { getUser, toggleMention, pakaiKuotaMingguan } from '../lib/users.js';
+import { quotaOf } from '../lib/subscription.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
 import { botName, thumbnail } from '../config.js';
 import { box, styleContext } from '../lib/style.js';
@@ -23,6 +24,23 @@ function tolakGrupFree(alert, namafitur) {
       'Mau upgrade grup ini? Owner saja: ketik .owner',
   );
   return true;
+}
+
+/**
+ * Gate kuota mingguan "kelola grup" (kick/promote/demote/close/open).
+ * Owner bot bebas; pelanggan dapat kuota paketnya; free dapat kuota kecil
+ * (FREE_QUOTAS). Reset otomatis tiap Senin 00:00 WIB.
+ */
+async function gateKelola(ctx) {
+  if (ctx.isOwner) return true;
+  const pn = ctx.senderPn || ctx.m.sender;
+  const max = quotaOf(pn, 'groupManageQuota');
+  if (pakaiKuotaMingguan(pn, 'groupManage', max)) return true;
+  await ctx.alert.limitAlert(
+    `Kuota kelola grup mingguanmu habis (batas ${max}/minggu, reset Senin).\n` +
+      'Pelanggan SHIRO aktif dapat hingga 200/minggu 💎 — cek .plans',
+  );
+  return false;
 }
 
 export async function handle(ctx) {
@@ -69,6 +87,7 @@ export async function handle(ctx) {
       if (!isGroup) return reply(mess.group);
       if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
+      if (!(await gateKelola(ctx))) return true;
 
       const target = resolveTarget();
       if (!target) return reply('Tag orangnya, reply pesannya, atau tulis nomornya (628xxx).');
@@ -95,6 +114,7 @@ export async function handle(ctx) {
       if (!isGroup) return reply(mess.group);
       if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
+      if (!(await gateKelola(ctx))) return true;
 
       if (/open/.test(command)) {
         if (groupMetadata.announce === false) return true;
@@ -175,6 +195,7 @@ export async function handle(ctx) {
       if (!isGroup) return reply(mess.group);
       if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
+      if (!(await gateKelola(ctx))) return true;
 
       const target = resolveTarget();
       if (!target) return reply('Siapa yang mau di kick? @tag, reply pesannya, atau tulis nomornya.');
@@ -190,11 +211,28 @@ export async function handle(ctx) {
     }
 
     // ================= JOIN GROUP =================
-    // Owner masukin bot ke grup lewat link invite. Kode di-extract dari link
-    // chat.whatsapp.com (atau kode mentah). Owner-only — kalau terbuka, bot
-    // bisa disuruh join grup apa pun berulang kali → akun kena limit WA.
+    // Masukin bot ke grup lewat link invite. Kebijakan akses: owner bot
+    // bebas; pelanggan SHIRO aktif dapat kuota mingguan (joinQuota);
+    // free dilarang total — kalau terbuka, bot bisa disuruh join grup
+    // apa pun berulang kali → akun kena limit WA.
     case 'join': {
-      if (!isOwner) return alert.ownerAccesAlert(mess.owner);
+      if (!ctx.isOwner) {
+        const pn = ctx.senderPn || m.sender;
+        const max = quotaOf(pn, 'joinQuota');
+        if (max <= 0) {
+          await alert.premiumAlert(
+            '`.join` khusus pelanggan SHIRO aktif 💎\n' +
+              'Ambil Trial 3 hari gratis: .claim',
+          );
+          return true;
+        }
+        if (!pakaiKuotaMingguan(pn, 'join', max)) {
+          await alert.limitAlert(
+            `Kuota .join mingguan habis (batas ${max}/minggu, reset Senin).`,
+          );
+          return true;
+        }
+      }
 
       const input = (text || '').trim();
       if (!input) {

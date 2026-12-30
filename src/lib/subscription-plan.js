@@ -16,6 +16,9 @@ export const KNOWN_ENTITLEMENTS = new Set([
   'groupPremium',
   'customWelcome',
   'quietHours',
+  'orgAccess',
+  'groupManageQuota',
+  'joinQuota',
 ]);
 
 export const PLANS = {
@@ -32,6 +35,9 @@ export const PLANS = {
     entitlements: {
       premiumFeatures: true,
       dailyLimit: 30,
+      orgAccess: true,
+      groupManageQuota: 50,
+      joinQuota: 1,
     },
   },
   weekly: {
@@ -44,6 +50,9 @@ export const PLANS = {
     entitlements: {
       premiumFeatures: true,
       dailyLimit: 100,
+      orgAccess: true,
+      groupManageQuota: 200,
+      joinQuota: 2,
     },
   },
   individual_monthly: {
@@ -56,6 +65,9 @@ export const PLANS = {
     entitlements: {
       premiumFeatures: true,
       dailyLimit: 100,
+      orgAccess: true,
+      groupManageQuota: 200,
+      joinQuota: 2,
     },
   },
   group_monthly: {

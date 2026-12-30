@@ -66,6 +66,42 @@ function wibYesterday() {
     .slice(0, 10);
 }
 
+/** Senin 00:00 WIB berikutnya — momen reset kuota mingguan. */
+function nextMondayWib() {
+  const now = new Date();
+  const wib = new Date(now.getTime() + 7 * 3600_000);
+  const daysAhead = ((8 - wib.getUTCDay()) % 7) || 7;
+  return (
+    Date.UTC(
+      wib.getUTCFullYear(),
+      wib.getUTCMonth(),
+      wib.getUTCDate() + daysAhead,
+    ) -
+    7 * 3600_000
+  );
+}
+
+/**
+ * Pakai satu slot kuota mingguan (join, kelola grup, dll). Return false
+ * bila kuota habis. Reset otomatis setiap Senin 00:00 WIB — angka `max`
+ * ditentukan pemanggil dari entitlement (free → FREE_QUOTAS).
+ */
+export function pakaiKuotaMingguan(id, key, max) {
+  if (!Number.isInteger(max) || max <= 0) return false;
+  const user = createUser(id);
+  user.weekly ??= {};
+  const now = Date.now();
+  let kuota = user.weekly[key];
+  if (!kuota || now >= kuota.resetAt) {
+    kuota = { count: 0, resetAt: nextMondayWib() };
+    user.weekly[key] = kuota;
+  }
+  if (kuota.count >= max) return false;
+  kuota.count += 1;
+  saveDB();
+  return true;
+}
+
 /** Reset limit harian 00:00 WIB — mutasi user bila waktunya telah tiba.
  *  Kuota paket (subscription) ikut: dasar = max(limitMax, dailyLimit). */
 function applyDailyReset(user) {
