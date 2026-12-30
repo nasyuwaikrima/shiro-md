@@ -7,6 +7,7 @@
 // Jalankan:  npm start   (produksi)
 //            npm run dev (auto-restart saat file berubah)
 
+import pkg from '../package.json' with { type: 'json' };
 import { createSocket } from './core/socket.js';
 import { startPreviewQueue } from './core/preview.js';
 import { smsg } from './core/serializer.js';
@@ -40,7 +41,7 @@ console.log(`
 ║   WhatsApp Bot • Baileys 7 • ESM     ║
 ╚══════════════════════════════════════╝
 `);
-log.info(`${botName} boot dimulai`, { versi: process.env.npm_package_version ?? '2.1.0' });
+log.info(`${botName} boot dimulai`, { versi: pkg.version });
 
 const sock = await createSocket();
 markRunning();
