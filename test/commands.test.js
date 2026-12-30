@@ -126,3 +126,41 @@ test('.groupinfo di grup: kartu berisi data asli (nama, member, admin, tier)', a
   assert.match(teks, /@own/); // owner grup tercantum
   assert.match(teks, /Dibuat: /); // tanggal dari groupMetadata.creation
 });
+
+test('dispatch: command dikenal yang early-reply tidak dikartukan "tidak ditemukan"', async () => {
+  // Konvensi `return reply(...)` (contoh .kalk tanpa argumen) membalik
+  // undefined — dispatcher harus tetap menganggap command tertangani,
+  // bukan mengirim kartu "Command Tidak Ditemukan" di atas balasan benar.
+  const kartu = [];
+  const balasan = [];
+  const ctx = buatCtx('kalk');
+  ctx.reply = async (t) => balasan.push(t);
+  ctx.alert.card = async (c) => kartu.push(c);
+
+  const handled = await index.dispatchCommand(ctx);
+  assert.equal(handled, true);
+  assert.equal(kartu.length, 0);
+  assert.ok(balasan.some((t) => /Contoh: \.kalk/.test(t)));
+});
+
+test('dispatch: command tak dikenal tetap dapat kartu kemiripan', async () => {
+  const kartu = [];
+  const ctx = buatCtx('zzzzzzzz');
+  ctx.alert.card = async (c) => kartu.push(c);
+
+  const handled = await index.dispatchCommand(ctx);
+  assert.equal(handled, true);
+  assert.equal(kartu.length, 1);
+  assert.match(kartu[0].title, /Tidak Ditemukan/);
+});
+
+test('dispatch: command plugin (pluginHandled) tidak dikartukan', async () => {
+  const kartu = [];
+  const ctx = buatCtx('plgtes'); // tidak ada di registry bawaan
+  ctx.pluginHandled = true;
+  ctx.alert.card = async (c) => kartu.push(c);
+
+  const handled = await index.dispatchCommand(ctx);
+  assert.equal(handled, true);
+  assert.equal(kartu.length, 0);
+});

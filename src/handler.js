@@ -373,7 +373,9 @@ export default async function handler(sock, m) {
       }
 
       // ---- Plugin (command tambahan komunitas, tanpa edit core) ----
-      await handlePlugins(m, command, ctx, plugins);
+      // pluginHandled dicatat supaya dispatcher tidak mengirim kartu
+      // "command tidak ditemukan" untuk command yang sudah dilayani plugin.
+      ctx.pluginHandled = await handlePlugins(m, command, ctx, plugins);
 
       // ---- Auto read ----
       if (state.autoread) {

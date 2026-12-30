@@ -62,22 +62,29 @@ export function pluginMatches(plugin, commandText) {
 export async function handlePlugins(m, commandText, ctx, plugins = null) {
   // Daftar plugin boleh dipass dari handler yang sudah memuatnya sekali
   // per pesan (hot-reload tetap jalan karena loadPlugins cache-busting).
+  // Return true kalau plugin consume command (dijalankan ATAU ditolak
+  // permission) — handler pakai ini supaya command yang sudah dilayani
+  // tidak ikut dikartukan "tidak ditemukan" oleh dispatcher.
   for (const plugin of plugins ?? (await loadPlugins())) {
     if (!matchCommand(plugin, commandText)) continue;
 
     // Permission otomatis berdasarkan property di plugin — penolakan lewat
     // alert interaktif biar seragam dengan command bawaan.
     if (plugin.owner && !ctx.isOwn) {
-      return ctx.alert?.ownerAccesAlert('Maaf hanya untuk owner bot');
+      await ctx.alert?.ownerAccesAlert('Maaf hanya untuk owner bot');
+      return true;
     }
     if (plugin.premium && !ctx.isPremium) {
-      return ctx.alert?.premiumAlert('Fitur ini khusus pengguna premium');
+      await ctx.alert?.premiumAlert('Fitur ini khusus pengguna premium');
+      return true;
     }
     if (plugin.group && !ctx.isGroup) {
-      return ctx.reply?.('❌ Group only!');
+      await ctx.reply?.('❌ Group only!');
+      return true;
     }
     if (plugin.private && !ctx.isPrivate) {
-      return ctx.reply?.('❌ Private chat only!');
+      await ctx.reply?.('❌ Private chat only!');
+      return true;
     }
 
     try {
@@ -85,6 +92,7 @@ export async function handlePlugins(m, commandText, ctx, plugins = null) {
     } catch (err) {
       console.error('Error plugin:', err);
     }
-    break;
+    return true;
   }
+  return false;
 }
