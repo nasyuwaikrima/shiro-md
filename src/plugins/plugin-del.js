@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PLUGINS_DIR } from '../paths.js';
+import { pluginRegistry } from '../core/plugin-runtime.js';
 import { createLogger } from '../infrastructure/logger/logger.js';
 
 const log = createLogger('plugin:del');
@@ -21,6 +22,7 @@ const handler = async (m, { reply, isOwn, text, command, mess, alert }) => {
     if (!files.includes(name)) return reply('Plugin tidak ditemukan');
 
     fs.unlinkSync(path.join(PLUGINS_DIR, name));
+    await pluginRegistry.refresh({ force: true });
     return reply(`Berhasil menghapus plugin *${name}*`);
   } catch (err) {
     log.error('gagal menghapus plugin', { error: err });
