@@ -6,6 +6,9 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- Preferensi `.senyap` (per user): anggota yang tidak mau di-tag bisa
+  opt-out sendiri — `.tagall`/`.hidetag` otomatis melewati mereka
+  (mention & teks). Toggle gratis, tersimpan di profil user.
 - Security overview: `.security` (owner) — insiden 24 jam per type, total
   tersimpan, ban aktif + tiga terbaru. Melengkapi `.incidents` (detail).
 - Eskalasi antilink otomatis: config `antilinkKick` (berjenjang) —
