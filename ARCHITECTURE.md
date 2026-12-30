@@ -178,26 +178,170 @@ ban aktif), metrics counter in-memory, sampler eksternal read-only
 (`scripts/metrics-sampler.js`), soak harness sintetis
 (`scripts/soak-harness.js`).
 
-## 9. Rencana arsitektur ke depan
+## 9. Rencana pengembangan — enam fase
 
-| Pillar | Status | Rencana |
+Prinsip pegangan: *SHIRO semakin pintar mengelola komunitas, bukan semakin
+berisik ketika digunakan.* Pendekatan: **production-first** — stabilitas &
+keamanan dahulu, fitur & monetisasi menyusul di fondasi yang sama.
+
+| Fase | Fokus | Status | Sisa pekerjaan |
+| --- | --- | --- | --- |
+| 01 Guardian Security | keamanan proaktif & pemulihan otomatis | 98% | deteksi bot dicabut admin + notif owner, health score grup, anti-spam pola |
+| 02 Silent Group Experience | pengalaman grup tidak mengganggu | 65% | quiet hours per-user, dedup notifikasi, welcome adaptif, anti-spam dari bot sendiri |
+| 03 Multi-Group Management | penguatan fondasi | 92% | statistik per grup, template config antargrup, audit aktivitas admin, role granular |
+| 04 Owner Control Center | pengembangan besar | 10% | dashboard web read-only, monitoring real-time, command proxy |
+| 05 Subscription Engine | monetisasi | 30% | fondasi SHIRO Coin jalan; lanjut M1–M7 (§11) |
+| 06 Intelligence & Automation | ekspansi | 0% | AI moderator, workflow engine, rekomendasi keamanan |
+
+**Urutan pengerjaan yang dipegang**: Guardian → Silent → Production
+Hardening → Subscription Engine → Owner Center → AI & Automation.
+
+**Backlog fitur bernilai** (tidak semua sekarang):
+
+| Fitur | Fungsi | Catatan |
 | --- | --- | --- |
-| 01 Guardian Security | 98% | recovery otomatis lanjutan (notif owner saat bot dicabut admin-nya di grup org) |
-| 02 Silent Group Experience | 65% | quiet hours per-user, dedup notifikasi |
-| 03 Multi-Group Management | 92% | dipakai dulu di produksi; fitur baru mengikuti kebutuhan nyata |
-| 04 Owner Control Center | 10% | dashboard web **read-only** atas `data/*.json` via API terpisah (tidak pernah menulis langsung) — perubahan tetap lewat command proxy agar atomic write & incident log konsisten |
-| 05 Premium & Subscription Engine | 30% | **fondasi SHIRO Coin jalan** (ledger + konversi ke saldo). Lanjut: plan catalog → subscription core → entitlement resolver → billing (manual dulu, gateway terakhir) |
-| 06–12 | <20% | menunggu fondasi 04/05 |
+| Group Health Monitor | pantau kesehatan tiap grup | butuh stats per grup |
+| Smart Anti-Spam | deteksi pola spam | fase 06 |
+| Security Recovery | pulihkan proteksi terganggu | fase 01 sisa |
+| Auto Moderation | bantu admin tangani pelanggaran | setelah incident log matang |
+| Workflow Engine | otomatisasi trigger→action | fase 06 |
+| Subscription Manager | kelola masa aktif pelanggan | §11 |
+| Audit Trail | catat aktivitas administrator | incident log = fondasinya |
+| Plugin Marketplace | ekosistem plugin | **jangan dulu** — butuh fondasi permission, versi, isolasi |
 
-**Kontrak yang dijaga setiap lapisan baru**:
+## 10. Target arsitektur jangka panjang
+
+Konseptual — bukan klaim bahwa semua komponen sudah tersedia:
+
+```
+SHIRO Owner Center (web, read-only)
+  Monitoring • Organization • Subscription • Analytics
+                    │
+            Command Proxy / API   ← satu-satunya jalur tulis
+                    │
+SHIRO Core Engine
+  Authorization • Dispatcher • Queue • Config berjenjang
+        │                    │
+Security Engine      Subscription Engine
+  Antilink+eskalasi     Plan • Entitlement • Billing
+  Incident log          (§11)
+        │                    │
+        └──── Automation Engine ────┘
+              Lifecycle • Reminder • Workflow
+                    │
+            Plugin Runtime (fingerprint, rollback, timeout)
+                    │
+            Data Layer
+              JsonStore • SQLite Session • Logs • Backups
+                    │
+              WhatsApp — Baileys
+```
+
+## 11. Subscription Engine — peta M1–M7
+
+Sumber kebenaran hak akses berbayar = **subscription engine**, bukan
+`premium.json`/tier `groups.json` (kompatibilitas lama dipertahankan,
+dimigrasikan bertahap — M7).
+
+### Milestone
+
+| M | Deliverable | Status |
+| --- | --- | --- |
+| M1 Plan Catalog | katalog paket, benefit, durasi, kuota, validasi | ❌ |
+| M2 Subscription Core | `lib/subscription.js`, lifecycle, entitlement resolver | ❌ |
+| M3 Quota & Enforcement | premium gate terpusat via entitlement, kuota per paket | ❌ |
+| M4 Customer Commands | `.plans` `.subscribe` `.myplan` `.renew` `.invoice` | ❌ |
+| M5 Billing | order → verifikasi manual owner → aktivasi; **gateway di ujung** | ❌ |
+| M6 Lifecycle Automation | reminder H-7/H-3/H-1, expiry, grace, reconciliation | ❌ |
+| M7 Migration & Release | migrasi premium lama (provenance `legacy_migration`), rollout | ❌ |
+
+Fondasi yang sudah jalan: **SHIRO Coin** (§12) — unit pra-bayar yang
+nanti dibeli lewat M5.
+
+### Lifecycle status
+
+```
+PENDING (belum berhak) → ACTIVE (berhak selama periode)
+  → GRACE (kebijakan paket) → EXPIRED (tidak berhak)
+  → CANCELLED (cancelAtPeriodEnd = hak berlalu sampai expiry)
+```
+
+Aturan keras: satu subject tidak boleh punya dua subscription aktif untuk
+produk yang sama; timestamp UTC ms; kedaluwarsa tidak bergantung restart;
+perubahan status wajib audit; operasi lintas file JSON memakai state
+machine + idempotency key + reconciliation (tidak ada transaksi
+lintas-file).
+
+### Kontrak antar modul
+
+| Modul | Boleh | Tidak boleh |
+| --- | --- | --- |
+| Subscription | lifecycle | edit order langsung |
+| Orders | kelola order | memberi entitlement |
+| Payments | verifikasi pembayaran | tulis subscriptions.json |
+| Entitlement | baca subscription+plan | ubah subscription |
+| Quota | atur pemakaian | ubah harga paket |
+| Lifecycle | proses expiry/reminder via API pemilik | tulis file modul lain |
+
+### Keputusan produk (belum dikunci — owner yang memutuskan)
+
+1. Pembayaran MVP: **manual (owner verifikasi)** — disepakati, gateway
+   terakhir.
+2. Durasi bulanan: 30 hari rolling vs bulan kalender — **pending**.
+3. Grace period: tidak ada / 3 hari / 7 hari — **pending**.
+4. Renewal: tambah dari expiry lama vs mulai dari pembayaran — **pending**.
+
+## 12. Monetisasi — SHIRO Coin (fondasi Subscription Engine)
+
+**SHIRO Coin** = unit pra-bayar komunitas. Kontrak:
+
+```
+[grant: .coinadd owner / reward / nanti: gateway] → LEDGER coins.json
+                                                          │
+.convert (user, satu arah)                                 ▼
+                                            saldo (users.json) ──▶ dipakai fitur
+```
+
+- **Ledger = sumber kebenaran** — setiap pergerakan coin tercatat
+  (`type`, `amount`, `source`, `note`), cap 50 tx/user, atomic write.
+- **Konversi satu arah** coin → saldo via `users.addBalance` (pemilik
+  saldo tetap users.js). Kurs `COIN_TO_SALDO = 100` — satu konstanta
+  kebijakan harga.
+- **Payment gateway sengaja TERAKHIR**: sumber coin hari ini = grant
+  manual owner (`.coinadd`, source `manual-owner`, wajib incident log).
+  Nanti gateway hanya menambah `source: 'gateway'` + order/payment
+  (M5) — ledger, konversi, dan command tidak berubah.
+- **Fail-closed**: jumlah bukan integer positif → ditolak; coin kurang →
+  ditolak tanpa efek samping.
+
+## 13. Standar kualitas wajib & Definition of Done
+
+Setiap fitur baru wajib lolos semua ini sebelum dianggap selesai:
+
+1. Permission tidak bisa di-bypass (cek di tiga titik, fail-closed).
+2. Tidak ada kebocoran nomor pribadi (git & log).
+3. Operasi data atomic (JsonStore).
+4. Ada penanganan error dan recovery.
+5. Aksi keamanan/uang tercatat di incident log.
+6. Tidak menyebabkan blocking pada message queue.
+7. Ada unit test (+ integration test untuk lintas modul).
+8. `typecheck` + seluruh `npm test` lulus.
+9. ARCHITECTURE.md diperbarui.
+
+**DoD khusus Subscription** (tambahan): tidak ada akses premium tanpa
+entitlement valid; operasi pembayaran & provisioning idempotent;
+scheduler aman restart & duplikasi; tidak ada regresi fitur lama.
+
+## 14. Kontrak arsitektural yang dijaga setiap lapisan baru
 
 1. Data baru = modul baru + `JsonStore` (atomic, `.bak`, versioned) —
    jangan pernah tulis file milik modul lain.
 2. Akses selalu fail-closed; cek peran di tiga titik (handler/command/lib).
 3. Config komunitas selalu berjenjang via `getGroupConfig()`.
-4. Aksi keamanan selalu ke incident log.
+4. Aksi keamanan & uang selalu ke incident log.
 5. `typecheck` + `npm test` hijau sebelum commit; tanpa abstraksi yang
    dipakai < 3 tempat (pragmatic, skill 18).
+6. Kejar kualitas sistem, bukan jumlah command.
 
 ## 10. Monetisasi — SHIRO Coin (fondasi Subscription Engine)
 
