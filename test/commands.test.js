@@ -128,16 +128,14 @@ test('.groupinfo di grup: kartu berisi data asli (nama, member, admin, tier)', a
 });
 
 test('dispatch: command dikenal yang early-reply tidak dikartukan "tidak ditemukan"', async () => {
-  // Konvensi `return reply(...)`/`return alert.queryAlert(...)` (contoh
-  // .kalk tanpa argumen) membalik undefined/falsy — dispatcher harus tetap
-  // menganggap command tertangani, bukan mengirim kartu "Command Tidak
-  // Ditemukan" di atas balasan benar.
+  // Konvensi `return reply(...)` (contoh .kalk tanpa argumen) membalik
+  // undefined — dispatcher harus tetap menganggap command tertangani,
+  // bukan mengirim kartu "Command Tidak Ditemukan" di atas balasan benar.
   const kartu = [];
   const balasan = [];
   const ctx = buatCtx('kalk');
   ctx.reply = async (t) => balasan.push(t);
   ctx.alert.card = async (c) => kartu.push(c);
-  ctx.alert.queryAlert = async (t) => balasan.push(t);
 
   const handled = await index.dispatchCommand(ctx);
   assert.equal(handled, true);

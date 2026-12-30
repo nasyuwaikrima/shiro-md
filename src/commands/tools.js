@@ -1,6 +1,8 @@
 // Command tools: remini/HD, tourl, case2plugin, konverter CJS<->ESM.
 
 import fs from 'node:fs';
+import { thumbnail } from '../config.js';
+import { box } from '../lib/style.js';
 import { CatBox, TelegraPh, UploadFileUgu, floNime } from '../lib/uploader.js';
 
 /** Konverter ESM → CJS berbasis regex (cukup untuk command konversi). */
@@ -104,9 +106,9 @@ export async function handle(ctx) {
     case 'tohd':
     case 'Enhanced':
     case 'remini': {
-      if (!quoted) return alert.queryAlert('Fotonya mana?');
+      if (!quoted) return reply('Fotonya mana?');
       if (!/image/.test(mime)) {
-        return alert.queryAlert(`Send/Reply Foto dengan caption ${cmd}`);
+        return reply(`Send/Reply Foto dengan caption ${cmd}`);
       }
       reply('Enhancing foto, tunggu sebentar...');
 
@@ -122,7 +124,7 @@ export async function handle(ctx) {
         );
       } catch (e) {
         console.log(e);
-        alert.send('Terjadi error', '⚠️ GAGAL', 'error');
+        reply('Terjadi error');
       }
       return true;
     }
@@ -132,9 +134,7 @@ export async function handle(ctx) {
       // quoted dari ctx fallback ke m sendiri (selalu truthy), jadi
       // validasinya lewat mime: kosong = tidak ada media yang di-reply.
       if (!/image|video|audio|document|sticker/.test(mime)) {
-        return alert.queryAlert(
-          'Reply media (foto/video/audio/file) yang mau di upload!',
-        );
+        return reply('Reply media (foto/video/audio/file) yang mau di upload!');
       }
 
       reply('⏳ Uploading ke semua platform...');
@@ -144,11 +144,7 @@ export async function handle(ctx) {
         media = await quoted.download();
       } catch (e) {
         console.error('tourl download gagal:', e?.message || e);
-        return alert.send(
-          'Gagal mengunduh media yang di-reply, coba kirim ulang.',
-          '⚠️ GAGAL',
-          'error',
-        );
+        return reply('Gagal mengunduh media yang di-reply, coba kirim ulang.');
       }
       const filePath = `./temp_${Date.now()}`;
       fs.writeFileSync(filePath, media);
@@ -159,18 +155,23 @@ export async function handle(ctx) {
         const uguu = await UploadFileUgu(filePath).catch(() => null);
         const flonime = await floNime(media).catch(() => null);
 
-        let hasil = '🌐 *UPLOAD TO URL*\n\n';
-        hasil += catbox ? `📦 Catbox:\n${catbox}\n\n` : '📦 Catbox: ERROR\n\n';
-        hasil += tele ? `📰 Telegraph:\n${tele}\n\n` : '📰 Telegraph: ERROR\n\n';
-        hasil += uguu ? `☁️ Uguu:\n${uguu.url || uguu}\n\n` : '☁️ Uguu: ERROR\n\n';
-        hasil += flonime?.url
-          ? `🎨 Flonime:\n${flonime.url}\n\n`
-          : '🎨 Flonime: ERROR\n\n';
-
-        reply(hasil);
+        // Hasil upload = data command → kartu hasil (pola sama dengan
+        // .short/.ip), bukan teks mentah.
+        await alert.card({
+          title: '🌐 Upload To URL',
+          thumbUrl: thumbnail,
+          body: box('Hasil Upload', [
+            catbox ? `◉ Catbox   : ${catbox}` : '◉ Catbox   : ERROR',
+            tele ? `◉ Telegraph : ${tele}` : '◉ Telegraph : ERROR',
+            uguu ? `◉ Uguu      : ${uguu.url || uguu}` : '◉ Uguu      : ERROR',
+            flonime?.url
+              ? `◉ Flonime   : ${flonime.url}`
+              : '◉ Flonime   : ERROR',
+          ]),
+        });
       } catch (e) {
         console.log(e);
-        alert.send('Upload gagal', '⚠️ GAGAL', 'error');
+        reply('Upload gagal ❌');
       } finally {
         await fs.promises.unlink(filePath).catch(() => {});
       }
@@ -180,7 +181,7 @@ export async function handle(ctx) {
     // ================= CASE → PLUGIN =================
     case 'case2plugin': {
       const input = ctx.args.join(' ') || (quoted && quoted.text);
-      if (!input) return alert.queryAlert('Kirim code case atau reply case!');
+      if (!input) return reply('Kirim code case atau reply case!');
 
       const nameMatch = input.match(/case\s+["'](.+?)["']:/);
       const name = nameMatch ? nameMatch[1] : 'cmd';
@@ -207,7 +208,7 @@ handler.command = ['${name}']
     case 'cjs2esm': {
       const input = ctx.args.join(' ') || (quoted && quoted.text);
       if (!input) {
-        return alert.queryAlert(
+        return reply(
           "Kirim kode CJS atau reply file JS!\n\nContoh:\n.cjs2esm const fs = require('fs')",
         );
       }
@@ -232,9 +233,7 @@ handler.command = ['${name}']
     case 'esm2cjsfile': {
       const q = m.quoted ? m.quoted : m;
       const input = (q.msg && (q.msg.text || q.msg.caption)) || q.text || '';
-      if (!input) {
-        return alert.queryAlert('Kirim/quote kode ESM yang ingin di-convert.');
-      }
+      if (!input) return reply('Kirim/quote kode ESM yang ingin di-convert.');
 
       try {
         const converted = convertEsmToCjs(input);
@@ -250,7 +249,7 @@ handler.command = ['${name}']
         );
       } catch (err) {
         console.error(err);
-        alert.send(`Gagal convert: ${err.message}`, '⚠️ GAGAL', 'error');
+        reply(`Gagal convert: ${err.message}`);
       }
       return true;
     }

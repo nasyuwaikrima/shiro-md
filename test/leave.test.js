@@ -9,7 +9,7 @@ const { group, config } = await importWithTestData([
 ]);
 
 function buatCtx(overrides = {}) {
-  const calls = { reply: [], ownerAlert: [], leave: [], card: [], send: [] };
+  const calls = { reply: [], ownerAlert: [], leave: [], card: [] };
   const ctx = {
     m: { chat: '120363@g.us', key: { id: 'x' } },
     sock: {
@@ -40,13 +40,10 @@ function buatCtx(overrides = {}) {
       ownerAccesAlert: async (teks) => {
         calls.ownerAlert.push(teks);
       },
-      send: async (teks) => {
-        calls.send.push(teks);
-      },
+      send: async () => {},
       card: async (opts) => {
         calls.card.push(opts);
       },
-      queryAlert: async () => {},
     },
     ...overrides,
   };
@@ -81,8 +78,7 @@ test('.leave: di luar grup ditolak tanpa memanggil groupLeave', async () => {
   await group.handle(ctx);
 
   assert.equal(calls.leave.length, 0);
-  // Penolakan group-only sekarang kartu (GROUP ONLY), bukan reply polos.
-  assert.deepEqual(calls.send, [config.mess.group]);
+  assert.deepEqual(calls.reply, [config.mess.group]);
 });
 
 test('.leave: non-owner ditolak dengan alert owner', async () => {
@@ -105,7 +101,8 @@ test('.leave: groupLeave gagal → laporan error, tidak crash', async () => {
   const handled = await group.handle(ctx);
 
   assert.equal(handled, true);
-  // Kartu pamit tetap terkirim dulu; laporan error lewat kartu GAGAL.
+  // Kartu pamit tetap terkirim dulu; hanya laporan error yang masuk reply.
   assert.equal(calls.card.length, 1);
-  assert.match(calls.send[0], /Gagal keluar dari grup: network down/);
+  assert.equal(calls.reply.length, 1);
+  assert.match(calls.reply[0], /Gagal keluar dari grup: network down/);
 });
