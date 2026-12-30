@@ -5,6 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ZipArchive } from 'archiver';
 import { ROOT } from '../paths.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('plugin:backup');
 
 async function handler(m, { conn }) {
   try {
@@ -53,7 +56,7 @@ async function handler(m, { conn }) {
 
     m.reply('✅ Backup berhasil dikirim ke nomor bot!');
   } catch (e) {
-    console.error(e);
+    log.error('backup script gagal', { error: e });
     m.reply('❌ Backup gagal!');
   }
 }

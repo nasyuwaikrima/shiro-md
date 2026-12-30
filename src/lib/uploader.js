@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import axios from 'axios';
 import FormData from 'form-data';
 import { fileTypeFromBuffer } from 'file-type';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('uploader');
 
 export async function CatBox(filePath) {
   try {
@@ -19,7 +22,7 @@ export async function CatBox(filePath) {
     );
     return response.data;
   } catch (error) {
-    console.error('Error at Catbox uploader:', error);
+    log.error('Catbox uploader gagal', { error });
     return 'Terjadi kesalahan saat upload ke Catbox.';
   }
 }

@@ -26,6 +26,10 @@ import {
 } from '../config.js';
 import { getStoredMessage, getCachedGroupMetadata } from './store.js';
 import { attachSocketExtras, initSentCache } from './socket-extras.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
+import { shutdown } from './lifecycle.js';
+
+const log = createLogger('socket');
 
 function askPhoneNumber() {
   const rl = readline.createInterface({
@@ -81,34 +85,34 @@ export async function createSocket() {
       const lock = await sock.fetchAccountReachoutTimelock();
       if (lock?.isActive) {
         const ends = lock.timeEnforcementEnds;
-        console.log(
-          `🚫 TIME LOCK AKTIF — WhatsApp memblokir pesan keluar s.d. ${
+        log.warn(
+          `TIME LOCK AKTIF — WhatsApp memblokir pesan keluar s.d. ${
             ends ? new Date(ends).toISOString() : ends
           } (tipe: ${lock.enforcementType || '?'})`,
         );
       } else {
-        console.log('✅ Reachout timelock: aman (tidak aktif).');
+        log.info('Reachout timelock: aman (tidak aktif).');
       }
     } catch (err) {
-      console.log(`⚠️ Cek timelock gagal: ${err?.message || err}`);
+      log.warn(`Cek timelock gagal: ${err?.message || err}`);
     }
     try {
       const cap = await sock.fetchNewChatMessageCap();
       if (cap) {
-        console.log(
-          `📊 Kuota chat baru: total=${cap.total_quota} used=${cap.used_quota} status=${cap.capping_status || '-'} cycleEnd=${cap.cycle_end_timestamp || '-'}`,
+        log.info(
+          `Kuota chat baru: total=${cap.total_quota} used=${cap.used_quota} status=${cap.capping_status || '-'} cycleEnd=${cap.cycle_end_timestamp || '-'}`,
         );
       }
     } catch (err) {
       // WhatsApp boleh menolak query ini untuk akun tertentu — bukan error.
-      console.log(`ℹ️ Kuota chat baru tidak bisa dibaca: ${err?.message || err}`);
+      log.info(`Kuota chat baru tidak bisa dibaca: ${err?.message || err}`);
     }
   }
 
   // Perubahan kuota dari server (docs: account-limits — watch for changes).
   sock.ev.on('message-capping.update', (info) => {
-    console.log(
-      `📊 message-capping.update: total=${info?.total_quota} used=${info?.used_quota} status=${info?.capping_status || '-'}`,
+    log.info(
+      `message-capping.update: total=${info?.total_quota} used=${info?.used_quota} status=${info?.capping_status || '-'}`,
     );
   });
 
@@ -118,8 +122,8 @@ export async function createSocket() {
     // Timelock juga dikirim berkala lewat connection.update (docs).
     if (update.reachoutTimeLock?.isActive) {
       const ends = update.reachoutTimeLock.timeEnforcementEnds;
-      console.log(
-        `🚫 TIME LOCK (connection.update) — blokir outgoing s.d. ${
+      log.warn(
+        `TIME LOCK (connection.update) — blokir outgoing s.d. ${
           ends ? new Date(ends).toISOString() : ends
         }`,
       );
@@ -130,18 +134,18 @@ export async function createSocket() {
       pairingRequested = true;
       try {
         const code = await sock.requestPairingCode(phoneNumber, pairingCode);
-        console.log(`\n🔗 Pairing code: ${code}`);
-        console.log(
-          'WhatsApp > Perangkat tertaut > Tautkan perangkat > "Tautkan dengan nomor telepon"\n',
+        log.info(`Pairing code: ${code}`);
+        log.info(
+          'WhatsApp > Perangkat tertaut > Tautkan perangkat > "Tautkan dengan nomor telepon"',
         );
       } catch (err) {
         pairingRequested = false; // coba lagi di qr berikutnya
-        console.error('Gagal meminta pairing code:', err.message);
+        log.error('Gagal meminta pairing code', { error: err });
       }
     }
 
     if (connection === 'open') {
-      console.log(`✅ ${botName} terhubung ke WhatsApp`);
+      log.info(`${botName} terhubung ke WhatsApp`);
       for (const jid of autoFollowChannels) {
         try {
           await sock.newsletterFollow(jid);
@@ -156,42 +160,42 @@ export async function createSocket() {
       const statusCode = lastDisconnect?.error?.output?.statusCode;
 
       if (statusCode === DisconnectReason.loggedOut) {
-        console.log(
-          '❌ Session di-logout dari HP. Hapus folder session/ lalu jalankan ulang untuk pair lagi.',
+        log.error(
+          'Session di-logout dari HP. Hapus folder session/ lalu jalankan ulang untuk pair lagi.',
         );
-        process.exit(1);
+        void shutdown('loggedOut', 1);
       }
 
       if (statusCode === DisconnectReason.connectionReplaced) {
-        console.log('❌ Session ini dipakai client lain. Berhenti.');
-        process.exit(1);
+        log.error('Session ini dipakai client lain. Berhenti.');
+        void shutdown('connectionReplaced', 1);
       }
 
       // Docs: 401/403/411/440 semuanya butuh tindakan manusia — policy
       // default berhenti reconnect, jadi proses harus dihentikan dengan jelas.
       if (statusCode === DisconnectReason.forbidden) {
-        console.log(
-          '❌ WhatsApp menolak session (403). Buka WhatsApp di HP dan cek notifikasi/ban.',
+        log.error(
+          'WhatsApp menolak session (403). Buka WhatsApp di HP dan cek notifikasi/ban.',
         );
-        process.exit(1);
+        void shutdown('forbidden', 1);
       }
 
       if (statusCode === DisconnectReason.multideviceMismatch) {
-        console.log(
-          '❌ Session multidevice tidak cocok (411). Hapus session/ dan pair ulang.',
+        log.error(
+          'Session multidevice tidak cocok (411). Hapus session/ dan pair ulang.',
         );
-        process.exit(1);
+        void shutdown('multideviceMismatch', 1);
       }
 
       // Kode lain (408, 500, 503, 515) di-reconnect otomatis oleh Baileys.
       if (statusCode) {
-        console.log(`♻️  Terputus (kode ${statusCode}) — menunggu reconnect otomatis...`);
+        log.warn(`Terputus (kode ${statusCode}) — menunggu reconnect otomatis...`);
       }
     }
   });
 
   sock.ev.on('call', (call) => {
-    console.log('📞 EVENT PANGGILAN:', call?.[0]?.id || call?.id || 'call');
+    log.info('Event panggilan masuk:', call?.[0]?.id || call?.id || 'call');
   });
 
   try {
@@ -200,7 +204,7 @@ export async function createSocket() {
     // connect() reject kalau koneksi tutup sebelum open dan tidak ada
     // reconnect berikutnya (mis. session fatal). Handler di atas sudah
     // menampilkan alasannya.
-    console.error('Koneksi pertama gagal:', err?.message || err);
+    log.error('Koneksi pertama gagal', { error: err });
   }
 
   return sock;

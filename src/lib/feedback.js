@@ -15,6 +15,9 @@
 // selalu sama persis timing-nya mudah dikenali sebagai mesin.
 
 import { sleep } from '../utils/message.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('feedback');
 
 /** Jeda setelah react ⏳ sebelum sticker terkirim (ms). */
 const JEDA_STICKER = [350, 700];
@@ -47,7 +50,7 @@ async function react(ctx, emoji) {
       react: { key: ctx.m.key, text: emoji },
     });
   } catch (err) {
-    console.warn('[react] gagal:', err?.message || err);
+    log.warn('react gagal', { error: err });
   }
 }
 

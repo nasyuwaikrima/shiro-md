@@ -15,6 +15,9 @@ import {
   CATEGORY_ALIAS,
 } from './registry.js';
 import { menuCardImage, sendCarousel } from './carousel.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('menu');
 
 const FOOTER = '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇';
 const PAGE_SIZE = 8;
@@ -160,7 +163,7 @@ Semua command ada di sheet — ketuk tombol di bawah. ✦`;
   } catch (err) {
     // Host thumbnail mati/404 — dekorasi tidak boleh membunuh command;
     // menu tetap sampai sebagai teks (fallback asli sebelum carousel).
-    console.error('Menu interactive gagal, fallback teks:', err.message);
+    log.warn('menu interactive gagal, fallback teks', { error: err });
     return sock.sendMessage(
       m.chat,
       { text: body, contextInfo: styleContext() },
@@ -222,7 +225,7 @@ export async function renderCategory(ctx, raw) {
   const teks = pages
     .map((page) => box(meta.label, page.map((it) => `◉ .${it.cmd} ${marksOf(it)}`.trimEnd())))
     .join('\n\n');
-  console.error('Kategori carousel gagal, fallback teks.');
+  log.warn('kategori carousel gagal, fallback teks');
   return sock.sendMessage(
     m.chat,
     {
@@ -316,7 +319,7 @@ export async function renderAllMenu(ctx) {
       ),
     )
     .join('\n\n');
-  console.error('Allmenu carousel gagal, fallback teks.');
+  log.warn('allmenu carousel gagal, fallback teks');
   return sock.sendMessage(
     m.chat,
     {

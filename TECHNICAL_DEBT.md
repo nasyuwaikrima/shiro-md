@@ -6,9 +6,9 @@
 
 | # | Utang | Temuan | Prioritas | Lunas di |
 | --- | --- | --- | --- | --- |
-| TD-01 | Tidak ada `uncaughtException`/`unhandledRejection` guard — satu rejection liar menjatuhkan proses | F-01 | P0 | Phase 01 |
-| TD-02 | `process.exit(1)` di 4 jalur connection fatal tanpa cleanup resource | F-04 | P0 | Phase 01/05 |
-| TD-03 | ±60 `console.*` tersebar tanpa level, struktur, rotasi, retensi | F-19 | P1 | Phase 01 |
+| TD-01 | Tidak ada `uncaughtException`/`unhandledRejection` guard — satu rejection liar menjatuhkan proses | F-01 | P0 | ✅ Phase 01 (`core/lifecycle.js`) |
+| TD-02 | `process.exit(1)` di 4 jalur connection fatal tanpa cleanup resource | F-04 | P0 | ✅ Phase 01 (exit via `lifecycle.shutdown`); state machine penuh di Phase 05 |
+| TD-03 | ±60 `console.*` tersebar tanpa level, struktur, rotasi, retensi | F-19 | P1 | ✅ Phase 01 (`infrastructure/logger`) |
 | TD-04 | Tidak ada deduplication pesan → eksekusi ganda mungkin saat redelivery (berbahaya untuk `.tf`) | F-08 | P0 | Phase 02 |
 | TD-05 | Pemrosesan pesan paralel bebas: tanpa queue, tanpa urutan per-chat, tanpa concurrency bound, tanpa timeout per task | F-07/F-13 | P0 | Phase 02 |
 | TD-06 | `loadPlugins()` re-import semua plugin tiap pesan (cache-busting) — I/O berulang + pertumbuhan module registry | F-10 | P0 | Phase 03 |

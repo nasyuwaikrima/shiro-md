@@ -3,6 +3,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PLUGINS_DIR } from '../paths.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('plugin:add');
 
 const handler = async (m, { reply, isOwn, text, command, mess, alert }) => {
   try {
@@ -25,7 +28,7 @@ const handler = async (m, { reply, isOwn, text, command, mess, alert }) => {
       `Berhasil ${action} plugin *${text.trim()}*\n\nCatatan: plugin harus ESM — default export function + property .command`,
     );
   } catch (err) {
-    console.log(err);
+    log.error('gagal menambah plugin', { error: err });
     return reply(`Gagal: ${err.message}`);
   }
 };

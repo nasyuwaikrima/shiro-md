@@ -12,6 +12,9 @@ import { state } from '../state.js';
 import { getGroup } from './groups.js';
 import { AlertMessage } from './alert.js';
 import { box } from './style.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('participants');
 
 export default async function GroupParticipants(conn, { id, participants, action, author }) {
   try {
@@ -121,6 +124,6 @@ export default async function GroupParticipants(conn, { id, participants, action
       }
     }
   } catch (e) {
-    console.error('GroupParticipants Error:', e);
+    log.error('GroupParticipants error', { error: e, jid: update?.id });
   }
 }

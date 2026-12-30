@@ -1,7 +1,8 @@
 // Entry point Shiro MD.
 //
-// Alur: createSocket() (auth + koneksi + pairing) → pasangkan event
-// messages.upsert / group events → handler.js memproses tiap pesan.
+// Alur: installProcessGuards() → createSocket() (auth + koneksi + pairing) →
+// pasangkan event messages.upsert / group events → handler.js memproses
+// tiap pesan. Shutdown & cleanup terpusat di core/lifecycle.js.
 //
 // Jalankan:  npm start   (produksi)
 //            npm run dev (auto-restart saat file berubah)
@@ -19,7 +20,14 @@ import GroupParticipants from './lib/participants.js';
 import handler from './handler.js';
 import { sweepBans } from './lib/bans.js';
 import { sweepGroups } from './lib/groups.js';
+import { installProcessGuards, markRunning, onShutdown, shutdown, runtime } from './core/lifecycle.js';
+import { createLogger } from './infrastructure/logger/logger.js';
+import { classifyError } from './errors/index.js';
 import { botName } from './config.js';
+
+const log = createLogger('main');
+
+installProcessGuards();
 
 console.log(`
 ╔══════════════════════════════════════╗
@@ -27,8 +35,11 @@ console.log(`
 ║   WhatsApp Bot • Baileys 7 • ESM     ║
 ╚══════════════════════════════════════╝
 `);
+log.info(`${botName} boot dimulai`, { versi: process.env.npm_package_version ?? '2.1.0' });
 
 const sock = await createSocket();
+markRunning();
+log.info('socket siap — event terpasang', { state: runtime.state });
 
 // Antrean preview desain pesan → WhatsApp owner (data/previews/*.json).
 startPreviewQueue(sock);
@@ -55,7 +66,11 @@ sock.ev.on('messages.upsert', async ({ messages, type }) => {
       const m = smsg(sock, msg);
       await handler(sock, m);
     } catch (err) {
-      console.error('Error memproses pesan:', err);
+      log.error('gagal memproses pesan', {
+        error: err,
+        kategori: classifyError(err),
+        chat: msg.key?.remoteJid,
+      });
     }
   }
 });
@@ -92,9 +107,7 @@ sock.ev.on('group-participants.update', async (update) => {
 });
 
 sock.ev.on('groups.update', async (updates) => {
-  for (const { id } of updates || []) {
-    await refreshGroupMetadata(id);
-  }
+  for (const { id } of updates || []) await refreshGroupMetadata(id);
 });
 
 // ---- Sweep kedaluwarsa (ban & premium grup) tiap jam — lazy check di
@@ -104,21 +117,17 @@ const sweeper = setInterval(() => {
   sweepGroups();
 }, 3600_000);
 sweeper.unref?.();
+onShutdown(() => clearInterval(sweeper), 'sweeper');
 
 // ---- Safety net ----
 sock.ev.on('error', (err) => {
-  console.error('Socket error:', err?.message || err);
+  log.error('socket error', { error: err, kategori: classifyError(err) });
 });
 
-// ---- Graceful shutdown ----
+// ---- Graceful shutdown: semua cleanup terdaftar di lifecycle (LIFO) ----
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, () => {
-    console.log(`\n👋 ${botName} shutdown...`);
-    try {
-      sock.destroy();
-    } catch {
-      // abaikan saat socket sudah ditutup
-    }
-    process.exit(0);
+    log.info(`sinyal ${signal} diterima`);
+    void shutdown(`signal ${signal}`, 0);
   });
 }

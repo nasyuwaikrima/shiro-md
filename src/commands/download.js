@@ -8,6 +8,9 @@ import yts from 'yt-search';
 import SaveTube from '../lib/savetube.js';
 import { styleContext, ogThumb } from '../lib/style.js';
 import { sendCarousel } from '../lib/carousel.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('cmd:download');
 
 const ytdl = new SaveTube();
 
@@ -80,7 +83,7 @@ export async function handle(ctx) {
       try {
         res = await ytdl.download(video.url, 'mp3');
       } catch (e) {
-        console.error('play gagal:', e?.message || e);
+        log.warn('play gagal', { error: e });
         return reply('Gagal mengambil audio dari YouTube, coba lagi nanti.');
       }
       if (!res?.status) {
@@ -193,7 +196,7 @@ export async function handle(ctx) {
       try {
         res = await ytdl.download(link, quality);
       } catch (e) {
-        console.error('ytmp4 gagal:', e?.message || e);
+        log.warn('ytmp4 gagal', { error: e });
         return reply('Gagal mengambil video dari YouTube, coba lagi nanti.');
       }
       if (!res?.status) {

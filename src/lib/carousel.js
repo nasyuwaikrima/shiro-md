@@ -10,6 +10,9 @@
 // masih punya fallback URL thumbnail.
 
 import sharp from 'sharp';
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('carousel');
 
 const CARD_WIDTH = 900;
 const CARD_HEIGHT = 450;
@@ -107,7 +110,7 @@ export async function menuCardImage({
       .toBuffer();
     return remember(key, buf);
   } catch (err) {
-    console.warn('[menuCardImage] render gagal:', err?.message || err);
+    log.warn('menuCardImage render gagal', { error: err });
     return null;
   }
 }
@@ -149,7 +152,7 @@ export async function sendCarousel(
       quoted ? { quoted } : {},
     );
   } catch (err) {
-    console.warn('[carousel] kirim gagal:', err?.message || err);
+    log.warn('carousel kirim gagal', { error: err });
     return null;
   }
 }

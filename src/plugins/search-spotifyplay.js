@@ -1,6 +1,10 @@
 // Plugin: cari & download audio ala Spotify (via SoundCloud).
 // Command: .spotifyplay <judul>
 
+import { createLogger } from '../infrastructure/logger/logger.js';
+
+const log = createLogger('plugin:spotifyplay');
+
 async function searchSoundcloud(query) {
   const res = await fetch(
     `https://x.0cd.fun/search/soundcloud?query=${encodeURIComponent(query)}`,
@@ -54,7 +58,7 @@ async function handler(m, { text, usedPrefix, command, conn }) {
 🔗 Source: SoundCloud`,
     );
   } catch (e) {
-    console.error(e);
+    log.error('spotifyplay gagal', { error: e });
     m.reply('❌ Error SpotifyPlay');
   }
 }

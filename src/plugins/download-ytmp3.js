@@ -2,7 +2,9 @@
 // Command: .ytmp3 <url>
 
 import SaveTube from '../lib/savetube.js';
+import { createLogger } from '../infrastructure/logger/logger.js';
 
+const log = createLogger('plugin:ytmp3');
 const ytdl = new SaveTube();
 
 async function downloadMp3(url) {
@@ -37,7 +39,7 @@ async function handler(m, { text, usedPrefix, command, sock }) {
 
     await m.reply(`🎵 ${data.title}\n⏱ Durasi: ${data.duration}`);
   } catch (err) {
-    console.error(err);
+    log.error('ytmp3 gagal', { error: err });
     await m.reply(`❌ Error: ${err.message}`);
   }
 }

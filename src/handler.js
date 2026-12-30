@@ -6,7 +6,6 @@
 // check owner/premium kini sadar-LID (sender di group bisa berupa JID @lid).
 
 import fs from 'node:fs';
-import chalk from 'chalk';
 import { getInteractiveResponse } from '@whiskeysockets/baileys';
 import { OWNER_DB, PREMIUM_DB } from './paths.js';
 import { owner as configOwner, mess, prefa } from './config.js';
@@ -32,6 +31,10 @@ import { isKnownCommand, commandMeta } from './lib/registry.js';
 import { fetchJson, sleep, formatSize } from './utils/message.js';
 import { styleContext, newsletterInfo } from './lib/style.js';
 import { smsg } from './core/serializer.js';
+import { createLogger } from './infrastructure/logger/logger.js';
+import { classifyError } from './errors/index.js';
+
+const log = createLogger('handler');
 
 /** Baca file JSON berisi list nomor/JID → Set JIDPN ternormalisasi. */
 function readJidSet(file) {
@@ -246,11 +249,7 @@ export default async function handler(sock, m) {
     }
 
     // ---- Log pesan masuk ----
-    console.log(
-      chalk.hex('#00ff00')(
-        `📨 [${isGroup ? 'GROUP' : 'PRIBADI'}] ${pushname} (${senderNumber}): ${m.body || m.mtype}`,
-      ),
-    );
+    log.info(`[${isGroup ? 'GROUP' : 'PRIBADI'}] ${pushname} (${senderNumber}): ${m.body || m.mtype}`);
 
     // ---- Context untuk plugin & command ----
     const ctx = {
@@ -338,7 +337,7 @@ export default async function handler(sock, m) {
             await reactOnly(ctx, '✅');
           } catch (err) {
             stopAnimasi();
-            console.error('[ai] gagal:', err?.message || err);
+            log.error('AI Shiro gagal', { error: err, chat: m.chat });
             await reply('Aduh, otakku lagi nyetel ulang 🫠 Coba tanya lagi sebentar ya!').catch(() => {});
             await reactOnly(ctx, '❌');
           }
@@ -431,14 +430,20 @@ export default async function handler(sock, m) {
   } catch (error) {
     // Detail teknis tetap di log server; user dapat alert OG ramah.
     // (Dulu: kirim ke 0@s.whatsapp.net — tidak pernah terlihat siapa pun.)
-    console.error(chalk.red.bold('Error in message handler:'), error);
+    log.error('gagal memproses pesan', {
+      error,
+      kategori: classifyError(error),
+      chat: m?.chat,
+      sender: m?.sender,
+      command: m?.body?.split(' ')[0],
+    });
     if (m?.chat) {
       try {
         await new AlertMessage(sock, m).systemErrorAlert(
           'Terjadi kesalahan saat memproses permintaan kamu.\n\nCoba lagi sebentar — kalau terus-menerus, lapor owner: .owner',
         );
       } catch (sendError) {
-        console.error('Failed to send error message:', sendError);
+        log.error('gagal mengirim alert error ke user', { error: sendError, chat: m.chat });
       }
     }
   }
