@@ -18,6 +18,7 @@ const CATEGORY_FILES = {
   'download.js': 'download',
   'group.js': 'group',
   'tools.js': 'tools',
+  'utility.js': 'tools',
   'owner.js': 'owner',
   'custom.js': 'tambahan',
 };
@@ -62,7 +63,9 @@ const MARKERS = {
 function casesFromFile(file) {
   const src = fs.readFileSync(file, 'utf8');
   const out = [];
-  const re = /((?:case\s+['"`][^'"`]+['"`]\s*:\s*)+)\{/g;
+  // Anchor di awal baris supaya teks contoh di dalam string (mis. pesan
+  // "case 'x': { ... }") tidak ikut terbaca sebagai command.
+  const re = /^[ \t]*((?:case\s+['"`][^'"`]+['"`]\s*:\s*)+)\{/gm;
   let match;
   while ((match = re.exec(src)) !== null) {
     const labels = [...match[1].matchAll(/case\s+['"`]([^'"`]+)['"`]/g)].map(
@@ -131,6 +134,85 @@ export function isKnownCommand(name) {
 export function commandMeta(name) {
   if (!name) return null;
   return commandIndexCache().get(name.toLowerCase()) || null;
+}
+
+function levenshtein(a, b) {
+  const m = a.length;
+  const n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, i) => i);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(
+        prev[j] + 1,
+        cur[j - 1] + 1,
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+
+/**
+ * Command mirip untuk balasan "command tidak ditemukan" — kandidat = nama
+ * kanonik command bawaan + plugin (alias ikut dihitung sebagai kunci).
+ * Maks `limit`, urut jarak edit terdekat; kosong kalau tidak ada yang dekat.
+ */
+export async function similarCommands(name, limit = 3) {
+  const q = String(name || '').toLowerCase().trim();
+  if (!q) return [];
+
+  const entries = [];
+  for (const items of Object.values(buildRegistry())) {
+    for (const it of items) {
+      entries.push({ cmd: it.cmd, keys: [it.cmd, ...it.aliases] });
+    }
+  }
+  for (const it of await pluginCommands()) {
+    entries.push({ cmd: it.cmd, keys: [it.cmd, ...it.aliases] });
+  }
+
+  const seen = new Set();
+  const scored = [];
+  for (const e of entries) {
+    const canonical = e.cmd.toLowerCase();
+    if (seen.has(canonical)) continue;
+    seen.add(canonical);
+    let best = { key: e.cmd, dist: Infinity };
+    for (const key of e.keys) {
+      const k = String(key).toLowerCase();
+      if (!k || !k.trim()) continue;
+      const prefix =
+        (q.length >= 3 && k.startsWith(q)) ||
+        (k.length >= 3 && q.startsWith(k));
+      const d = prefix
+        ? Math.max(0, Math.abs(k.length - q.length) - 1)
+        : levenshtein(q, k);
+      if (d < best.dist || (d === best.dist && key.length > best.key.length)) {
+        best = { key: String(key), dist: d };
+      }
+    }
+    scored.push(best);
+  }
+
+  const maxDist = Math.max(1, Math.min(3, Math.round(q.length / 3)));
+  return [
+    ...new Set(
+      scored
+        .filter((s) => s.dist <= maxDist)
+        .sort(
+          (a, b) =>
+            a.dist - b.dist ||
+            b.key.length - a.key.length ||
+            a.key.localeCompare(b.key),
+        )
+        .slice(0, limit)
+        .map((s) => s.key),
+    ),
+  ];
 }
 
 /** Nama command dari properti .command plugin (array atau regex). */

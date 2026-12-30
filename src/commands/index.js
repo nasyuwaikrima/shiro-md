@@ -9,12 +9,16 @@ import * as economy from './economy.js';
 import * as group from './group.js';
 import * as owner from './owner.js';
 import * as tools from './tools.js';
+import * as utility from './utility.js';
 import * as download from './download.js';
 import * as custom from './custom.js';
 import { exec } from 'node:child_process';
 import util from 'node:util';
+import { similarCommands } from '../lib/registry.js';
+import { similarityBanner } from '../lib/style.js';
+import { similarityThumb } from '../config.js';
 
-const modules = [main, economy, group, owner, tools, download, custom];
+const modules = [main, economy, group, owner, tools, utility, download, custom];
 
 export async function dispatchCommand(ctx) {
   for (const mod of modules) {
@@ -22,12 +26,30 @@ export async function dispatchCommand(ctx) {
     if (handled) return true;
   }
 
-  // Prefix nyata (., !, /, dll) tapi command tidak dikenal — balas agar user
-  // tidak mengira bot diam. Pesan tanpa prefix (teks obrolan biasa) tetap silent.
+  // Prefix nyata (., !, /, dll) tapi command tidak dikenal — balas kartu
+  // interaktif dengan banner "Command Not Found" + kemiripan command.
+  // Pesan tanpa prefix (teks obrolan biasa) tetap silent.
   if (ctx.prefix) {
-    await ctx.reply(
-      `Command *${ctx.prefix}${ctx.command}* tidak ditemukan.\nKetik .menu untuk daftar command.`,
-    );
+    const commandText = `${ctx.prefix}${ctx.command}`;
+    const similar = await similarCommands(ctx.command);
+    const prefixed = similar.map((c) => `${ctx.prefix}${c}`);
+    const thumbUrl =
+      (await similarityBanner({ command: commandText, similar: prefixed })) ||
+      similarityThumb;
+
+    const text = similar.length
+      ? `Command *${commandText}* tidak ditemukan.\n\nKemiripan command:\n${prefixed.map((c) => `◉ ${c}`).join('\n')}\n\nKetik .menu untuk daftar command.`
+      : `Command *${commandText}* tidak ditemukan.\n\nTidak ada command yang mirip.\nKetik .menu untuk daftar command.`;
+
+    if (ctx.alert?.card) {
+      await ctx.alert.card({
+        title: '⚠️ Command Tidak Ditemukan',
+        thumbUrl,
+        body: text,
+      });
+    } else {
+      await ctx.reply(text);
+    }
     return true;
   }
 

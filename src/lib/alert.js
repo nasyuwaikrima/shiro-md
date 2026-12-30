@@ -35,9 +35,10 @@ export const ALERT_THUMBS = {
   error: 'https://shirocloud.nasyuwaikrima.cv/f/shiro/systemerror',
 };
 
-/** Header media: .mp4 → video (animasi), selain itu → foto. */
+/** Header media: Buffer → foto langsung, .mp4 → video (animasi), selain itu → foto. */
 function alertHeader(thumbUrl) {
   if (!thumbUrl) return {};
+  if (Buffer.isBuffer(thumbUrl)) return { image: thumbUrl };
   return /\.(mp4|mov)$/i.test(thumbUrl)
     ? { video: { url: thumbUrl } }
     : { image: { url: thumbUrl } };
@@ -63,8 +64,14 @@ export class AlertMessage {
    * teks polosan. Header isian bebas (foto grup, banner bot, foto alert);
    * kirim interaktif gagal → fallback teks biasa — dekorasi tidak boleh
    * mematikan pesan. Return pesan terkirim.
+   *
+   * Opsi tambahan untuk event tanpa pesan asal (welcome/goodbye grup):
+   * `chat` tujuan lain + `quoted: null` tanpa kutipan, `mentions` JID
+   * yang di-highlight di body (teks wajib memuat @nomor).
+   *
+   * `thumbUrl` boleh Buffer gambar (mis. hasil speedBanner) selain URL.
    */
-  async card({ title, body, thumbUrl, buttons }) {
+  async card({ title, body, thumbUrl, buttons, mentions, chat, quoted }) {
     const isi = title ? `【 ${title} 】\n\n${body}` : body;
     const tombol = buttons?.length
       ? buttons
@@ -73,9 +80,15 @@ export class AlertMessage {
           { type: 'quick_reply', id: '.owner', text: '👑 Owner' },
         ];
 
+    const contextInfo = styleContext();
+    if (mentions?.length) contextInfo.mentionedJid = mentions;
+    const tujuan = chat ?? this.m.chat;
+    const kutip = quoted === undefined ? this.m : quoted;
+    const opsi = kutip ? { quoted: kutip } : {};
+
     try {
       return await this.sock.sendMessage(
-        this.m.chat,
+        tujuan,
         {
           interactive: {
             ...(thumbUrl ? { header: alertHeader(thumbUrl) } : {}),
@@ -83,16 +96,16 @@ export class AlertMessage {
             footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
             nativeFlow: { buttons: tombol },
           },
-          contextInfo: styleContext(),
+          contextInfo,
         },
-        { quoted: this.m },
+        opsi,
       );
     } catch (err) {
       console.error('Card interactive gagal, fallback teks:', err.message);
       return this.sock.sendMessage(
-        this.m.chat,
-        { text: isi, contextInfo: styleContext() },
-        { quoted: this.m },
+        tujuan,
+        { text: isi, contextInfo },
+        opsi,
       );
     }
   }

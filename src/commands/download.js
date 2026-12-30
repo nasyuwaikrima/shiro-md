@@ -6,6 +6,8 @@ import * as cheerio from 'cheerio';
 import { fileTypeFromBuffer } from 'file-type';
 import yts from 'yt-search';
 import SaveTube from '../lib/savetube.js';
+import { styleContext, ogThumb } from '../lib/style.js';
+import { sendCarousel } from '../lib/carousel.js';
 
 const ytdl = new SaveTube();
 
@@ -111,6 +113,38 @@ export async function handle(ctx) {
       const videos = res.videos.slice(0, 5);
       if (!videos.length) return reply('Video tidak ditemukan');
 
+      const thumbnails = await Promise.all(
+        videos.map((v) => ogThumb(v.thumbnail, 640, 360)),
+      );
+      const cards = videos
+        .map((v, i) => {
+          if (!thumbnails[i]) return null;
+          const lines = [
+            `◉ Durasi : ${v.timestamp || '-'}`,
+            `◉ Channel: ${v.author?.name || '-'}`,
+            `◉ Views  : ${v.views ? Number(v.views).toLocaleString('id-ID') : '-'}`,
+          ];
+          return {
+            header: { image: thumbnails[i] },
+            body: `【 ${i + 1}. ${v.title} 】\n\n${lines.join('\n')}`,
+            footer: 'YouTube · pilih format',
+            buttons: [
+              { type: 'quick_reply', id: `.ytmp3 ${v.url}`, text: '🎵 MP3' },
+              { type: 'quick_reply', id: `.ytmp4 ${v.url}`, text: '🎬 MP4' },
+            ],
+          };
+        })
+        .filter(Boolean);
+
+      const sent = await sendCarousel(sock, m.chat, {
+        body: `Hasil pencarian: *${text}*\nGeser kartu video, ketuk tombol untuk mengunduh.`,
+        footer: '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇',
+        cards,
+        contextInfo: styleContext(),
+        quoted: m,
+      });
+      if (sent) return true;
+
       const rows = videos.flatMap((v) => [
         {
           header: '🎵 MP3',
@@ -125,7 +159,6 @@ export async function handle(ctx) {
           id: `.ytmp4 ${v.url}`.slice(0, 256),
         },
       ]);
-
       await sock.sendMessage(
         m.chat,
         {
@@ -135,6 +168,7 @@ export async function handle(ctx) {
             buttonText: '📥 PILIH VIDEO',
             sections: [{ title: 'Hasil Video', rows }],
           },
+          contextInfo: styleContext(),
         },
         { quoted: m },
       );

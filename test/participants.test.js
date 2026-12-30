@@ -1,87 +1,94 @@
-// Test handler event group-participants: Baileys 7 mengirim participants
-// sebagai objek {id, pn, lid} — crash jid.split dulu (welcome diam saja).
+// Test event grup (welcome/goodbye/promote/demote) — desain pesan biasa v2:
+// semua event = kartu interaktif bentuk .groupinfo (header foto grup /
+// fallback banner, kotak, mention PN, tanpa kutipan).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { importWithTestData } from './helper.js';
 
-const { participants, groups, users } = await importWithTestData([
+const { participants, config } = await importWithTestData([
   'src/lib/participants.js',
-  'src/lib/groups.js',
-  'src/lib/users.js',
+  'src/config.js',
 ]);
 
-function mockConn() {
+const GroupParticipants = participants.default;
+
+function mockConn(overrides = {}) {
   const terkirim = [];
   return {
     terkirim,
     groupMetadata: async () => ({
-      subject: 'Grup Jahit',
-      participants: [{ id: 'a@s.whatsapp.net' }, { id: 'b@s.whatsapp.net' }],
+      subject: 'Shiro Group',
+      participants: [{}, {}, {}],
     }),
-    profilePictureUrl: async () => 'http://x/y.jpg',
-    sendMessage: async (_j, c) => {
-      terkirim.push(c);
-      return {};
+    profilePictureUrl: async () => {
+      throw new Error('grup tanpa foto');
     },
+    sendMessage: async (j, c, o) => {
+      terkirim.push({ jid: j, content: c, opts: o });
+      return { id: 'x' };
+    },
+    ...overrides,
   };
 }
 
-test('welcome: participants bentuk objek (Baileys 7) tidak crash & terkirim', async () => {
+const event = {
+  id: '120363@g.us',
+  participants: ['6281@s.whatsapp.net'],
+  action: 'add',
+};
+
+test('welcome: kartu ke grup, header fallback banner, mention PN', async () => {
   const conn = mockConn();
-  await participants.default(conn, {
-    id: 'g@g.us',
-    participants: [{ id: 'baru@s.whatsapp.net', pn: 'baru@s.whatsapp.net' }],
-    action: 'add',
-    author: 'admin@s.whatsapp.net',
-  });
+  await GroupParticipants(conn, event);
+
   assert.equal(conn.terkirim.length, 1);
-  assert.match(conn.terkirim[0].text, /Selamat datang @baru di \*Grup Jahit\*/);
-  assert.deepEqual(conn.terkirim[0].mentions, ['baru@s.whatsapp.net']);
+  const { jid, content, opts } = conn.terkirim[0];
+  assert.equal(jid, event.id);
+  assert.equal(opts?.quoted, undefined);
+
+  const kartu = content.interactive;
+  assert.equal(kartu.header.image.url, config.thumbnail); // foto grup gagal → banner
+  assert.match(kartu.body, /【 Shiro Group 】/);
+  assert.match(kartu.body, /👋 Welcome/);
+  assert.match(kartu.body, /@6281 join/);
+  assert.equal(kartu.footer, '◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇');
+  assert.deepEqual(content.contextInfo.mentionedJid, ['6281@s.whatsapp.net']);
 });
 
-test('welcome: participants bentuk string (bentuk lama) tetap jalan', async () => {
-  const conn = mockConn();
-  await participants.default(conn, {
-    id: 'g@g.us',
-    participants: ['baru@s.whatsapp.net'],
-    action: 'add',
-    author: 'admin@s.whatsapp.net',
+test('welcome: foto grup asli dipakai sebagai header', async () => {
+  const conn = mockConn({
+    profilePictureUrl: async () => 'http://pp/grup.jpg',
   });
-  assert.equal(conn.terkirim.length, 1);
+  await GroupParticipants(conn, event);
+  assert.equal(
+    conn.terkirim[0].content.interactive.header.image.url,
+    'http://pp/grup.jpg',
+  );
 });
 
-test('goodbye terkirim saat action remove', async () => {
+test('goodbye: kartu perpisahan + sisa member', async () => {
   const conn = mockConn();
-  await participants.default(conn, {
-    id: 'g@g.us',
-    participants: ['pergi@s.whatsapp.net'],
-    action: 'remove',
-    author: 'admin@s.whatsapp.net',
-  });
-  assert.match(conn.terkirim[0].text, /Selamat tinggal @pergi/);
+  await GroupParticipants(conn, { ...event, action: 'remove' });
+
+  const kartu = conn.terkirim[0].content.interactive;
+  assert.match(kartu.body, /👋 Goodbye/);
+  assert.match(kartu.body, /@6281 sudah keluar/);
+  assert.match(kartu.body, /Sisa member: 2/);
 });
 
-test('welcome custom per grup: placeholder {user} {grup} {total} terganti', async () => {
-  groups.setCustomWelcome('g@g.us', 'Halo {user}, grup {grup} sekarang {total} orang');
+test('promote: mention author + target', async () => {
   const conn = mockConn();
-  await participants.default(conn, {
-    id: 'g@g.us',
-    participants: ['baru@s.whatsapp.net'],
-    action: 'add',
-    author: 'admin@s.whatsapp.net',
+  await GroupParticipants(conn, {
+    ...event,
+    action: 'promote',
+    author: '6299@s.whatsapp.net',
   });
-  assert.equal(conn.terkirim[0].text, 'Halo @baru, grup Grup Jahit sekarang 2 orang');
-  groups.setCustomWelcome('g@g.us', null);
-});
 
-test('JID LID: teks tetap terkirim, mention dibiarkan kosong (anti drop senyap)', async () => {
-  const conn = mockConn();
-  await participants.default(conn, {
-    id: 'g@g.us',
-    participants: ['99abc123@lid'],
-    action: 'add',
-    author: 'admin@s.whatsapp.net',
-  });
-  assert.equal(conn.terkirim.length, 1);
-  assert.deepEqual(conn.terkirim[0].mentions, []);
+  const kartu = conn.terkirim[0].content.interactive;
+  assert.match(kartu.body, /👑 Promote/);
+  assert.match(kartu.body, /@6299 promote @6281/);
+  assert.deepEqual(conn.terkirim[0].content.contextInfo.mentionedJid, [
+    '6299@s.whatsapp.net',
+    '6281@s.whatsapp.net',
+  ]);
 });

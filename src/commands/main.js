@@ -1,18 +1,16 @@
 // Command utama: menu (kategori + status user + info bot), ping, runtime,
 // owner, saldo, info channel, fitur.
 
-import { botName, thumbnail, owner, website } from '../config.js';
+import { botName, thumbnail, owner, speedThumb } from '../config.js';
 import { runtime } from '../utils/message.js';
-import { styleContext, box, hms, bar as limitBar } from '../lib/style.js';
+import { styleContext, box, speedBanner } from '../lib/style.js';
 import { tanyaShiro, resetRiwayat } from '../lib/ai.js';
-import { state } from '../state.js';
-import { msUntilLimitReset, LIMIT_MAX } from '../lib/users.js';
+import { buildRegistry, pluginCommands } from '../lib/registry.js';
 import {
-  buildRegistry,
-  pluginCommands,
-  CATEGORY_META,
-  CATEGORY_ALIAS,
-} from '../lib/registry.js';
+  renderMainMenu,
+  renderCategory,
+  renderAllMenu,
+} from '../lib/menu.js';
 
 function greetingByHour() {
   const hours = new Date().getHours();
@@ -22,147 +20,17 @@ function greetingByHour() {
   return 'Selamat malam';
 }
 
-/** Penanda fitur: 🆕 baru · Ⓛ limit · Ⓟ premium. */
-function marksOf(item) {
-  return [item.baru ? '🆕' : '', item.limit ? 'Ⓛ' : '', item.prem ? 'Ⓟ' : '']
-    .filter(Boolean)
-    .join(' ');
-}
-
-/**
- * .menu — interactiveMessage utuh (banner + caption kotak Shiro + ✦)
- * dengan SATU button list (single_select "Buka Menu"): sheet berisi
- * semua command per kategori; ketuk baris = command langsung jalan.
- * Tombol quick-reply berbaris pernah dianggap "kebanyakan" — ganti satu
- * button list, struktur pesan TETAP (owner: jangan rombak message-nya).
- *
- * Catatan docs Baileys: single_select tidak tampil di iPhone & WhatsApp
- * Web — Android aman.
- */
-async function renderMainMenu(ctx) {
-  const { sock, m, user, isOwner, isPremium, pushname } = ctx;
-  const greeting = greetingByHour();
-
-  const t0 = Date.now();
-  const reg = buildRegistry();
-  const plg = await pluginCommands();
-  const speed = Date.now() - t0;
-
-  const role = isOwner ? 'Owner' : isPremium ? 'Premium' : 'Free';
-  const limitMax = user.limitMax ?? LIMIT_MAX;
-  const cmdCount = Object.values(reg).reduce((a, b) => a + b.length, 0);
-  const mode = state.self ? 'Self (hanya owner)' : 'Public';
-
-  const infoLines = [
-    `◉ Runtime : ${runtime(process.uptime())}`,
-    `◉ Fitur   : ${cmdCount} command, ${plg.length} plugin`,
-    `◉ Mode    : ${mode}`,
-    `◉ Speed   : ±${speed} ms`,
+/** Uptime ringkas untuk kotak form banner .speed: "2h 15m 3s". */
+function compactUptime(seconds) {
+  const s = Math.max(0, Math.floor(seconds));
+  const parts = [
+    [Math.floor(s / 86400), 'd'],
+    [Math.floor((s % 86400) / 3600), 'h'],
+    [Math.floor((s % 3600) / 60), 'm'],
+    [s % 60, 's'],
   ];
-  if (website) infoLines.push(`◉ Website : ${website}`);
-
-  const body = `${greeting}, ${pushname}! ✦
-
-${box('Status Kamu', [
-  `◉ Role   : ${role}`,
-  `◉ Saldo  : ${user.balance}`,
-  `◉ Limit  : ${user.limit}/${limitMax} ${limitBar(user.limit, limitMax)}`,
-  `◉ Reset  : ${hms(msUntilLimitReset())} lagi`,
-])}
-
-${box('Info Bot', infoLines)}
-
-Semua command ada di sheet — ketuk tombol di bawah. ✦`;
-
-  // Button list: section = kategori, baris = command primary (ketuk = jalan).
-  const sections = [];
-  for (const [cat, meta] of Object.entries(CATEGORY_META)) {
-    const items = cat === 'plugin' ? plg : reg[cat] || [];
-    if (!items.length) continue;
-    sections.push({
-      title: meta.label,
-      rows: items.map((it) => ({
-        id: `.${it.cmd}`,
-        title: `.${it.cmd} ${marksOf(it)}`.trimEnd(),
-      })),
-    });
-  }
-
-  try {
-    return await sock.sendMessage(
-      m.chat,
-      {
-        interactive: {
-          header: { image: { url: thumbnail } },
-          body,
-          footer: '◇ Shiro MD ◇',
-          nativeFlow: {
-            buttons: [
-              { type: 'single_select', title: '📂 Buka Menu', sections },
-            ],
-          },
-        },
-        contextInfo: styleContext(),
-      },
-      { quoted: m },
-    );
-  } catch (err) {
-    // Host thumbnail mati/404 (kejadian 29 Des: .menu → SYSTEM ERROR) —
-    // dekorasi tidak boleh membunuh command; menu tetap sampai sebagai
-    // teks + label, tanpa tombol.
-    console.error('Menu interactive gagal, fallback teks:', err.message);
-    return sock.sendMessage(
-      m.chat,
-      { text: body, contextInfo: styleContext() },
-      { quoted: m },
-    );
-  }
-}
-
-/** .menu <kategori> — isi kategori + penanda fitur. */
-async function renderCategory(ctx, raw) {
-  const { sock, m, reply } = ctx;
-  const cat = CATEGORY_ALIAS[raw] || raw;
-
-  if (!CATEGORY_META[cat]) {
-    return reply(
-      `Kategori "${raw}" tidak ditemukan.\nKetik .menu untuk daftar kategori.`,
-    );
-  }
-
-  const reg = buildRegistry();
-  const items = cat === 'plugin' ? await pluginCommands() : reg[cat] || [];
-  if (!items.length) {
-    return reply(`Kategori ${CATEGORY_META[cat].label} masih kosong.`);
-  }
-
-  const meta = CATEGORY_META[cat];
-  const body = `${box(
-    meta.label,
-    items.map((it) => `◉ .${it.cmd} ${marksOf(it)}`.trimEnd()),
-  )}
-
-Keterangan: 🆕 baru · Ⓛ pakai limit · Ⓟ premium
-Ketik .command untuk memakai.`;
-
-  await sock.sendMessage(
-    m.chat,
-    {
-      interactive: {
-        body,
-        footer: '◇ Shiro MD ◇',
-        nativeFlow: {
-          buttons: [
-            { type: 'quick_reply', id: '.menu', text: '🔙 Menu' },
-            { type: 'quick_reply', id: '.allmenu', text: '📋 Semua' },
-          ],
-        },
-      },
-      contextInfo: styleContext(),
-    },
-    { quoted: m },
-  );
-  return true;
+  const out = parts.filter(([v]) => v > 0).map(([v, u]) => `${v}${u}`);
+  return out.length ? out.join(' ') : '0s';
 }
 
 export async function handle(ctx) {
@@ -180,6 +48,7 @@ export async function handle(ctx) {
     pushname,
     mess,
     groupName,
+    alert,
   } = ctx;
 
   switch (command) {
@@ -253,28 +122,9 @@ Ketik .menu untuk lihat semua fitur.
       return renderMainMenu(ctx);
     }
 
-    // ================= ALL MENU (ringkas) =================
+    // ================= ALL MENU =================
     case 'allmenu': {
-      const reg = buildRegistry();
-      const plg = await pluginCommands();
-
-      const rows = [];
-      for (const [cat, meta] of Object.entries(CATEGORY_META)) {
-        const count = cat === 'plugin' ? plg.length : (reg[cat] || []).length;
-        if (!count) continue;
-        rows.push(`◉ ${meta.label}: ${count} fitur`);
-      }
-
-      const body = `${box('Semua Kategori', rows)}
-
-Isi lengkapnya ada di sheet .menu — ketuk tombol "Buka Menu" di situ.
-Atau ketik langsung per kategori: .menu download`;
-
-      await sock.sendMessage(
-        m.chat,
-        { text: body, contextInfo: styleContext() },
-        { quoted: m },
-      );
+      await renderAllMenu(ctx);
       return true;
     }
 
@@ -285,17 +135,25 @@ Atau ketik langsung per kategori: .menu download`;
       const start = Date.now();
       await sock.sendMessage(m.chat, { text: '🏓 Testing speed...' }, { quoted: m });
       const ping = Date.now() - start;
+      const uptimeRaw = process.uptime();
+      const thumbUrl =
+        (await speedBanner({
+          ping: `${ping} ms`,
+          uptime: compactUptime(uptimeRaw),
+          node: process.version,
+          platform: process.platform,
+        })) || speedThumb;
 
-      const txt = `
-⚡ *BOT SPEED TEST*
-
-🏓 Ping: ${ping} ms
-🕒 Uptime: ${runtime(process.uptime())}
-🚀 Node: ${process.version}
-🖥️ Platform: ${process.platform}
-  `.trim();
-
-      await sock.sendMessage(m.chat, { text: txt }, { quoted: m });
+      await alert.card({
+        title: '⚡ Bot Speed',
+        thumbUrl,
+        body: box('Hasil', [
+          `🏓 Ping: ${ping} ms`,
+          `🕒 Uptime: ${runtime(uptimeRaw)}`,
+          `🚀 Node: ${process.version}`,
+          `🖥️ Platform: ${process.platform}`,
+        ]),
+      });
       return true;
     }
 
@@ -303,7 +161,11 @@ Atau ketik langsung per kategori: .menu download`;
     case 'rt':
     case 'runtime':
     case 'uptime': {
-      reply(runtime(process.uptime()));
+      await alert.card({
+        title: '🕒 Runtime',
+        thumbUrl: thumbnail,
+        body: box('Hasil', [`◉ Uptime : ${runtime(process.uptime())}`]),
+      });
       return true;
     }
 
@@ -314,9 +176,15 @@ Atau ketik langsung per kategori: .menu download`;
       const reg = buildRegistry();
       const plg = await pluginCommands();
       const cmdCount = Object.values(reg).reduce((a, b) => a + b.length, 0);
-      reply(
-        `CASE : ${cmdCount}\nPLUGIN : ${plg.length}\n\nTOTAL FITUR : ${cmdCount + plg.length}`,
-      );
+      await alert.card({
+        title: '🧩 Total Fitur',
+        thumbUrl: thumbnail,
+        body: box('Hasil', [
+          `◉ CASE  : ${cmdCount}`,
+          `◉ PLUGIN: ${plg.length}`,
+          `◉ TOTAL : ${cmdCount + plg.length}`,
+        ]),
+      });
       return true;
     }
 

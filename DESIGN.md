@@ -127,6 +127,27 @@ B album-art+tombol / C kartu OG 640 / D carousel), dengan satu revisi:
 - Reset limit harian 00:00 WIB di users.js (`limitMax`, `limitResetAt`,
   `msUntilLimitReset`) — sebelumnya limit tidak pernah reset.
 
+## Pesan biasa v2 — 30 Desember 2026 (owner approve: kartu interaktif)
+
+Semua pesan biasa pakai bentuk yang sama dengan kartu `.groupinfo` —
+bukan teks polosan, bukan tier teks:
+
+- Hasil command (ping, runtime, fitur, checkin, referral, tebak, saldo)
+  = `AlertMessage.card()`: header banner + `【 Judul 】` + `box()` +
+  footer `◇ ꜱʜɪʀᴏ ʙᴏᴛ ◇` + tombol 📜 Menu / 👑 Owner + label channel.
+- Event grup (welcome/goodbye/promote/demote) = kartu sama, header foto
+  grup asli (fallback banner bot, pola groupinfo), body mention @nomor
+  (hanya JID PN — mention @lid dicurigai drop senyap), `quoted: null`
+  karena event bukan balasan pesan user. Template custom welcome
+  (premium) = teks owner apa adanya, tanpa kotak.
+- Balasan singkat (input required, gagal, konfirmasi satu baris) tetap
+  teks biasa — kartu untuk hasil & event, bukan tiap respons.
+- `card()` opsi baru: `mentions` (merge ke contextInfo.mentionedJid),
+  `chat` + `quoted` (override tujuan tanpa pesan asal).
+
+Riwayat: v1 (tier T1/T2/T3 teks) ditolak owner — "kurang bagus";
+v2 kartu interaktif di-approve ("nahh bagus bagus itu").
+
 ## Prinsip
 
 Satu sistem dekorasi untuk semua pesan: `src/lib/style.js` →
@@ -172,9 +193,9 @@ lihat komentar di `src/core/preview.js`.
 - `src/core/preview.js` — preview queue (design → WhatsApp owner)
 - Penerap v1: `.start`, `.menu`, `.allmenu`, `.owner`, semua alert
 
-## Belum didekorasi (kandidas iterasi v2)
+## Belum didekorasi (kandidas iterasi berikutnya)
 
-- Welcome/goodbye member group (`src/lib/participants.js`) — masih teks polos,
-  padahal bisa pakai kartu avatar user
-- Hasil ping/runtime/download — masih teks polos
-- Pesan error handler — masih teks polos
+- Hasil download berupa file media (audio/video/dokumen) — kartu tidak
+  berlaku untuk media; bisa coba format album.
+- Balasan singkat satu baris — sengaja dibiarkan teks biasa (lihat
+  Pesan biasa v2).
