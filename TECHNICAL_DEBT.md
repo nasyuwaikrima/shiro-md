@@ -23,6 +23,7 @@
 | TD-15 | `readJidSet` baca disk untuk owner/premium setiap pesan | audit §4 | P2 | ✅ Phase 04 (cache roster fingerprint mtime+size) |
 | TD-16 | `store.loadMessage` linear scan O(n) sampai 5000 pesan | audit ARCHITECTURE | P2 | ✅ Closeout 2.x (index jid:id + cleanup lazy) |
 | TD-17 | API key NVIDIA hardcoded fallback di config.js (ter-commit) | F-23 | P2 | 🔧 Kode selesai (fallback dihapus, wajib env); rotasi key = tindakan owner (R-06) |
+| TD-18 | `LOG_LEVEL=silent` tidak membungkam logger aplikasi (`LEVELS[level] < 0` tak pernah true) | Run validasi #1 (soak harness) | P3 | ✅ Fixed — cek eksplisit `currentLevel === silent` + test subprocess |
 
 ## Yang SENGAJA dipertahankan (bukan utang)
 

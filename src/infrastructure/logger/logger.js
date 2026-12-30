@@ -86,7 +86,9 @@ const COLOR = {
 };
 
 function emit(level, ctx, msg, data) {
-  if (LEVELS[level] < currentLevel) return;
+  // silent (0) harus membungkam SEMUA level — perbandingan LEVELS[level] < 0
+  // tidak pernah true, jadi perlu cek eksplisit (temuan validasi, TD-18).
+  if (currentLevel === LEVELS.silent || LEVELS[level] < currentLevel) return;
 
   const ts = new Date().toISOString();
   const suffix = data !== undefined ? ` ${safeConsole(data)}` : '';

@@ -60,3 +60,29 @@ test('data sirkular tidak membuat logger melempar', () => {
   a.self = a;
   assert.doesNotThrow(() => createLogger('unit').info('sirkular', { a }));
 });
+
+test('LOG_LEVEL=silent membungkam semua level (subprocess, TD-18)', async () => {
+  // Level dibaca saat import modul — diuji di proses terpisah dengan env silent.
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const run = promisify(execFile);
+  const silentDir = fs.mkdtempSync(path.join(os.tmpdir(), 'shiro-log-silent-'));
+  const loggerUrl = pathToFileURL(
+    path.join(import.meta.dirname, '..', '..', 'src', 'infrastructure', 'logger', 'logger.js'),
+  ).href;
+  const { stderr } = await run(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `import { createLogger } from ${JSON.stringify(loggerUrl)};
+       const log = createLogger('silent');
+       log.error('harus senyap');
+       log.info('harus senyap');
+       console.error('MARKER_OK');`,
+    ],
+    { env: { ...process.env, LOG_LEVEL: 'silent', SHIRO_LOG_DIR: silentDir } },
+  );
+  assert.match(stderr, /MARKER_OK/);
+  assert.ok(!fs.existsSync(path.join(silentDir, 'shiro.log')), 'file log tidak boleh terbentuk saat silent');
+});
