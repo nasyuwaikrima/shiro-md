@@ -26,6 +26,7 @@ function greetingByHour() {
 /** Uptime ringkas untuk kotak form banner .speed: "2h 15m 3s". */
 function compactUptime(seconds) {
   const s = Math.max(0, Math.floor(seconds));
+  /** @type {[number, string][]} */
   const parts = [
     [Math.floor(s / 86400), 'd'],
     [Math.floor((s % 86400) / 3600), 'h'],

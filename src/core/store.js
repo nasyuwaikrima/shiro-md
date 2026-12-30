@@ -32,10 +32,12 @@ function messageKey(key) {
 function evictIfNeeded() {
   while (messages.size > MAX_MESSAGES) {
     const oldest = messages.keys().next().value;
+    if (oldest === undefined) break;
     messages.delete(oldest);
   }
   while (byId.size > MAX_MESSAGES) {
     const oldestIdx = byId.keys().next().value;
+    if (oldestIdx === undefined) break;
     byId.delete(oldestIdx);
   }
 }

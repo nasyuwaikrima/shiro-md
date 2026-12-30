@@ -29,8 +29,17 @@ const DEFAULTS = {
 
 const TIMEOUT = Symbol('queue-timeout');
 
+/** @typedef {object} QueueTask
+ * @property {string} chatId
+ * @property {string|null} [id]
+ * @property {Function} run
+ * @property {number} enqueuedAt
+ * @property {Promise<{status: string, error?: Error}>} promise
+ * @property {(result: {status: string, error?: Error}) => void} resolve
+ */
+
 export class MessageQueue {
-  /** @type {Map<string, object[]>} chatId → antrean task (FIFO) */
+  /** @type {Map<string, QueueTask[]>} chatId → antrean task (FIFO) */
   #queues = new Map();
   /** @type {string[]} chat yang punya antrean, urutan giliran */
   #order = [];
@@ -60,6 +69,8 @@ export class MessageQueue {
    * Daftarkan task. `run()` adalah fungsi tanpa argumen yang hasilnya
    * (termasuk rejection) ditangani queue. Return task — punya `.promise`
    * resolve { status, error }.
+   *
+   * @param {{ chatId?: string|null, id?: string|null, run: Function }} task
    */
   enqueue({ chatId, id, run }) {
     if (this.#stopped) {
@@ -86,6 +97,7 @@ export class MessageQueue {
     // Bound per chat: buang task TERLAMA saat limit terlampaui (flood).
     while (queue.length > this.#perChatLimit) {
       const victim = queue.shift();
+      if (!victim) break;
       this.stats.dropped++;
       victim.resolve({ status: 'dropped' });
       log.warn('antrean chat penuh — pesan terlama dibuang', {
@@ -120,6 +132,7 @@ export class MessageQueue {
     while (this.#active < this.#concurrency && this.#order.length > 0) {
       // Round-robin: giliran chat terlama dipindah ke ekor setelah ambil 1.
       const chatId = this.#order.shift();
+      if (chatId === undefined) break;
       const queue = this.#queues.get(chatId);
       const task = queue?.shift();
       if (queue && queue.length > 0) this.#order.push(chatId);

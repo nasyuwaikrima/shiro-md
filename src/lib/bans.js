@@ -53,6 +53,9 @@ export function sisaWaktu(until) {
 /**
  * Ban user. durationMs null = permanen. Return record ban-nya.
  * Pemanggil yang mencegah ban owner/bot — modul ini murni data.
+ *
+ * @param {string} jid
+ * @param {{ durationMs?: number|null, reason?: string, by?: string }} [opts]
  */
 export function banUser(jid, { durationMs = null, reason = '-', by = 'owner' } = {}) {
   const id = pn(jid);

@@ -14,7 +14,8 @@ const { index, registry } = await importWithTestData([
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function buatCtx(command) {
-  return {
+  /** @type {any} */
+  const ctx = {
     m: {
       key: { remoteJid: '628000@s.whatsapp.net', id: 'x', fromMe: false },
       chat: '628000@s.whatsapp.net',
@@ -74,6 +75,7 @@ function buatCtx(command) {
     mime: '',
     user: { limit: 10, balance: 0, level: 1 },
   };
+  return ctx;
 }
 
 const daftar = [];

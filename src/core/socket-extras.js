@@ -19,6 +19,7 @@ import { ROOT, SESSION_DIR } from '../paths.js';
 const MAX_SENT_IDS = 2000;
 const SENT_IDS_FILE = path.join(SESSION_DIR, 'sent-ids.json');
 const sentIds = new Set();
+/** @type {NodeJS.Timeout|null} */
 let saveTimer = null;
 
 export function initSentCache() {
@@ -34,7 +35,7 @@ export function initSentCache() {
 
 function scheduleSaveSentIds() {
   if (saveTimer) return;
-  saveTimer = setTimeout(() => {
+  const timer = setTimeout(() => {
     saveTimer = null;
     try {
       fs.mkdirSync(SESSION_DIR, { recursive: true });
@@ -43,7 +44,8 @@ function scheduleSaveSentIds() {
       // abaikan gagal tulis cache
     }
   }, 2000);
-  saveTimer.unref?.();
+  timer.unref?.();
+  saveTimer = timer;
 }
 
 function recordSentId(id) {
@@ -74,8 +76,8 @@ export function attachSocketExtras(sock) {
   sock.decodeJid = (jid) => {
     if (!jid) return jid;
     if (!/:\d+@/.test(jid)) return jid;
-    const decoded = jidDecode(jid) || {};
-    return decoded.user && decoded.server
+    const decoded = jidDecode(jid);
+    return decoded?.user && decoded?.server
       ? `${decoded.user}@${decoded.server}`
       : jid;
   };

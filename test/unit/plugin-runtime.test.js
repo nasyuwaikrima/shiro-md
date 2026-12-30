@@ -143,7 +143,7 @@ test('reload gagal mempertahankan versi aktif; fix lalu reload berhasil', async 
   await reg.refresh({ force: true });
 
   assert.equal(reg.list().length, 1, 'versi aktif harus bertahan');
-  const health = reg.health().find((h) => h.file === 'p.js');
+  const health = /** @type {any} */ (reg.health().find((h) => h.file === 'p.js'));
   assert.equal(health.state, 'active');
   assert.ok(health.lastError, 'error reload tercatat di health');
 
@@ -153,7 +153,10 @@ test('reload gagal mempertahankan versi aktif; fix lalu reload berhasil', async 
   fs.writeFileSync(file, VALID.replace("'ok'", 'ok-v3'));
   await reg.refresh({ force: true });
   assert.equal(reg.list().length, 1);
-  assert.equal(reg.health().find((h) => h.file === 'p.js').lastError, null);
+  assert.equal(
+    /** @type {any} */ (reg.health().find((h) => h.file === 'p.js')).lastError,
+    null,
+  );
 });
 
 test('file baru yang rusak tidak masuk registry & dicatat di health', async () => {
@@ -162,7 +165,7 @@ test('file baru yang rusak tidak masuk registry & dicatat di health', async () =
   const reg = newRegistry(dir);
   await reg.refresh({ force: true });
   assert.equal(reg.list().length, 0);
-  const h = reg.health().find((x) => x.file === 'buruk.js');
+  const h = /** @type {any} */ (reg.health().find((x) => x.file === 'buruk.js'));
   assert.equal(h.state, 'failed');
 });
 
@@ -171,10 +174,10 @@ test('fingerprint sama tidak dicoba ulang (file rusak statis)', async () => {
   const file = writePlugin(dir, 'r.js', 'xxx ===');
   const reg = newRegistry(dir);
   await reg.refresh({ force: true });
-  const first = reg.health().find((h) => h.file === 'r.js');
+  const first = /** @type {any} */ (reg.health().find((h) => h.file === 'r.js'));
   await new Promise((r) => setTimeout(r, 5));
   await reg.refresh({ force: true });
-  const second = reg.health().find((h) => h.file === 'r.js');
+  const second = /** @type {any} */ (reg.health().find((h) => h.file === 'r.js'));
   // count naik hanya jika retry; dengan fingerprint sama tidak boleh retry
   assert.equal(second.failCount, first.failCount);
   assert.ok(file);

@@ -124,6 +124,6 @@ export default async function GroupParticipants(conn, { id, participants, action
       }
     }
   } catch (e) {
-    log.error('GroupParticipants error', { error: e, jid: update?.id });
+    log.error('GroupParticipants error', { error: e, jid: id });
   }
 }

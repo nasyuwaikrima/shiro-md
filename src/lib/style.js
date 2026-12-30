@@ -127,6 +127,9 @@ const SIMILARITY_LIST = { x: 906, centerY: 648, step: 40, maxWidth: 620 };
  * Banner balasan command tidak ditemukan — form Command + Kemiripan
  * terisi. Buffer JPEG, atau null kalau gagal (pemanggil fallback URL).
  */
+/**
+ * @param {{ command?: string, similar?: string[] }} opts
+ */
 export async function similarityBanner({ command, similar = [] }) {
   try {
     const cmd = String(command ?? '');
@@ -182,8 +185,9 @@ export function newsletterInfo(name = botName) {
  * contextInfo gaya Shiro (delivery-safe): flags forwarded + label channel.
  * Tempel di content sendMessage: `{ text, contextInfo: styleContext() }`.
  *
- * @param {object} o  { newsletter?: boolean }. Opsi lama (title/body/
- *   thumbnailUrl) diabaikan — externalAdReply sudah tidak dibuat lagi.
+ * @param {{ newsletter?: boolean, [key: string]: any }} [o]  Kunci lain
+ *   (title/body/thumbnailUrl — opsi lama) diterima tapi diabaikan;
+ *   externalAdReply sudah tidak dibuat lagi.
  */
 export function styleContext(o = {}) {
   const { newsletter = true } = o;

@@ -71,18 +71,21 @@ test('reminders: tambah, daftar, batalkan, dan terpicu tepat waktu', async () =>
   assert.equal(reminders.cancelReminder(chat, rec.id), true);
   assert.equal(reminders.listReminders(chat).length, 0);
 
+  /** @type {any} */
   let fired = null;
-  await new Promise((resolve) => {
-    reminders.addReminder({
-      chatId: chat,
-      text: 'cepat',
-      durationMs: 15,
-      onFire: (payload) => {
-        fired = payload;
-        resolve();
-      },
-    });
-  });
+  await /** @type {Promise<void>} */ (
+    new Promise((resolve) => {
+      reminders.addReminder({
+        chatId: chat,
+        text: 'cepat',
+        durationMs: 15,
+        onFire: (payload) => {
+          fired = payload;
+          resolve();
+        },
+      });
+    })
+  );
   assert.equal(fired.text, 'cepat');
   assert.equal(reminders.listReminders(chat).length, 0);
 });

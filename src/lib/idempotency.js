@@ -60,6 +60,7 @@ export function claimOperation(key) {
   db.set(key, now + KEY_TTL_MS);
   while (db.size > MAX_KEYS) {
     const oldest = db.keys().next().value;
+    if (oldest === undefined) break;
     db.delete(oldest);
   }
   save();

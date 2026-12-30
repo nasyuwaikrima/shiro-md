@@ -8,10 +8,10 @@ export class ShiroError extends Error {
   /**
    * @param {string} message
    * @param {object} [options]
-   * @param {string} [options.category]  — runtime|connection|storage|plugin|handler|validation
-   * @param {string} [options.code]      — ERR_* stabil untuk alert/metrics
-   * @param {unknown} [options.cause]    — error asli (dirantai, tidak dibuang)
-   * @param {object} [options.context]   — data diagnostik bebas
+   * @param {string} [options.category]  runtime|connection|storage|plugin|handler|validation
+   * @param {string} [options.code]      ERR_* stabil untuk alert/metrics
+   * @param {unknown} [options.cause]    error asli (dirantai, tidak dibuang)
+   * @param {object} [options.context]   data diagnostik bebas
    */
   constructor(message, options = {}) {
     super(message, options.cause !== undefined ? { cause: options.cause } : undefined);

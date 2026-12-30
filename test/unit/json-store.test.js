@@ -158,5 +158,5 @@ test('validate kustom: array valid untuk format roster', () => {
 });
 
 test('constructor menolak tanpa file', () => {
-  assert.throws(() => new JsonStore({}), /wajib/);
+  assert.throws(() => new JsonStore(/** @type {any} */ ({})), /wajib/);
 });

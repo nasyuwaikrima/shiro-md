@@ -29,5 +29,5 @@ test('reload rusak tidak menjatuhkan plugin aktif; plugin lama tetap menjawab', 
   const replies = [];
   await reg.handle({}, 'p', { reply: async (t) => replies.push(t) });
   assert.deepEqual(replies, ['versi-lama']);
-  assert.ok(reg.health().find((h) => h.file === 'p.js').lastError, 'error reload tercatat');
+  assert.ok(reg.health().find((h) => h.file === 'p.js')?.lastError, 'error reload tercatat');
 });

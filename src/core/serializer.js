@@ -10,8 +10,8 @@ import { loadMessage } from './store.js';
 const decodeJid = (jid) => {
   if (!jid) return jid;
   if (!/:\d+@/.test(jid)) return jid;
-  const decoded = jidDecode(jid) || {};
-  return decoded.user && decoded.server
+  const decoded = jidDecode(jid);
+  return decoded?.user && decoded?.server
     ? `${decoded.user}@${decoded.server}`
     : jid;
 };
@@ -39,7 +39,7 @@ export function smsg(conn, m) {
     m.mtype = getContentType(m.message);
     m.msg =
       m.mtype === 'viewOnceMessage'
-        ? m.message[m.mtype].message[getContentType(m.message[m.mtype].message)]
+        ? m.message[m.mtype].message[getContentType(m.message[m.mtype].message) ?? '']
         : m.message[m.mtype];
 
     m.body =

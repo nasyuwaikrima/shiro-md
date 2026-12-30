@@ -8,7 +8,7 @@ import path from 'node:path';
 import { importWithTestData } from '../helper.js';
 
 const { users } = await importWithTestData(['src/lib/users.js']);
-const dataDir = process.env.SHIRO_DATA_DIR;
+const dataDir = /** @type {string} */ (process.env.SHIRO_DATA_DIR);
 const usersFile = path.join(dataDir, 'users.json');
 
 test('users.json korup → recovery dari .bak, korup diarsip, user selamat', () => {
