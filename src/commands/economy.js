@@ -23,7 +23,7 @@ import {
   pasangTimer,
   GAME_DURATION,
 } from '../lib/games.js';
-import { box, bar, hms } from '../lib/style.js';
+import { box, bar, hms, styleContext } from '../lib/style.js';
 
 /** Alasan gagal klaim referral → pesan ramah. */
 const REF_FAIL_TEXT = {
@@ -131,7 +131,10 @@ Jawab langsung di chat ini, siapa cepat dia dapat! ✦`,
         await sock
           .sendMessage(
             m.chat,
-            { text: `⏰ Waktu habis! Jawabannya: *${sesi.answerTeks}*\nKetik .tebak untuk main lagi.` },
+            {
+              text: `⏰ Waktu habis! Jawabannya: *${sesi.answerTeks}*\nKetik .tebak untuk main lagi.`,
+              contextInfo: styleContext(),
+            },
             { quoted: m },
           )
           .catch(() => {});

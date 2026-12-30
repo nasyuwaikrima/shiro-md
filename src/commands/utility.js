@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
 import sharp from 'sharp';
 import { thumbnail } from '../config.js';
-import { box, ogThumb } from '../lib/style.js';
+import { box, ogThumb, styleContext } from '../lib/style.js';
 import { evaluate } from '../lib/calc.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
 import {
@@ -203,7 +203,7 @@ export async function handle(ctx) {
       if (!image) return reply('❌ Gagal membuat QR code, coba lagi nanti.');
       await sock.sendMessage(
         m.chat,
-        { image, caption: `🔳 QR Code\n\nIsi: ${text}` },
+        { image, caption: `🔳 QR Code\n\nIsi: ${text}`, contextInfo: styleContext() },
         { quoted: m },
       );
       return true;
@@ -508,7 +508,7 @@ export async function handle(ctx) {
         const png = await sharp(media).png().toBuffer();
         await sock.sendMessage(
           m.chat,
-          { image: png, caption: '🖼️ Sticker → Image' },
+          { image: png, caption: '🖼️ Sticker → Image', contextInfo: styleContext() },
           { quoted: m },
         );
       } catch (err) {

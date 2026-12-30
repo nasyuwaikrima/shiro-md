@@ -2,7 +2,7 @@
 
 import fs from 'node:fs';
 import { thumbnail } from '../config.js';
-import { box } from '../lib/style.js';
+import { box, styleContext } from '../lib/style.js';
 import { CatBox, TelegraPh, UploadFileUgu, floNime } from '../lib/uploader.js';
 
 /** Konverter ESM → CJS berbasis regex (cukup untuk command konversi). */
@@ -119,7 +119,11 @@ export async function handle(ctx) {
 
         await sock.sendMessage(
           m.chat,
-          { image: { url: result }, caption: 'sukses meningkatkan kualitas foto' },
+          {
+            image: { url: result },
+            caption: 'sukses meningkatkan kualitas foto',
+            contextInfo: styleContext(),
+          },
           { quoted: m },
         );
       } catch (e) {
@@ -244,6 +248,7 @@ handler.command = ['${name}']
             document: buffer,
             fileName: 'converted.cjs',
             mimetype: 'text/javascript',
+            contextInfo: styleContext(),
           },
           { quoted: m },
         );

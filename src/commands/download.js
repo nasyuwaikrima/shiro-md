@@ -97,6 +97,7 @@ export async function handle(ctx) {
           audio: { url: res.dl },
           mimetype: 'audio/mpeg',
           fileName: `${res.title}.mp3`,
+          contextInfo: styleContext(),
         },
         { quoted: m },
       );
@@ -208,6 +209,7 @@ export async function handle(ctx) {
         {
           video: { url: res.dl },
           caption: `🎬 ${res.title}\n📺 ${quality}p\n⏱ ${res.duration}`,
+          contextInfo: styleContext(),
         },
         { quoted: m },
       );
@@ -284,15 +286,32 @@ export async function handle(ctx) {
 
           const mime = fileInfo.mime;
           if (mime.startsWith('video/')) {
-            await sock.sendMessage(m.chat, { video: buff, caption: title }, { quoted: m });
+            await sock.sendMessage(
+              m.chat,
+              { video: buff, caption: title, contextInfo: styleContext() },
+              { quoted: m },
+            );
           } else if (mime.startsWith('audio/')) {
-            await sock.sendMessage(m.chat, { audio: buff, mimetype: mime }, { quoted: m });
+            await sock.sendMessage(
+              m.chat,
+              { audio: buff, mimetype: mime, contextInfo: styleContext() },
+              { quoted: m },
+            );
           } else if (mime.startsWith('image/')) {
-            await sock.sendMessage(m.chat, { image: buff, caption: title }, { quoted: m });
+            await sock.sendMessage(
+              m.chat,
+              { image: buff, caption: title, contextInfo: styleContext() },
+              { quoted: m },
+            );
           } else {
             await sock.sendMessage(
               m.chat,
-              { document: buff, fileName: `${title}.${fileInfo.ext}`, mimetype: mime },
+              {
+                document: buff,
+                fileName: `${title}.${fileInfo.ext}`,
+                mimetype: mime,
+                contextInfo: styleContext(),
+              },
               { quoted: m },
             );
           }

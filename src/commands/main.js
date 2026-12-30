@@ -133,7 +133,11 @@ Ketik .menu untuk lihat semua fitur.
     case 'speed':
     case 'pings': {
       const start = Date.now();
-      await sock.sendMessage(m.chat, { text: '🏓 Testing speed...' }, { quoted: m });
+      await sock.sendMessage(
+        m.chat,
+        { text: '🏓 Testing speed...', contextInfo: styleContext() },
+        { quoted: m },
+      );
       const ping = Date.now() - start;
       const uptimeRaw = process.uptime();
       const thumbUrl =
