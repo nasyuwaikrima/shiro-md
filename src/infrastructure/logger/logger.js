@@ -62,7 +62,7 @@ function serializeError(err, depth = 0) {
   return {
     name: err.name,
     message: err.message,
-    code: err.code,
+    code: /** @type {any} */ (err).code,
     stack: err.stack,
     cause: err.cause !== undefined ? serializeError(err.cause, depth + 1) : undefined,
   };

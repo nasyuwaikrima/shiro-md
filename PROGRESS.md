@@ -28,7 +28,14 @@
   - PR gabungan: feat/db → feat/core → test → docs (satu branch `feat/multi-group-org`)
 
 ## Previous Sessions Log
-- **2026-12-30 (sesi ini)**: Pillar 03 naik 45% → 55%. Data layer selesai + test + integrasi ctx. Belum ada command UI.
+- **2026-12-30 (sesi 1)**: Pillar 03 naik 45% → 55%. Data layer selesai + test + integrasi ctx. Belum ada command UI.
+- **2026-12-30 (sesi 2)**: Lapisan TypeScript dipasang sebagai *checker* (`tsc --noEmit` + `checkJs`, tanpa build step — runtime tetap JS murni agar `engines >= 22.13` aman). 1024 temuan strict penuh → 0 error dengan konfigurasi inkremental: `strict: true` dikurangi `noImplicitAny`, `useUnknownInCatchVariables`, `noUncheckedIndexedAccess`. 189/189 test pass. Perbaikan bug nyata yang ditemukan typecheck:
+  - `lib/participants.js` — catch mereferensi variabel `update` yang tidak ada (ReferenceError menelan error asli) → pakai `id`.
+  - `core/lifecycle.js` — `timeout.unref?.()` di Promise (tidak pernah bisa jalan, dead code) → dihapus.
+  - `src/index.js` — listener `sock.ev.on('error', ...)` bukan event Baileys yang valid (tidak pernah menyala) → dihapus; error koneksi sudah lewat `connection.update`.
+  - `utils/message.js` — `Date.getYear()` deprecated (tidak ada di lib ES2023) → `getFullYear()`.
+  - Quirk tsc: em-dash `—` di baris tag JSDoc (`@param`) memicu TS1127 — hindari di baris tag.
+- **Knowledge gap terbuka (typecheck)**: `noImplicitAny` & `noUncheckedIndexedAccess` masih nonaktif (±658 temuan implicit-any). Ketatkan bertahap per direktori saat modul sudah ber-JSDoc penuh — jangan sekali jalan.
 
 ## Skill Aktif Saat ini
 - codebase-exploration (01): selesai — pola JsonStore & ctx handler terpetakan

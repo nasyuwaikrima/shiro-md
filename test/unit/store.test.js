@@ -46,5 +46,5 @@ test('pesan yang sama disimpan dua kali → satu entri, versi terakhir', () => {
   storeMessage(msg('dup@s.whatsapp.net', 'D-1', 'v1'));
   storeMessage(msg('dup@s.whatsapp.net', 'D-1', 'v2'));
   const found = loadMessage('dup@s.whatsapp.net', 'D-1');
-  assert.equal(found.message.conversation, 'v2');
+  assert.equal(found?.message?.conversation, 'v2');
 });

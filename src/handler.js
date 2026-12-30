@@ -397,6 +397,7 @@ export default async function handler(sock, m) {
       // ---- Exp per command → naik level → reward saldo (dikabari setelah
       // hasil command, bukan sebelum). ----
       const beriExp = isRealCommand && !isOwner && (isPluginCmd || meta);
+      /** @type {{ leveledUp: boolean, level: number, exp: number, reward: number }|null} */
       let levelUp = null;
       if (beriExp) {
         const up = addExp(sender, EXP_PER_COMMAND);

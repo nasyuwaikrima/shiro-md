@@ -5,6 +5,21 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 
 ## [Unreleased]
 
+### Ditambahkan
+- Lapisan typecheck TypeScript tanpa build step: `npm run typecheck`
+  (`tsc --noEmit` + `checkJs` atas JS eksisting — runtime tetap JS murni,
+  `engines >= 22.13` tidak perlu type-stripping). Konfigurasi `strict`
+  inkremental: `noImplicitAny`, `useUnknownInCatchVariables`, dan
+  `noUncheckedIndexedAccess` ditangguhkan (±658 temuan implicit-any) untuk
+  dibereskan bertahap per direktori.
+
+### Diperbaiki
+- Bug yang tersingkap typecheck: catch handler `lib/participants.js`
+  mereferensi variabel `update` yang tidak ada (ReferenceError menelan
+  error asli); dead code `timeout.unref` di Promise (`core/lifecycle.js`);
+  listener `sock.ev.on('error')` yang bukan event Baileys (`src/index.js`,
+  tidak pernah menyala); `Date.getYear()` deprecated (`utils/message.js`).
+
 ## [2.4.1] — 2026-12-30
 
 ### Keamanan

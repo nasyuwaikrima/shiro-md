@@ -31,7 +31,9 @@ function toJidSet(list) {
 /** Set JIDPN ter-cache; invalid sendiri saat fingerprint file berubah. */
 class CachedJidSet {
   #file;
+  /** @type {Set<string>|null} */
   #set = null;
+  /** @type {string|null} */
   #stamp = null;
 
   constructor(file) {

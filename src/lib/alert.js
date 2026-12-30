@@ -73,6 +73,10 @@ export class AlertMessage {
    * yang di-highlight di body (teks wajib memuat @nomor).
    *
    * `thumbUrl` boleh Buffer gambar (mis. hasil speedBanner) selain URL.
+   *
+   * @param {{ title?: string, body?: string, thumbUrl?: string|Buffer,
+   *   buttons?: Array<object>, mentions?: string[], chat?: string,
+   *   quoted?: object|null }} opts
    */
   async card({ title, body, thumbUrl, buttons, mentions, chat, quoted }) {
     const isi = title ? `【 ${title} 】\n\n${body}` : body;

@@ -52,6 +52,7 @@ export async function createSocket() {
   const { state, saveCreds } = await useSqliteAuthState({ dbPath: SESSION_DB });
 
   // Session belum pair? Minta nomor dulu (hanya sekali, lalu tersimpan).
+  /** @type {string|null} */
   let phoneNumber = null;
   if (!state.creds.registered) {
     phoneNumber = await askPhoneNumber();
@@ -65,9 +66,13 @@ export async function createSocket() {
     // Buang pesan broadcast list di sumber (docs: production — shouldIgnoreJid).
     shouldIgnoreJid: (jid) => !!isJidBroadcast(jid),
     // Required untuk resend/retry & quoted message (docs: data-store).
-    getMessage: async (key) => getStoredMessage(key),
+    // null → undefined: keduanya berarti "tidak ada" bagi Baileys.
+    getMessage: async (key) => getStoredMessage(key) ?? undefined,
     // Cache member group supaya pengiriman ke group konsisten (docs: socket-config).
-    cachedGroupMetadata: async (jid) => getCachedGroupMetadata(jid),
+    cachedGroupMetadata: async (jid) =>
+      /** @type {import('@whiskeysockets/baileys').GroupMetadata|undefined} */ (
+        getCachedGroupMetadata(jid)
+      ),
   });
 
   attachSocketExtras(sock);
@@ -80,7 +85,7 @@ export async function createSocket() {
   // campur (reconnect ganda memicu connectionReplaced 440).
   connectionMonitor.setDegradeHook(() => {
     try {
-      const readyState = sock.ws?.readyState;
+      const readyState = /** @type {any} */ (sock.ws)?.readyState;
       if (readyState === undefined || readyState === 3) {
         log.warn('watchdog koneksi: mencoba reconnect manual');
         Promise.resolve(sock.connect()).catch((err) =>
@@ -179,7 +184,8 @@ export async function createSocket() {
     }
 
     if (connection === 'close') {
-      const statusCode = lastDisconnect?.error?.output?.statusCode;
+      const statusCode = /** @type {any} */ (lastDisconnect?.error)?.output
+        ?.statusCode;
 
       // Kode fatal = butuh tindakan manusia; sisanya Baileys reconnect sendiri.
       const FATAL_CODES = new Set([
@@ -231,7 +237,10 @@ export async function createSocket() {
   });
 
   sock.ev.on('call', (call) => {
-    log.info('Event panggilan masuk:', call?.[0]?.id || call?.id || 'call');
+    log.info(
+      'Event panggilan masuk:',
+      call?.[0]?.id || /** @type {any} */ (call)?.id || 'call',
+    );
   });
 
   connectionMonitor.markConnecting();

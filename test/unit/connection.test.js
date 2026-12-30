@@ -111,8 +111,8 @@ test('stats membawa konteks diagnostik & history terbatas', () => {
   assert.equal(s.state, ConnState.ONLINE);
   assert.equal(s.reconnects, 1);
   assert.equal(s.lastDisconnectCode, 515);
-  assert.ok(s.lastOnlineAt > 0);
-  assert.ok(s.onlineSinceMs >= 0);
+  assert.ok((s.lastOnlineAt ?? 0) > 0);
+  assert.ok((s.onlineSinceMs ?? 0) >= 0);
 
   const h = m.history();
   assert.ok(h.length <= 5, `history harus dibatasi: ${h.length}`);

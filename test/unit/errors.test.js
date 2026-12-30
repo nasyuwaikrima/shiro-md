@@ -42,13 +42,13 @@ test('classifyError: ShiroError pakai kategorinya sendiri', () => {
 });
 
 test('classifyError: error fs → storage', () => {
-  const err = new Error('no file');
+  const err = /** @type {any} */ (new Error('no file'));
   err.code = 'ENOENT';
   assert.equal(classifyError(err), 'storage');
 });
 
 test('classifyError: statusCode Baileys → connection', () => {
-  const err = new Error('disconnect');
+  const err = /** @type {any} */ (new Error('disconnect'));
   err.output = { statusCode: 401 };
   assert.equal(classifyError(err), 'connection');
 });

@@ -55,7 +55,7 @@ test('checkin: sekali sehari, streak & reward benar', () => {
 
   const again = users.doCheckin(id);
   assert.equal(again.already, true);
-  assert.equal(again.ok, undefined || false);
+  assert.equal(again.ok, false);
 });
 
 test('referral: kode unik, klaim dua arah, guard lengkap', () => {

@@ -54,7 +54,6 @@ function withTimeout(promise, ms, name) {
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => reject(new Error(`cleanup '${name}' timeout ${ms}ms`)), ms);
   });
-  timeout.unref?.();
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 

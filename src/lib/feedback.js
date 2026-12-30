@@ -20,9 +20,11 @@ import { createLogger } from '../infrastructure/logger/logger.js';
 const log = createLogger('feedback');
 
 /** Jeda setelah react ⏳ sebelum sticker terkirim (ms). */
+/** @type {[number, number]} */
 const JEDA_STICKER = [350, 700];
 
 /** Jeda "sedang bekerja" setelah sticker sebelum hasil (ms). */
+/** @type {[number, number]} */
 const JEDA_KERJA = [900, 2100];
 
 /**

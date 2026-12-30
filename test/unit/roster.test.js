@@ -7,7 +7,7 @@ import path from 'node:path';
 import { importWithTestData } from '../helper.js';
 
 const { roster } = await importWithTestData(['src/lib/roster.js']);
-const dataDir = process.env.SHIRO_DATA_DIR;
+const dataDir = /** @type {string} */ (process.env.SHIRO_DATA_DIR);
 const ownerFile = path.join(dataDir, 'owner.json');
 const premiumFile = path.join(dataDir, 'premium.json');
 

@@ -210,6 +210,7 @@ export async function handle(ctx) {
       if (getBan(pn)) return reply('Dia memang sudah dibanned.');
 
       // Token pertama yang berformat durasi dipakai; sisanya alasan.
+      /** @type {number|null} */
       let durationMs = null;
       if (rest.length) {
         const d = parseDuration(rest[0]);

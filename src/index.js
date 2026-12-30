@@ -65,7 +65,8 @@ sock.ev.on('messages.upsert', async ({ messages, type }) => {
     // Buka bungkus ephemeral (disappearing messages).
     let msg = mek;
     if (Object.keys(mek.message)[0] === 'ephemeralMessage') {
-      msg = { ...mek, message: mek.message.ephemeralMessage.message };
+      const inner = mek.message.ephemeralMessage?.message;
+      if (inner) msg = { ...mek, message: inner };
     }
 
     storeMessage(msg);
@@ -151,11 +152,6 @@ const sweeper = setInterval(() => {
 }, 3600_000);
 sweeper.unref?.();
 onShutdown(() => clearInterval(sweeper), 'sweeper');
-
-// ---- Safety net ----
-sock.ev.on('error', (err) => {
-  log.error('socket error', { error: err, kategori: classifyError(err) });
-});
 
 // ---- Graceful shutdown: semua cleanup terdaftar di lifecycle (LIFO) ----
 for (const signal of ['SIGINT', 'SIGTERM']) {

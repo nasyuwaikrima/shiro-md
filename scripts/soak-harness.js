@@ -51,7 +51,7 @@ const TASK_TIMEOUT_MS = Number(arg('task-timeout', 3000));
 // ---- guard: harness tidak boleh mati karena rejection telat (task hang
 // yang settle setelah timeout adalah kandidat utama) — dihitung, gagal di akhir.
 let unhandledRejections = 0;
-process.on('unhandledRejection', (err) => {
+process.on('unhandledRejection', (/** @type {Error} */ err) => {
   unhandledRejections++;
   console.error('[soak] UNHANDLED REJECTION:', err?.message ?? String(err));
 });

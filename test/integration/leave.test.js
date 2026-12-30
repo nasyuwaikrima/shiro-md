@@ -9,6 +9,7 @@ const { group, config } = await importWithTestData([
 ]);
 
 function buatCtx(overrides = {}) {
+  /** @type {{ reply: any[], ownerAlert: any[], leave: any[], card: any[] }} */
   const calls = { reply: [], ownerAlert: [], leave: [], card: [] };
   const ctx = {
     m: { chat: '120363@g.us', key: { id: 'x' } },

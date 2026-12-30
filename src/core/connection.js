@@ -61,16 +61,16 @@ const DEFAULTS = {
 };
 
 export class ConnectionMonitor {
-  #state = ConnState.IDLE;
+  /** @type {string} */ #state = ConnState.IDLE;
   #history = [];
   #reconnects = 0;
-  #onlineSince = null;
-  #lastOnlineAt = null;
-  #lastDisconnectCode = null;
-  #fatalReason = null;
+  /** @type {number|null} */ #onlineSince = null;
+  /** @type {number|null} */ #lastOnlineAt = null;
+  /** @type {number|string|null} */ #lastDisconnectCode = null;
+  /** @type {string|null} */ #fatalReason = null;
   #degraded = false;
-  #watchdog = null;
-  #degradeHook = null;
+  /** @type {NodeJS.Timeout|null} */ #watchdog = null;
+  /** @type {Function|null} */ #degradeHook = null;
   #stableMs;
   #watchdogMs;
   #historyLimit;
@@ -137,6 +137,9 @@ export class ConnectionMonitor {
   /**
    * Koneksi close. `fatal` = butuh tindakan manusia (socket.js yang memutuskan
    * dari DisconnectReason); monitor berhenti, shutdown jadi urusan pemanggil.
+   *
+   * @param {number|string} code
+   * @param {{ fatal?: boolean, reason?: string|null }} [opts]
    */
   markDisconnected(code, { fatal = false, reason = null } = {}) {
     this.#lastDisconnectCode = code ?? null;
@@ -182,7 +185,7 @@ export class ConnectionMonitor {
       reconnects: this.#reconnects,
       lastDisconnectCode: this.#lastDisconnectCode,
       lastOnlineAt: this.#lastOnlineAt,
-      onlineSinceMs: this.#state === ConnState.ONLINE ? Date.now() - this.#onlineSince : null,
+      onlineSinceMs: this.#state === ConnState.ONLINE ? Date.now() - (this.#onlineSince ?? 0) : null,
       fatalReason: this.#fatalReason,
       transitions: this.#history.length,
     };

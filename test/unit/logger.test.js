@@ -25,7 +25,7 @@ function readEntries() {
     .readFileSync(logFile, 'utf8')
     .trim()
     .split('\n')
-    .map(JSON.parse);
+    .map((line) => JSON.parse(line));
 }
 
 test('logger menulis JSONL dengan ts, level, ctx, msg', () => {

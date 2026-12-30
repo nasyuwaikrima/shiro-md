@@ -77,7 +77,7 @@ Isi saldo & limit gratis: .checkin · .referral · main .tebak`,
         );
       }
 
-      const r = res.reward;
+      const r = res.reward ?? { balance: 0, exp: 0, limit: 0 };
       const bonusTeks = r.limit ? ` dan *+${r.limit} limit*` : '';
       await alert.card({
         title: '🎁 Checkin',

@@ -72,7 +72,7 @@ export const getSizeMedia = (input) =>
       axios
         .get(input)
         .then((res) => {
-          const length = parseInt(res.headers['content-length'], 10);
+          const length = parseInt(String(res.headers['content-length'] ?? ''), 10);
           if (!isNaN(length)) resolve(bytesToSize(length, 3));
         })
         .catch(reject);
@@ -129,8 +129,7 @@ export const tanggal = (numer) => {
   const day = tgl.getDate();
   const bulan = tgl.getMonth();
   const thisDay = myDays[tgl.getDay()];
-  const yy = tgl.getYear();
-  const year = yy < 1000 ? yy + 1900 : yy;
+  const year = tgl.getFullYear();
   return `${thisDay}, ${day} - ${myMonths[bulan]} - ${year}`;
 };
 

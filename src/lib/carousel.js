@@ -118,6 +118,15 @@ export async function menuCardImage({
 /**
  * Kirim satu pesan carousel. Return hasil sendMessage, atau null kalau
  * gagal/kartu tidak valid — pemanggil yang menampilkan fallback teks.
+ *
+ * @param {any} sock
+ * @param {string} jid
+ * @param {object} [opts]
+ * @param {string} [opts.body]
+ * @param {string} [opts.footer]
+ * @param {Array<{ header?: any, body?: any, footer?: any, buttons?: any }>} [opts.cards]
+ * @param {object} [opts.contextInfo]
+ * @param {object|null} [opts.quoted]
  */
 export async function sendCarousel(
   sock,

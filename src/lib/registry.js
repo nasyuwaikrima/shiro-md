@@ -104,17 +104,19 @@ export function buildRegistry() {
 }
 
 /** Lookup: nama command → entri registry-nya (dengan alias ter-map). */
+/** @type {Map<string, any>|null} */
 let commandIndex = null;
 export function commandIndexCache() {
   if (commandIndex) return commandIndex;
-  commandIndex = new Map();
+  const idx = new Map();
   for (const items of Object.values(buildRegistry())) {
     for (const it of items) {
-      commandIndex.set(it.cmd.toLowerCase(), it);
-      for (const a of it.aliases) commandIndex.set(a.toLowerCase(), it);
+      idx.set(it.cmd.toLowerCase(), it);
+      for (const a of it.aliases) idx.set(a.toLowerCase(), it);
     }
   }
-  return commandIndex;
+  commandIndex = idx;
+  return idx;
 }
 
 /**

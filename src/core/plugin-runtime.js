@@ -40,6 +40,44 @@ const DEFAULTS = {
   scanIntervalMs: 2000,
 };
 
+/**
+ * Kontrak minimal modul plugin — default export function + properti opsional
+ * yang dibaca runtime (gate permission & lifecycle).
+ *
+ * @typedef {Function & {
+ *   command?: string[] | RegExp,
+ *   apiVersion?: number,
+ *   unload?: Function,
+ *   owner?: boolean,
+ *   premium?: boolean,
+ *   group?: boolean,
+ *   private?: boolean,
+ * }} PluginModule
+ */
+
+/** @typedef {object} PluginEntry
+ * @property {string} file
+ * @property {string} path
+ * @property {PluginModule} mod
+ * @property {string[]|RegExp} command
+ * @property {string} fingerprint
+ * @property {'active'} state
+ * @property {number} failCount
+ * @property {Error|null} lastError
+ * @property {number} loadedAt
+ * @property {number} loadCount
+ * @property {boolean} duplicate
+ */
+
+/** @typedef {object} PluginFailure
+ * @property {string} file
+ * @property {string} fingerprint
+ * @property {Error} error
+ * @property {number} count
+ * @property {number} at
+ * @property {Error|null} [lastError] ditulis ulang saat retry fingerprint sama
+ */
+
 /** Validasi export plugin — melempar ValidationError kalau tidak lolos. */
 export function validatePlugin(mod, file) {
   if (typeof mod !== 'function') {
@@ -74,9 +112,9 @@ export class PluginRegistry {
   #dir;
   #execTimeoutMs;
   #scanIntervalMs;
-  /** @type {Map<string, object>} filePath → entry plugin aktif */
+  /** @type {Map<string, PluginEntry>} filePath → entry plugin aktif */
   #entries = new Map();
-  /** @type {Map<string, object>} filePath → info load gagal (belum pernah aktif) */
+  /** @type {Map<string, PluginFailure>} filePath → info load gagal (belum pernah aktif) */
   #failures = new Map();
   #lastScan = 0;
   #listCache = [];
@@ -284,6 +322,12 @@ export class PluginRegistry {
    * command dikonsumsi (dijalankan ATAU ditolak permission) — semantik
    * handlePlugins lama, dipertahankan.
    */
+  /**
+   * @param {any} m
+   * @param {string} commandText
+   * @param {any} ctx
+   * @param {PluginModule[]|null} [plugins]
+   */
   async handle(m, commandText, ctx, plugins = null) {
     for (const plugin of plugins ?? this.list()) {
       if (!matchCommand(plugin, commandText)) continue;
@@ -372,6 +416,12 @@ export function pluginMatches(plugin, commandText) {
   }
 }
 
+/**
+ * @param {any} m
+ * @param {string} commandText
+ * @param {any} ctx
+ * @param {PluginModule[]|null} [plugins]
+ */
 export async function handlePlugins(m, commandText, ctx, plugins = null) {
   return pluginRegistry.handle(m, commandText, ctx, plugins);
 }
