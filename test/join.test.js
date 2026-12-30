@@ -9,7 +9,7 @@ const { group, config } = await importWithTestData([
 ]);
 
 function buatCtx(overrides = {}) {
-  const calls = { reply: [], ownerAlert: [], invite: [], meta: [] };
+  const calls = { reply: [], ownerAlert: [], invite: [], meta: [], query: [], send: [] };
   const ctx = {
     m: { chat: '120363@g.us', key: { id: 'x' } },
     sock: {
@@ -45,8 +45,13 @@ function buatCtx(overrides = {}) {
       ownerAccesAlert: async (teks) => {
         calls.ownerAlert.push(teks);
       },
-      send: async () => {},
+      send: async (teks) => {
+        calls.send.push(teks);
+      },
       card: async () => {},
+      queryAlert: async (teks) => {
+        calls.query.push(teks);
+      },
     },
     ...overrides,
   };
@@ -96,7 +101,7 @@ test('.join: tanpa input → contoh pemakaian, tidak memanggil invite', async ()
   await group.handle(ctx);
 
   assert.equal(calls.invite.length, 0);
-  assert.match(calls.reply[0], /Contoh: \.join https:\/\/chat\.whatsapp\.com\/xxxx/);
+  assert.match(calls.query[0], /Contoh: \.join https:\/\/chat\.whatsapp\.com\/xxxx/);
 });
 
 test('.join: link domain lain ditolak', async () => {
@@ -104,7 +109,7 @@ test('.join: link domain lain ditolak', async () => {
   await group.handle(ctx);
 
   assert.equal(calls.invite.length, 0);
-  assert.match(calls.reply[0], /tidak valid/i);
+  assert.match(calls.query[0], /tidak valid/i);
 });
 
 test('.join: non-owner ditolak dengan alert owner', async () => {
@@ -130,7 +135,7 @@ test('.join: invite balikin null → pesan kode kedaluwarsa/penuh', async () => 
 
   // Pesan "kedaluwarsa/penuh" hanya muncul kalau invite dipanggil dan
   // balikin null — bukti jalur itu benar-benar dilalui.
-  assert.match(calls.reply[0], /kedaluwarsa|penuh|persetujuan/i);
+  assert.match(calls.send[0], /kedaluwarsa|penuh|persetujuan/i);
 });
 
 test('.join: invite gagal → laporan error, tidak crash', async () => {
@@ -145,8 +150,7 @@ test('.join: invite gagal → laporan error, tidak crash', async () => {
   const handled = await group.handle(ctx);
 
   assert.equal(handled, true);
-  assert.equal(calls.reply.length, 1);
-  assert.match(calls.reply[0], /Gagal join: network down/);
+  assert.match(calls.send[0], /Gagal join: network down/);
 });
 
 test('.join: metadata gagal setelah join → tetap konfirmasi pakai JID', async () => {

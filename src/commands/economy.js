@@ -103,13 +103,15 @@ Balik besok lagi — streak makin panjang, reward makin besar.`,
     case 'tebak': {
       const aktif = soalAktif(m.chat);
       if (aktif) {
-        return reply(
+        return alert.queryAlert(
           `Masih ada soal yang belum terjawab:\n\n"${aktif.question}"\n\nJawab langsung di chat ini (tanpa prefix).`,
         );
       }
 
       const sesi = mulaiTebak(m.chat);
-      if (!sesi) return reply('Gagal mulai game, coba lagi.');
+      if (!sesi) {
+        return alert.send('Gagal mulai game, coba lagi.', '⚠️ GAGAL', 'error');
+      }
 
       await alert.card({
         title: '🎮 Tebak-Tebakan',
@@ -170,7 +172,9 @@ Jawab langsung di chat ini, siapa cepat dia dapat! ✦`,
     case 'transfer': {
       const amount = /^\d+$/.test(args[0] || '') ? Number(args[0]) : 0;
       if (!Number.isSafeInteger(amount) || amount <= 0) {
-        return reply('Contoh: .tf 100 628xxx — atau reply pesan orangnya lalu ketik .tf 100');
+        return alert.queryAlert(
+          'Contoh: .tf 100 628xxx — atau reply pesan orangnya lalu ketik .tf 100',
+        );
       }
 
       let target = m.mentionedJid?.[0] || m.quoted?.sender || null;
@@ -180,7 +184,9 @@ Jawab langsung di chat ini, siapa cepat dia dapat! ✦`,
         if (num.length >= 6) target = `${num}@s.whatsapp.net`;
       }
       if (!target) {
-        return reply('Penerima tidak ditemukan. Tag, reply, atau tulis nomornya: .tf 100 628xxx');
+        return alert.queryAlert(
+          'Penerima tidak ditemukan. Tag, reply, atau tulis nomornya: .tf 100 628xxx',
+        );
       }
 
       const res = transferBalance(sender, target, amount);
@@ -190,7 +196,11 @@ Jawab langsung di chat ini, siapa cepat dia dapat! ✦`,
           self: 'Tidak bisa transfer ke diri sendiri.',
           insufficient: 'Saldo kamu tidak cukup untuk transfer ini.',
         };
-        return reply(failText[res.reason] || 'Transfer gagal.');
+        return alert.send(
+          failText[res.reason] || 'Transfer gagal.',
+          '⚠️ GAGAL',
+          'error',
+        );
       }
 
       await alert.card({
