@@ -94,6 +94,9 @@ export default async function handler(sock, m) {
       ...configOwner.map((v) => `${String(v).replace(/[^0-9]/g, '')}@s.whatsapp.net`),
     ]);
     const isOwner = senderNumbers.some((j) => ownerSet.has(j));
+    // PN hasil resolve LID — dipakai fitur yang menyimpan/nyocokkan nomor
+    // akun (role organisasi). Null bila LID belum ter-mapping (fail-closed).
+    const senderPn = senderNumbers.find((j) => j.endsWith('@s.whatsapp.net')) || null;
 
     const premiumSet = premiumJids.get();
     const isPremium = senderNumbers.some((j) => premiumSet.has(j));
@@ -286,6 +289,7 @@ export default async function handler(sock, m) {
       isGroupOwner,
       sender,
       senderNumber,
+      senderPn,
       pushname,
       reply,
       quoted,
