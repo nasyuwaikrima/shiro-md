@@ -22,6 +22,7 @@ import handler from './handler.js';
 import { sweepBans } from './lib/bans.js';
 import { sweepGroups } from './lib/groups.js';
 import { sweepIdempotency } from './lib/idempotency.js';
+import { sweepSubscriptions, checkReminders } from './lib/subscription.js';
 import { snapshotDataDir, BACKUP_INTERVAL_MS } from './infrastructure/storage/backup-manager.js';
 import { messageDedup as dedup, messageQueue as queue } from './core/message-processing.js';
 import { count as metricsCount } from './infrastructure/metrics/metrics.js';
@@ -139,12 +140,17 @@ sock.ev.on('groups.update', async (updates) => {
 });
 
 // ---- Sweep kedaluwarsa (ban & premium grup) tiap jam — lazy check di
-// handler tetap ada; sweep merapikan JSON tanpa menunggu dibaca. ----
+// handler tetap ada; sweep merapikan JSON tanpa menunggu dibaca.
+// Reminder langganan H-7/H-3/H-1 + grace ikut di sini (M6). ----
 let lastBackup = 0;
 const sweeper = setInterval(() => {
   sweepBans();
   sweepGroups();
   sweepIdempotency();
+  sweepSubscriptions();
+  for (const [jid, text] of checkReminders()) {
+    sock.sendMessage(jid, { text }).catch(() => {});
+  }
   if (Date.now() - lastBackup >= BACKUP_INTERVAL_MS) {
     lastBackup = Date.now();
     snapshotDataDir();

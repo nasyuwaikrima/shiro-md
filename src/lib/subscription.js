@@ -3,6 +3,7 @@
 // data/subscriptions.json: {
 //   "<subId>": { id, subjectType, subjectId, planId, status,
 //                startsAt, expiresAt, graceUntil, cancelAtPeriodEnd,
+//                notified: { h7, h3, h1, grace },  // M6 reminder state
 //                createdAt, updatedAt } }
 //
 // Kontrak (ARCHITECTURE.md §11):
@@ -97,6 +98,7 @@ export function createSubscription(data) {
     expiresAt: null,
     graceUntil: null,
     cancelAtPeriodEnd: false,
+    notified: {},
     createdAt: now,
     updatedAt: now,
   };
@@ -225,4 +227,49 @@ export function sweepSubscriptions(now = Date.now()) {
   for (const sub of Object.values(db)) {
     if (sub.status === 'active' && now >= sub.expiresAt) lazilyExpire(sub, now);
   }
+}
+
+/**
+ * Reminder siklus hidup (M6) — H-7/H-3/H-1 + pemberitahuan masuk grace.
+ * Return [[subjectId, text], ...] yang BELUM pernah dikirim per threshold
+ * dan langsung ditandai terkirim (pengirim gagal = reminder hilang;
+ * reminder threshold berikutnya tetap jalan — cukup, bukan data uang).
+ * Lib tetap bebas sock: pemanggil (index.js) yang mengirim.
+ */
+export function checkReminders(now = Date.now()) {
+  const terkirim = [];
+  for (const sub of Object.values(db)) {
+    if (sub.status !== 'active' && sub.status !== 'grace') continue;
+    sub.notified ??= {};
+    const plan = getPlan(sub.planId);
+    const nama = plan?.name || sub.planId;
+    const tanya = `Perpanjang biar fitur tetap jalan: *.renew ${sub.planId}*`;
+
+    if (sub.status === 'grace') {
+      if (!sub.notified.grace) {
+        sub.notified.grace = now;
+        sub.updatedAt = now;
+        terkirim.push([
+          sub.subjectId,
+          `⏳ Masa aktif *${nama}* habis — masih ada *${plan?.graceDays ?? 0} hari* grace.\n${tanya}`,
+        ]);
+      }
+      continue;
+    }
+
+    const sisa = sub.expiresAt - now;
+    for (const hari of [7, 3, 1]) {
+      if (sisa <= hari * DAY && !sub.notified[`h${hari}`]) {
+        sub.notified[`h${hari}`] = now;
+        sub.updatedAt = now;
+        terkirim.push([
+          sub.subjectId,
+          `💎 Paket *${nama}* berakhir *${Math.max(1, Math.ceil(sisa / DAY))} hari* lagi.\n${tanya}`,
+        ]);
+        break; // satu reminder terdekat per sweep
+      }
+    }
+  }
+  if (terkirim.length) save();
+  return terkirim;
 }
