@@ -34,6 +34,7 @@ export function getGroup(id) {
       antispam: false,
       antiflood: false,
       punishment: null,
+      mediaControl: {},
       customWelcome: null,
       customGoodbye: null,
       quietStart: null,
@@ -120,6 +121,24 @@ export function setPunishment(id, punishment) {
   g.punishment = punishment || null;
   save();
   return g.punishment;
+}
+
+export const MEDIA_CONTROL_KEYS = [
+  'text', 'image', 'video', 'audio', 'document', 'sticker',
+  'location', 'contact', 'poll', 'forward', 'mention',
+];
+export const MEDIA_CONTROL_MODES = ['all', 'admin', 'off'];
+
+/** Atur kontrol konten per jenis (all = bebas, admin = hanya admin, off = dilarang). */
+export function setMediaControl(id, key, mode) {
+  if (!MEDIA_CONTROL_KEYS.includes(key)) return null;
+  if (!MEDIA_CONTROL_MODES.includes(mode)) return null;
+  const g = getGroup(id);
+  g.mediaControl ??= {};
+  if (mode === 'all') delete g.mediaControl[key];
+  else g.mediaControl[key] = mode;
+  save();
+  return { key, mode };
 }
 
 export function setCustomWelcome(id, text) {

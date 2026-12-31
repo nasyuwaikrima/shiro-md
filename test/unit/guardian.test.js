@@ -239,6 +239,71 @@ test('phase 2: resetMember membersihkan warning, mute, ban sekaligus', () => {
   assert.ok(incidents.incidentsByTarget(chat, target, 10).some((i) => i.type === 'resetmember'));
 });
 
+test('phase 3: media control per jenis — admin/off/all, isolasi grup', () => {
+  const chat = 'g-media@g.us';
+  const other = 'g-media-lain@g.us';
+  aktifkanGrup(chat);
+  aktifkanGrup(other);
+  groups.setMediaControl(chat, 'image', 'admin');
+  groups.setMediaControl(chat, 'document', 'off');
+  groups.setMediaControl(chat, 'sticker', 'all');
+
+  const img = guardian.evaluate(base(chat, { sender: 'm1@s.whatsapp.net', mtype: 'imageMessage', text: '' }));
+  assert.equal(img.type, 'content');
+  assert.equal(img.action, 'warn');
+  assert.match(img.reason, /image hanya boleh admin/);
+
+  const doc = guardian.evaluate(base(chat, { sender: 'm2@s.whatsapp.net', mtype: 'documentMessage', text: '' }));
+  assert.match(doc.reason, /document dinonaktifkan/);
+
+  // sticker all → bebas
+  assert.equal(
+    guardian.evaluate(base(chat, { sender: 'm3@s.whatsapp.net', mtype: 'stickerMessage', text: '' })),
+    null,
+  );
+  // admin grup bebas
+  assert.equal(
+    guardian.evaluate(base(chat, { sender: 'adm@s.whatsapp.net', isAdmin: true, mtype: 'imageMessage' })),
+    null,
+  );
+  // grup lain tidak terpengaruh
+  assert.equal(
+    guardian.evaluate(base(other, { sender: 'm4@s.whatsapp.net', mtype: 'imageMessage', text: '' })),
+    null,
+  );
+  // input liar ditolak
+  assert.equal(groups.setMediaControl(chat, 'image', 'hacked'), null);
+  assert.equal(groups.setMediaControl(chat, 'video', 'bebas'), null);
+});
+
+test('phase 3: text, forward, mention restriction', () => {
+  const chat = 'g-teks@g.us';
+  aktifkanGrup(chat);
+  groups.setMediaControl(chat, 'text', 'admin');
+  groups.setMediaControl(chat, 'forward', 'off');
+  groups.setMediaControl(chat, 'mention', 'admin');
+
+  const teks = guardian.evaluate(base(chat, { sender: 't1@s.whatsapp.net', text: 'halo semua' }));
+  assert.equal(teks.type, 'content');
+  assert.match(teks.reason, /text hanya boleh admin/);
+
+  // media bukan teks → lolos aturan text (image bebas)
+  assert.equal(
+    guardian.evaluate(base(chat, { sender: 't2@s.whatsapp.net', mtype: 'imageMessage', text: '' })),
+    null,
+  );
+
+  const fwd = guardian.evaluate(
+    base(chat, { sender: 't3@s.whatsapp.net', mtype: 'imageMessage', text: '', forwarded: true }),
+  );
+  assert.match(fwd.reason, /forward dinonaktifkan/);
+
+  const mention = guardian.evaluate(
+    base(chat, { sender: 't4@s.whatsapp.net', mtype: 'imageMessage', text: '', mentionCount: 2 }),
+  );
+  assert.match(mention.reason, /mention hanya boleh admin/);
+});
+
 test('guardianStatus & sweep aman', () => {
   const chat = 'g-status@g.us';
   aktifkanGrup(chat);
