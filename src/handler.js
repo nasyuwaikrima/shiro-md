@@ -20,6 +20,12 @@ import {
 import { AlertMessage } from './lib/alert.js';
 import { startFeedback, endFeedback, lightFeedback, reactOnly } from './lib/feedback.js';
 import { cekJawaban } from './lib/games.js';
+import {
+  cekJawabanFamily100,
+  cekJawabanSusunkata,
+  cekJawabanAsotika,
+} from './lib/games-extra.js';
+import { castVote, hasVoted, getActiveVote } from './lib/engagement.js';
 import { tanyaShiro, teksDariMention, bolehTanya } from './lib/ai.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
 import { effectiveBotMode, getAfkStatus } from './lib/groups.js';
@@ -395,6 +401,56 @@ export default async function handler(sock, m) {
         await reply(
           `🎉 Benar, *${pushname}*! +${win.balance} saldo, +${win.exp} exp.\nKetik .tebak untuk main lagi.`,
         );
+        return;
+      }
+
+      // ---- Game tambahan: family100, susunkata, asotika ----
+      const winF100 = cekJawabanFamily100(ctx);
+      if (winF100) {
+        if (winF100.correct) {
+          if (winF100.complete) {
+            await reply(
+              `🎉 *${pushname}* selesai Family 100! +${winF100.balance} saldo bonus!`,
+            );
+          } else {
+            await reply(
+              `✅ Benar! +${winF100.balance} saldo. Sisa: ${winF100.remaining} jawaban.`,
+            );
+          }
+        } else {
+          await reply(winF100.message);
+        }
+        return;
+      }
+
+      const winSuskata = cekJawabanSusunkata(ctx);
+      if (winSuskata) {
+        await reply(
+          `🔤 *${pushname}* benar! +${winSuskata.balance} saldo, +35 exp.\nKetik .susunkata untuk main lagi.`,
+        );
+        return;
+      }
+
+      const winAsotika = cekJawabanAsotika(ctx);
+      if (winAsotika) {
+        await reply(
+          `🎭 *${pushname}* benar! +${winAsotika.balance} saldo, +40 exp.\nKetik .asotika untuk main lagi.`,
+        );
+        return;
+      }
+
+      // ---- Vote: angka 1-5 = vote ----
+      const voteAktif = getActiveVote(m.chat);
+      if (voteAktif && /^\d+$/.test(m.body)) {
+        const idx = Number(m.body) - 1;
+        const hasil = castVote(voteAktif.id, sender, idx);
+        if (hasil.ok) {
+          await reply(`✅ Suara kamu masuk ke: *${hasil.option.text}*`);
+        } else if (hasil.reason === 'already-voted') {
+          await reply('Kamu sudah vote!');
+        } else if (hasil.reason === 'invalid-option') {
+          await reply(`Pilihan tidak valid. Ketik 1-${voteAktif.options.length}`);
+        }
         return;
       }
     }

@@ -27,6 +27,33 @@ import {
   pasangTimer,
   GAME_DURATION,
 } from '../lib/games.js';
+import {
+  mulaiFamily100,
+  family100Aktif,
+  akhiriFamily100,
+  pasangTimerFamily100,
+  cekJawabanFamily100,
+  mulaiSusunkata,
+  susunkataAktif,
+  akhiriSusunkata,
+  pasangTimerSusunkata,
+  cekJawabanSusunkata,
+  mulaiAsotika,
+  asotikaAktif,
+  akhiriAsotika,
+  pasangTimerAsotika,
+  cekJawabanAsotika,
+} from '../lib/games-extra.js';
+import {
+  setBirthday,
+  getBirthday,
+  isBirthdayToday,
+  startVote,
+  castVote,
+  closeVote,
+  getActiveVote,
+  hasVoted,
+} from '../lib/engagement.js';
 import { box, bar, hms, styleContext } from '../lib/style.js';
 import { claimOperation } from '../lib/idempotency.js';
 import { coinBalance, convertToSaldo, COIN_TO_SALDO, addCoins } from '../lib/coins.js';
@@ -241,6 +268,41 @@ Jawab langsung di chat ini, siapa cepat dia dapat! ✦`,
         ])}`,
       });
       return true;
+    }
+
+    // ================= GAME BARU =================
+
+    case 'family100':
+    case 'f100': {
+      return handleFamily100(ctx);
+    }
+
+    case 'susunkata':
+    case 'suskata': {
+      return handleSusunkata(ctx);
+    }
+
+    case 'asotika':
+    case 'emoji': {
+      return handleAsotika(ctx);
+    }
+
+    // ================= BIRTHDAY =================
+
+    case 'birthday':
+    case 'ultah': {
+      return handleBirthday(ctx);
+    }
+
+    // ================= VOTE =================
+
+    case 'vote': {
+      return handleVote(ctx);
+    }
+
+    case 'voteresult':
+    case 'vresult': {
+      return handleVoteResult(ctx);
     }
 
     default:
@@ -458,6 +520,269 @@ ${isJackpot ? '🎉 kamu beruntung! Hadiah besar!' : ''}Coba lagi: .gacha (${GAC
 // Helper: tambah coin dari reward gacha (tanpa konversi)
 function addCoinsFromReward(id, amount) {
   addCoins(id, amount, { source: 'gacha', note: 'reward gacha' });
+}
+
+// ================= GAME: FAMILY 100 =================
+
+async function handleFamily100(ctx) {
+  const { m, sock, reply, alert } = ctx;
+
+  const aktif = family100Aktif(m.chat);
+  if (aktif) {
+    return reply(
+      `Masih ada sesi Family 100!\n\n"${aktif.question}"\n\nJawaban sudah: ${aktif.answered.length}/${aktif.answers.length}\nJawab langsung di chat ini (tanpa prefix).`,
+    );
+  }
+
+  const sesi = mulaiFamily100(m.chat);
+  if (!sesi) return reply('Gagal mulai game, coba lagi.');
+
+  await alert.card({
+    title: '🎯 Family 100',
+    thumbUrl: thumbnail,
+    body: `${box('Family 100', [
+      `◉ Soal   : ${sesi.question}`,
+      `◉ Waktu  : ${90} detik`,
+      `◉ Reward : 20 saldo per jawaban + bonus selesai`,
+    ])}
+
+Jawab langsung di chat ini, jawab benar dapat 20 saldo! ✦`,
+  });
+
+  pasangTimerFamily100(m.chat, sesi, async () => {
+    const sisa = family100Aktif(m.chat);
+    if (sisa?.id !== sesi.id) return;
+    akhiriFamily100(m.chat);
+    await sock
+      .sendMessage(
+        m.chat,
+        {
+          text: `⏰ Waktu habis!\nJawaban yang ditemukan: ${sesi.answered.length}/${sesi.answers.length}\nKetik .family100 untuk main lagi.`,
+          contextInfo: styleContext(),
+        },
+        { quoted: m },
+      )
+      .catch(() => {});
+  });
+
+  return true;
+}
+
+// ================= GAME: SUSUNKATA =================
+
+async function handleSusunkata(ctx) {
+  const { m, sock, reply, alert } = ctx;
+
+  const aktif = susunkataAktif(m.chat);
+  if (aktif) {
+    return reply(
+      `Masih ada sesi Susunkata!\n\n"${aktif.question}"\n\nPetunjuk: ${aktif.hint}\nJawab langsung di chat ini (tanpa prefix).`,
+    );
+  }
+
+  const sesi = mulaiSusunkata(m.chat);
+  if (!sesi) return reply('Gagal mulai game, coba lagi.');
+
+  await alert.card({
+    title: '🔤 Susunkata',
+    thumbUrl: thumbnail,
+    body: `${box('Susunkata', [
+      `◉ Soal   : ${sesi.question}`,
+      `◉ Petunjuk: ${sesi.hint}`,
+      `◉ Waktu  : 90 detik`,
+      `◉ Reward : 150-250 saldo + 35 exp`,
+    ])}
+
+Susun huruf-hurufnya jadi kata yang benar! ✦`,
+  });
+
+  pasangTimerSusunkata(m.chat, sesi, async () => {
+    const sisa = susunkataAktif(m.chat);
+    if (sisa?.id !== sesi.id) return;
+    akhiriSusunkata(m.chat);
+    await sock
+      .sendMessage(
+        m.chat,
+        {
+          text: `⏰ Waktu habis!\nJawabannya: *${sesi.answer}*\nKetik .susunkata untuk main lagi.`,
+          contextInfo: styleContext(),
+        },
+        { quoted: m },
+      )
+      .catch(() => {});
+  });
+
+  return true;
+}
+
+// ================= GAME: ASOTIKA =================
+
+async function handleAsotika(ctx) {
+  const { m, sock, reply, alert } = ctx;
+
+  const aktif = asotikaAktif(m.chat);
+  if (aktif) {
+    return reply(
+      `Masih ada sesi Asotika!\n\n${aktif.question}\n\nPetunjuk: ${aktif.hint}\nJawab langsung di chat ini (tanpa prefix).`,
+    );
+  }
+
+  const sesi = mulaiAsotika(m.chat);
+  if (!sesi) return reply('Gagal mulai game, coba lagi.');
+
+  await alert.card({
+    title: '🎭 Asotika',
+    thumbUrl: thumbnail,
+    body: `${box('Asotika (Tebak Emoji)', [
+      `◉ soal   : ${sesi.question}`,
+      `◉ Petunjuk: ${sesi.hint}`,
+      `◉ Waktu  : 90 detik`,
+      `◉ Reward : 180-300 saldo + 40 exp`,
+    ])}
+
+Tebak kata dari emoji di atas! ✦`,
+  });
+
+  pasangTimerAsotika(m.chat, sesi, async () => {
+    const sisa = asotikaAktif(m.chat);
+    if (sisa?.id !== sesi.id) return;
+    akhiriAsotika(m.chat);
+    await sock
+      .sendMessage(
+        m.chat,
+        {
+          text: `⏰ Waktu habis!\nJawabannya: *${sesi.answer}*\nKetik .asotika untuk main lagi.`,
+          contextInfo: styleContext(),
+        },
+        { quoted: m },
+      )
+      .catch(() => {});
+  });
+
+  return true;
+}
+
+// ================= BIRTHDAY =================
+
+async function handleBirthday(ctx) {
+  const { m, reply, alert, user } = ctx;
+  const sub = (ctx.args[0] || '').toLowerCase();
+
+  if (!sub) {
+    const bday = getBirthday(m.sender);
+    if (!bday) {
+      await alert.card({
+        title: '🎂 Ulang Tahun',
+        thumbUrl: thumbnail,
+        body: `${box('Belum Diatur', [
+          'Kamu belum set tanggal ulang tahun.',
+          'Format: .birthday DD-MM',
+          'Contoh: .birthday 25-12',
+        ])}
+
+Setelah diset, bot akan ingatkan saat hari-H!`,
+      });
+      return true;
+    }
+
+    const isToday = isBirthdayToday(m.sender);
+    await reply(
+      `🎂 Ulang tahunmu: *${bday.date}*\n${isToday ? '🎉 Selamat ulang tahun!' : 'Belum hari ini.'}`,
+    );
+    return true;
+  }
+
+  // Set birthday
+  const match = sub.match(/^(\d{2})-(\d{2})$/);
+  if (!match) {
+    await reply('Format salah.\nContoh: .birthday 25-12 (tanggal-bulan)');
+    return true;
+  }
+
+  const [, day, month] = match;
+  const d = Number(day);
+  const mth = Number(month);
+  if (d < 1 || d > 31 || mth < 1 || mth > 12) {
+    await reply('Tanggal tidak valid.\nContoh: .birthday 25-12');
+    return true;
+  }
+
+  setBirthday(m.sender, `${day}-${month}`);
+  await reply(
+    `✅ Ulang tahun diset: *${day}-${month}*\nBot akan ingatkan saat hari-H! 🎂`,
+  );
+  return true;
+}
+
+// ================= VOTE =================
+
+async function handleVote(ctx) {
+  const { m, reply, alert, user } = ctx;
+
+  // Cek vote aktif
+  const aktif = getActiveVote(m.chat);
+  if (aktif) {
+    return reply(
+      `Masih ada vote aktif!\n\n"${aktif.question}"\nKetik .voteresult untuk lihat hasil.`,
+    );
+  }
+
+  // Format: .vote <pertanyaan> | <pilihan1> | <pilihan2> | ...
+  const text = ctx.text || '';
+  const parts = text.split('|').map((s) => s.trim()).filter(Boolean);
+  
+  if (parts.length < 3) {
+    await reply(
+      'Format: .vote <pertanyaan> | <pilihan1> | <pilihan2> | ...\nContoh: .vote Rapat? | Jumat | Sabtu',
+    );
+    return true;
+  }
+
+  const question = parts[0];
+  const options = parts.slice(1, 6); // max 5 options
+
+  const vote = startVote(m.chat, question, options, 120_000); // 2 menit
+
+  await alert.card({
+    title: '🗳️ Voting',
+    thumbUrl: thumbnail,
+    body: `${box('Vote Baru', [
+      `◉ Pertanyaan: ${question}`,
+      `◉ Pilihan  : ${options.length}`,
+      `◉ Durasi  : 2 menit`,
+    ])}
+
+Cara vote: ketik nomor pilihan (1-${options.length})
+${options.map((o, i) => `${i + 1}. ${o}`).join('\n')}`,
+  });
+
+  return true;
+}
+
+async function handleVoteResult(ctx) {
+  const { m, reply } = ctx;
+  const { getVoteResult } = await import('../lib/engagement.js');
+  
+  const vote = getVoteResult(m.chat);
+  
+  if (!vote) {
+    return reply('Belum ada vote di chat ini.');
+  }
+  
+  if (vote.status === 'active') {
+    return reply(
+      `Vote masih aktif!\n\n"${vote.question}"\nTunggu sampai vote selesai.`,
+    );
+  }
+
+  const lines = vote.results
+    .map((r, i) => `◉ ${i + 1}. ${r.text} — ${r.votes} suara`)
+    .join('\n');
+
+  await reply(
+    `📊 Hasil Voting\n\n"${vote.question}"\n\n${lines}\n\nPemenang: ${vote.results[0]?.text || 'Tidak ada'}`,
+  );
+  return true;
 }
 
 // ================= REPUTASI =================
