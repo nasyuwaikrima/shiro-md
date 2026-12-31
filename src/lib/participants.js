@@ -20,7 +20,8 @@ import { processJoinEvent, jidOf } from './entry-security.js';
 import { guardianActive } from './guardian.js';
 import { recordMembership } from './analytics-store.js';
 import { handleBotRoleChange } from './recovery.js';
-import { findNameByJid } from './users.js';
+import { findNameByJid, updateIdentity } from './users.js';
+import { findRecentPushName } from '../core/store.js';
 import { AlertMessage } from './alert.js';
 import { box } from './style.js';
 import { createLogger } from '../infrastructure/logger/logger.js';
@@ -41,15 +42,27 @@ async function resolvePn(sock, jid) {
 }
 
 /**
- * Label orang untuk kartu (M19): nama pushname bila pernah terlihat
- * (record user), plus mention PN yang ter-resolve — di klien WhatsApp
- * mention PN tampil sebagai nama kontak yang tersimpan.
+ * Label orang untuk kartu (M19/M20): nama pushname bila pernah terlihat
+ * (record user → fallback riwayat pesan store), plus mention PN yang
+ * ter-resolve — di klien WhatsApp mention PN tampil sebagai nama
+ * kontak yang tersimpan.
  */
 async function resolveOrang(sock, jid) {
   const pn = await resolvePn(sock, jid);
   const mention = pn && pn.endsWith('@s.whatsapp.net') ? pn : null;
   const num = String(mention || jid).split('@')[0];
-  const nama = findNameByJid(jid) || (pn ? findNameByJid(pn) : null);
+  let nama = findNameByJid(jid) || (pn ? findNameByJid(pn) : null);
+  if (!nama) {
+    // M20: fallback riwayat pesan (history-sync & drop queue tersimpan
+    // di store meski tak lewat handler) — hasil dipakai sekaligus
+    // dipersist ke record user supaya lookup berikutnya instan.
+    const dariRiwayat =
+      findRecentPushName(jid) || (pn ? findRecentPushName(pn) : null);
+    if (dariRiwayat) {
+      nama = dariRiwayat;
+      updateIdentity(jid, { name: nama, pn: pn || null });
+    }
+  }
   return { mention, label: nama ? `*${nama}* (@${num})` : `@${num}` };
 }
 

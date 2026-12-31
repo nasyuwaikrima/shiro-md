@@ -206,6 +206,13 @@ organisasi (`labelOrang`). Command `.id` (grup: ID grup; DM: ID diri).
 nama terdaftar) via `resolveGrupRef`; di grup format lama utuh.
 `shiroId` identitas, bukan config — tidak ikut backup/restore.
 
+**Nama dari Riwayat (M20)**: fallback `findRecentPushName` di
+`core/store.js` — scan pushName riwayat pesan (terbaru dulu, cocok
+digit) saat record user belum bernama; hasil dipersist via
+`updateIdentity`. Mencakup pesan history-sync & drop-queue yang tidak
+lewat handler. Nama kontak device owner tidak tersedia (tidak
+disinkronkan WhatsApp) — best-effort = notify/pushname.
+
 **Anti-Spam Pola (M18)**: deteksi deterministik di `guardian.evaluate`
 dengan gate policy `antispam` — (1) ring terkoordinasi: hash teks
 ternormalisasi dari ≥ 3 pengirim berbeda dalam 60 dtk →

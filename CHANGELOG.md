@@ -77,6 +77,19 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **Identitas SHIRO — M20: Nama dari Riwayat Pesan**:
+  - **Fallback riwayat store**: welcome/goodbye/promote/demote yang
+    record usernya belum punya nama sekarang men-scan pushName dari
+    riwayat pesan in-memory (`findRecentPushName`, 5000 pesan, terbaru
+    dulu, cocok digit lintas domain JID). Menutup celah pesan
+    history-sync & yang ter-drop queue — keduanya tersimpan di store
+    tapi tidak lewat handler.
+  - Hasil scan langsung dipersist ke record user (`updateIdentity`) —
+    lookup berikutnya instan tanpa scan.
+  - Batas jujur: nama buku kontak HP owner tidak disinkronkan WhatsApp
+    ke bot (device-local), dan `onWhatsApp` hanya mengonfirmasi
+    keberadaan nomor — nama yang tersedia tetap `notify`/pushname
+    orang tersebut.
 - **Identitas SHIRO — M19: Nama, ID Ramah & Org dari Private Chat**:
   - **Nama, bukan JID mentah**: welcome/goodbye/promote/demote kini
     menampilkan pushname (di-capture handler ke record user) — LID
