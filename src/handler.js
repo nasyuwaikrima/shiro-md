@@ -29,6 +29,7 @@ import {
   guardianActive,
   isMuted,
   getMute,
+  getGroupBan,
   bolehNotifMute,
 } from './lib/guardian.js';
 import { cacheGroupMetadata } from './core/store.js';
@@ -425,6 +426,27 @@ export default async function handler(sock, m) {
       ) {
         await endFeedback(ctx, false);
         return true; // diabaikan senyap — member tidak memakai bot
+      }
+
+      // ---- Ban internal grup (Phase 2, fail-closed) ----
+      // Member dibanned admin grup tidak bisa memakai command SHIRO di
+      // grup ini (tidak dikeluarkan dari WhatsApp). Owner & admin bebas.
+      if (
+        isRealCommand &&
+        isGroup &&
+        !isOwner &&
+        !isAdmins &&
+        guardianActive(m.chat) &&
+        getGroupBan(m.chat, senderPn || m.sender)
+      ) {
+        await endFeedback(ctx, false);
+        if (bolehNotifMute(m.chat, senderPn || m.sender)) {
+          const rec = getGroupBan(m.chat, senderPn || m.sender);
+          await reply(
+            `🚫 Kamu dibanned dari bot di grup ini.\nAlasan: ${rec.reason}`,
+          ).catch(() => {});
+        }
+        return true;
       }
 
       // ---- Mute internal Guardian (per member, fail-closed) ----

@@ -23,7 +23,15 @@ import {
   listWarnings,
   warningCount,
   DEFAULT_PUNISHMENT,
+  banMember,
+  unbanMember,
+  getGroupBan,
+  muteMember,
+  unmuteMember,
+  getMute,
+  resetMember,
 } from '../lib/guardian.js';
+import { recordIncident, incidentsByTarget } from '../lib/incidents.js';
 import { getUser, toggleMention, pakaiKuotaMingguan } from '../lib/users.js';
 import { quotaOf } from '../lib/subscription.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
@@ -109,6 +117,13 @@ export async function handle(ctx) {
 
       const action = /demote/.test(command) ? 'demote' : 'promote';
       await sock.groupParticipantsUpdate(m.chat, [target], action);
+      recordIncident({
+        type: action,
+        chat: m.chat,
+        actor: ctx.senderPn || m.sender,
+        target,
+        detail: `${action} oleh admin`,
+      });
       await sock.sendMessage(
         m.chat,
         {
@@ -221,6 +236,13 @@ export async function handle(ctx) {
       if (target === groupOwner) return reply('Dia superadmin group — tidak bisa di-kick.');
 
       await conn.groupParticipantsUpdate(m.chat, [target], 'remove');
+      recordIncident({
+        type: 'kick',
+        chat: m.chat,
+        actor: ctx.senderPn || m.sender,
+        target,
+        detail: 'kick manual oleh admin',
+      });
       await reply('*[ Done ]*');
       return true;
     }
@@ -574,6 +596,124 @@ export async function handle(ctx) {
           `◉ Hukuman  : warn:${p.punishment.warn} mute:${p.punishment.mute} kick:${p.punishment.kick}\n` +
           `◉ Member dibisukan: ${s.mutes}\n\n` +
           'Atur: .antilink strict · .antispam on · .antiflood on · .setpunishment warn:1 mute:3 kick:5',
+      );
+    }
+
+    // ================= MUTE / UNMUTE (Phase 2) =================
+    case 'mute': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Mute member');
+      const target = resolveTarget();
+      if (!target) return reply('Siapa yang mau di-mute? @tag, reply pesannya, atau tulis nomornya.');
+      if (target === botNumber) return reply('Aku nggak bisa mute diri sendiri 😅');
+      const durasiToken = args.find((a) => /^\d+(m|h|d|j)$|^perm$/i.test(a));
+      const durasiMs = durasiToken ? parseDuration(durasiToken) : 60 * 60_000;
+      const reason = text.replace(durasiToken || '', '').replace(/@\S+/g, '').trim() || 'tanpa alasan';
+      const rec = muteMember(m.chat, target, durasiMs ?? 60 * 60_000, {
+        by: ctx.senderPn || m.sender,
+        reason,
+      });
+      recordIncident({
+        type: 'mute',
+        chat: m.chat,
+        actor: ctx.senderPn || m.sender,
+        target,
+        detail: `mute manual: ${reason}`,
+      });
+      return reply(
+        `🔇 @${target.split('@')[0]} dibisukan (${sisaWaktu(rec.until)}).\nAlasan: ${reason}`,
+      );
+    }
+
+    case 'unmute': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      const target = resolveTarget();
+      if (!target) return reply('Siapa yang mau di-unmute? @tag, reply pesannya, atau tulis nomornya.');
+      if (!getMute(m.chat, target)) return reply('Member itu tidak sedang dibisukan.');
+      unmuteMember(m.chat, target);
+      recordIncident({
+        type: 'unmute',
+        chat: m.chat,
+        actor: ctx.senderPn || m.sender,
+        target,
+        detail: 'unmute manual oleh admin',
+      });
+      return reply(`✅ @${target.split('@')[0]} dibuka bisunya.`);
+    }
+
+    // ================= BAN INTERNAL GRUP (Phase 2) =================
+    // Beda dari .ban owner (global): ini hanya melarang member memakai
+    // command SHIRO di grup ini. Owner tetap memakai .ban global.
+    case 'ban': {
+      if (isOwner) return false; // owner.js yang menangani ban global
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Ban member');
+      const target = resolveTarget();
+      if (!target) return reply('Siapa yang mau di-ban? @tag, reply pesannya, atau tulis nomornya.');
+      if (target === botNumber) return reply('Aku nggak bisa ban diri sendiri 😅');
+      const reason = m.mentionedJid?.[0] || !m.quoted?.sender
+        ? args.slice(1).join(' ') || 'tanpa alasan'
+        : text || 'tanpa alasan';
+      banMember(m.chat, target, { by: ctx.senderPn || m.sender, reason });
+      return reply(
+        `🚫 @${target.split('@')[0]} dibanned dari bot di grup ini.\nAlasan: ${reason}\nCabut: .unban`,
+      );
+    }
+
+    case 'unban': {
+      if (isOwner) return false; // owner.js yang menangani unban global
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      const target = resolveTarget();
+      if (!target) return reply('Siapa yang mau di-unban? @tag, reply pesannya, atau tulis nomornya.');
+      if (!getGroupBan(m.chat, target)) return reply('Member itu tidak dibanned di grup ini.');
+      unbanMember(m.chat, target);
+      return reply(`✅ Ban internal @${target.split('@')[0]} dicabut.`);
+    }
+
+    // ================= MEMBER INFO / CHECK (Phase 2) =================
+    case 'memberinfo':
+    case 'checkmember': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      const target = resolveTarget() || m.sender;
+      const p = participants.find((x) =>
+        [x.id, x.lid, x.pn].filter(Boolean).includes(target),
+      );
+      const warns = listWarnings(m.chat, target);
+      const mute = getMute(m.chat, target);
+      const ban = getGroupBan(m.chat, target);
+      const riwayat = incidentsByTarget(m.chat, target, 5);
+      const lines = [
+        `◉ Nama : ${p?.full?.name || p?.full?.notify || '-'}`,
+        `◉ JID  : ${target.split('@')[0]}`,
+        `◉ Role : ${p?.admin === 'superadmin' ? 'Owner grup' : p?.admin ? 'Admin' : 'Member'}`,
+        `◉ Warning aktif: ${warns.length}`,
+        `◉ Mute : ${mute ? `ya (sisa ${sisaWaktu(mute.until)}) — ${mute.reason}` : 'tidak'}`,
+        `◉ Ban internal bot: ${ban ? `ya — ${ban.reason}` : 'tidak'}`,
+      ];
+      if (riwayat.length) {
+        lines.push('', 'Riwayat terakhir:');
+        for (const r of riwayat) {
+          const w = new Date(r.at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+          lines.push(`• [${r.type}] ${r.detail} — ${w}`);
+        }
+      }
+      return reply(box(`Member Info`, lines));
+    }
+
+    case 'resetmember': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      const target = resolveTarget();
+      if (!target) return reply('Siapa yang mau di-reset? @tag, reply pesannya, atau tulis nomornya.');
+      const before = resetMember(m.chat, target, { by: ctx.senderPn || m.sender });
+      return reply(
+        `♻️ Data moderasi @${target.split('@')[0]} direset.\n` +
+          `Sebelumnya: warning ${before.warnings}, mute ${before.mute ? 'ya' : 'tidak'}, ban ${before.ban ? 'ya' : 'tidak'}.`,
       );
     }
 

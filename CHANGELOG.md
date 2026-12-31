@@ -77,6 +77,19 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — Phase 2: Member Control**:
+  - **Ban internal grup** `.ban` / `.unban` (admin grup): member tidak
+    bisa memakai command SHIRO di grup itu — tidak dikeluarkan dari WA.
+    Owner tetap memakai `.ban` global; terisolasi per grup; fail-closed
+    saat Group Pro hangus.
+  - **Mute manual** `.mute [target] [durasi]` / `.unmute` (Group Pro),
+    durasi memakai format `30m/2h/7d`, default 1 jam.
+  - **Member info** `.memberinfo` / `.checkmember`: role, warning aktif,
+    status mute, ban internal, 5 riwayat insiden terakhir.
+  - **Reset moderasi** `.resetmember`: bersihkan warning + mute + ban
+    dalam satu langkah (riwayat insiden tetap untuk audit).
+  - Audit insiden untuk kick/promote/demote/mute/unmute/ban/unban/
+    resetmember; helper `incidentsByTarget()` untuk riwayat per member.
 - **SHIRO Group Control — Phase 1: Guardian Foundation**:
   - **Guardian Engine** (`src/lib/guardian.js`): satu pintu evaluasi
     antilink WA, antilink strict (semua URL), antispam (3x teks sama/30

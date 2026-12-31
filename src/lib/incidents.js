@@ -84,6 +84,16 @@ export function countByIncident(type, { chat, target } = {}) {
   ).length;
 }
 
+/** Insiden terbaru untuk satu target di satu chat — riwayat member. */
+export function incidentsByTarget(chat, target, limit = 20) {
+  const n = Math.min(Math.max(1, Number(limit) || 20), 100);
+  return Object.entries(db)
+    .filter(([, v]) => v.chat === chat && v.target === target)
+    .sort((a, b) => b[1].at - a[1].at || b[1].seq - a[1].seq)
+    .slice(0, n)
+    .map(([id, v]) => ({ id, ...v }));
+}
+
 /**
  * Statistik ringkas untuk dashboard keamanan: total tersimpan + rincian
  * per type dalam window jam terakhir. `now` bisa disuntik untuk test.
