@@ -39,6 +39,14 @@ import {
   resetMember,
 } from '../lib/guardian.js';
 import { recordIncident, incidentsByTarget } from '../lib/incidents.js';
+import {
+  PERMISSIONS,
+  roleMatrix,
+  setRolePermission,
+  setMemberPermission,
+  setMemberRole,
+  describePermissions,
+} from '../lib/permissions.js';
 import fs from 'node:fs';
 import { getUser, toggleMention, pakaiKuotaMingguan } from '../lib/users.js';
 import { quotaOf } from '../lib/subscription.js';
@@ -103,6 +111,8 @@ export async function handle(ctx) {
    * Target user dari tag/reply/nomor. Return null kalau tidak ada target
    * valid — pemanggil yang membuat pesan penolakannya.
    */
+  const boleh = (perm) => isAdmins || isOwner || ctx.can(perm);
+
   const resolveTarget = () => {
     if (m.mentionedJid?.[0]) return m.mentionedJid[0];
     if (m.quoted?.sender) return m.quoted.sender;
@@ -117,7 +127,7 @@ export async function handle(ctx) {
     case 'demote':
     case 'promote': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('promote')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
       if (!(await gateKelola(ctx))) return true;
 
@@ -151,7 +161,7 @@ export async function handle(ctx) {
     case 'opengc':
     case 'open': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
       if (!(await gateKelola(ctx))) return true;
 
@@ -170,7 +180,7 @@ export async function handle(ctx) {
     // ================= TAGALL =================
     case 'tagall': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('tag')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
 
       const textMessage = args.join(' ') || 'nothing';
@@ -202,7 +212,7 @@ export async function handle(ctx) {
     case 'h':
     case 'hidetag': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('tag')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
 
       const mentions = participants
@@ -232,7 +242,7 @@ export async function handle(ctx) {
     // ================= KICK =================
     case 'kick': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('kick')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
       if (!(await gateKelola(ctx))) return true;
 
@@ -264,7 +274,7 @@ export async function handle(ctx) {
     case 'mutebot':
     case 'botmode': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Mute bot (Full Control)');
 
       const status = () =>
@@ -390,7 +400,7 @@ export async function handle(ctx) {
     // ================= LINK GROUP =================
     case 'linkgc': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
 
       const code = await sock.groupInviteCode(m.chat);
@@ -405,7 +415,7 @@ export async function handle(ctx) {
 
     case 'resetlinkgc': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
 
       await sock.groupRevokeInvite(m.chat);
@@ -504,7 +514,7 @@ export async function handle(ctx) {
     // ================= ANTILINK (premium grup) =================
     case 'antilink': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Antilink');
 
       const g = getGroup(m.chat);
@@ -535,7 +545,7 @@ export async function handle(ctx) {
     // ================= ANTISPAM / ANTIFLOOD =================
     case 'antispam': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Antispam');
       const arg = (args[0] || '').toLowerCase();
       if (!['on', 'off'].includes(arg)) {
@@ -550,7 +560,7 @@ export async function handle(ctx) {
 
     case 'antiflood': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Antiflood');
       const arg = (args[0] || '').toLowerCase();
       if (!['on', 'off'].includes(arg)) {
@@ -566,7 +576,7 @@ export async function handle(ctx) {
     // ================= PUNISHMENT ENGINE =================
     case 'setpunishment': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Punishment engine');
 
       const now = guardianStatus(m.chat).policy.punishment;
@@ -594,7 +604,7 @@ export async function handle(ctx) {
     // ================= GROUP ADMINISTRATION (Phase 4) =================
     case 'setname': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Ubah nama grup');
       if (getGroup(m.chat).locked && !isOwner) return reply('🔒 Konfigurasi grup terkunci (.grouplock off).');
@@ -606,7 +616,7 @@ export async function handle(ctx) {
 
     case 'setdesc': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Ubah deskripsi grup');
       if (getGroup(m.chat).locked && !isOwner) return reply('🔒 Konfigurasi grup terkunci (.grouplock off).');
@@ -618,7 +628,7 @@ export async function handle(ctx) {
 
     case 'setppgc': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Ubah foto grup');
       if (getGroup(m.chat).locked && !isOwner) return reply('🔒 Konfigurasi grup terkunci (.grouplock off).');
@@ -641,7 +651,7 @@ export async function handle(ctx) {
 
     case 'add': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('add')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
       if (!(await gateKelola(ctx))) return true;
       const target = resolveTarget();
@@ -657,7 +667,7 @@ export async function handle(ctx) {
 
     case 'setrules': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Atur peraturan grup');
       if (getGroup(m.chat).locked && !isOwner) return reply('🔒 Konfigurasi grup terkunci (.grouplock off).');
       if (!text.trim()) return reply('Teks peraturannya mana? Contoh: .setrules 1. Dilarang spam\n2. Dilarang link');
@@ -679,7 +689,7 @@ export async function handle(ctx) {
 
     case 'grouplock': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Kunci konfigurasi');
       const arg = (args[0] || '').toLowerCase();
       if (!['on', 'off'].includes(arg)) {
@@ -696,7 +706,7 @@ export async function handle(ctx) {
 
     case 'groupbackup': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Backup konfigurasi');
       const backup = exportGroupBackup(m.chat);
       recordIncident({ type: 'config', chat: m.chat, actor: ctx.senderPn || m.sender, target: 'groupbackup', detail: 'backup konfigurasi' });
@@ -708,7 +718,7 @@ export async function handle(ctx) {
 
     case 'grouprestore': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Restore konfigurasi');
       if (getGroup(m.chat).locked && !isOwner) return reply('🔒 Konfigurasi grup terkunci (.grouplock off).');
       const raw = text.trim() || (m.quoted?.text || '').trim();
@@ -727,7 +737,7 @@ export async function handle(ctx) {
     // ================= MEDIA / CONTENT CONTROL (Phase 3) =================
     case 'mediacontrol': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Media control');
 
       const mc = getGroup(m.chat).mediaControl || {};
@@ -752,10 +762,85 @@ export async function handle(ctx) {
       return reply(`✅ Kontrol ${key}: *${mode}*`);
     }
 
+    // ================= PERMISSION SYSTEM (Phase 5) =================
+    case 'permission': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Custom permission');
+
+      const matrix = roleMatrix(m.chat);
+      if (!args[0]) {
+        const lines = PERMISSIONS.map((p) => `◉ ${p}: ${matrix[p] ? 'ON' : 'OFF'}`);
+        return reply(
+          `Permission role *moderator* grup ini:\n${lines.join('\n')}\n\n` +
+            'Format: .permission moderator <perm> on|off\n' +
+            'Atau override member: .permission member <target> <perm> on|off',
+        );
+      }
+      const targetKind = args[0].toLowerCase();
+      if (targetKind === 'moderator') {
+        const perm = (args[1] || '').toLowerCase();
+        const mode = (args[2] || '').toLowerCase();
+        if (!PERMISSIONS.includes(perm) || !['on', 'off'].includes(mode)) {
+          return reply(
+            `Format: .permission moderator <perm> on|off\nPerm: ${PERMISSIONS.join(', ')}`,
+          );
+        }
+        setRolePermission(m.chat, perm, mode === 'on', { by: ctx.senderPn || m.sender });
+        return reply(`✅ Permission moderator *${perm}*: ${mode.toUpperCase()}`);
+      }
+      if (targetKind === 'member') {
+        const target = resolveTarget();
+        if (!target) return reply('Tag membernya atau tulis nomornya.');
+        const cleanPerm = PERMISSIONS.find((p) => args.includes(p));
+        const cleanMode = args.includes('on') ? 'on' : args.includes('off') ? 'off' : '';
+        if (!cleanPerm || !cleanMode) {
+          return reply('Format: .permission member <target> <perm> on|off');
+        }
+        setMemberPermission(m.chat, target, cleanPerm, cleanMode === 'on', {
+          by: ctx.senderPn || m.sender,
+        });
+        return reply(`✅ Override @${target.split('@')[0]}: *${cleanPerm}* ${cleanMode.toUpperCase()}`);
+      }
+      return reply('Target harus moderator atau member.');
+    }
+
+    case 'setrole': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Role internal');
+      const target = resolveTarget();
+      if (!target) return reply('Siapa yang mau diatur role-nya? @tag atau tulis nomornya.');
+      const role = (args[1] || args[args.length - 1] || '').toLowerCase();
+      if (role !== 'moderator' && role !== 'member') {
+        return reply('Format: .setrole <target> <moderator|member>\nRole internal SHIRO bukan admin WhatsApp.');
+      }
+      setMemberRole(m.chat, target, role, { by: ctx.senderPn || m.sender });
+      return reply(
+        role === 'moderator'
+          ? `✅ @${target.split('@')[0]} jadi *moderator* SHIRO.\nHak akses mengikuti .permission moderator.`
+          : `✅ Role internal @${target.split('@')[0]} direset ke member.`,
+      );
+    }
+
+    case 'permissions': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      const { matrix, members } = describePermissions(m.chat);
+      const mat = PERMISSIONS.map((p) => `${p}:${matrix[p] ? '✓' : '✗'}`).join(' · ');
+      const list = members.length
+        ? members.map((m) => `• @${m.jid.split('@')[0]} — ${m.role}`).join('\n')
+        : 'Belum ada role internal.';
+      return reply(
+        `🛡️ *Permission Matrix*\nModerator: ${mat}\n\nRole member:\n${list}\n\n` +
+          'Atur: .setrole <target> moderator · .permission moderator warning on',
+      );
+    }
+
     // ================= GUARDIAN STATUS =================
     case 'guardian': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       const s = guardianStatus(m.chat);
       const p = s.policy;
       return reply(
@@ -772,7 +857,7 @@ export async function handle(ctx) {
     // ================= MUTE / UNMUTE (Phase 2) =================
     case 'mute': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('mute')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Mute member');
       const target = resolveTarget();
       if (!target) return reply('Siapa yang mau di-mute? @tag, reply pesannya, atau tulis nomornya.');
@@ -798,7 +883,7 @@ export async function handle(ctx) {
 
     case 'unmute': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('mute')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       const target = resolveTarget();
       if (!target) return reply('Siapa yang mau di-unmute? @tag, reply pesannya, atau tulis nomornya.');
       if (!getMute(m.chat, target)) return reply('Member itu tidak sedang dibisukan.');
@@ -848,7 +933,7 @@ export async function handle(ctx) {
     case 'memberinfo':
     case 'checkmember': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       const target = resolveTarget() || m.sender;
       const p = participants.find((x) =>
         [x.id, x.lid, x.pn].filter(Boolean).includes(target),
@@ -877,7 +962,7 @@ export async function handle(ctx) {
 
     case 'resetmember': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('warn')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       const target = resolveTarget();
       if (!target) return reply('Siapa yang mau di-reset? @tag, reply pesannya, atau tulis nomornya.');
       const before = resetMember(m.chat, target, { by: ctx.senderPn || m.sender });
@@ -890,7 +975,7 @@ export async function handle(ctx) {
     // ================= WARNING ENGINE =================
     case 'warn': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('warn')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       const target = resolveTarget();
       if (!target) return reply('Siapa yang mau di-warn? @tag, reply pesannya, atau tulis nomornya.');
       if (target === botNumber) return reply('Aku nggak bisa warn diri sendiri 😅');
@@ -908,7 +993,7 @@ export async function handle(ctx) {
 
     case 'unwarn': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('warn')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       const target = resolveTarget();
       if (!target) return reply('Siapa yang mau di-unwarn? @tag, reply pesannya, atau tulis nomornya.');
       const sisa = removeWarning(m.chat, target);
@@ -936,7 +1021,7 @@ export async function handle(ctx) {
     // ================= WELCOME CUSTOM (premium grup) =================
     case 'welcomeset': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Welcome custom');
 
       if (!text) {
@@ -956,7 +1041,7 @@ export async function handle(ctx) {
 
     case 'goodbyeset': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Goodbye custom');
 
       if (!text) {
@@ -976,7 +1061,7 @@ export async function handle(ctx) {
 
     case 'quietset': {
       if (!isGroup) return reply(mess.group);
-      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Jam tenang');
 
       const g = getGroup(m.chat);

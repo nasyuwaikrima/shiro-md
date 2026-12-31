@@ -24,6 +24,7 @@ import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
 import { effectiveBotMode } from './lib/groups.js';
 import { hasEntitlement } from './lib/subscription.js';
 import { isQuietHours, resolveGroupOrg } from './lib/organization.js';
+import { can as canPermission } from './lib/permissions.js';
 import {
   evaluate as evaluateGuardian,
   guardianActive,
@@ -341,6 +342,12 @@ export default async function handler(sock, m) {
       mess,
       state,
       alert,
+      // Permission internal grup (Phase 5): admin/owner bypass di command;
+      // member dengan role moderator dicek lewat matriks + override.
+      can: (perm) =>
+        isGroup && !isOwner && !isAdmins
+          ? canPermission(m.chat, senderPn || m.sender, perm)
+          : false,
       fetchJson,
       sleep,
       formatSize,
