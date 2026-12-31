@@ -76,6 +76,8 @@ import {
   memberReport,
   analyticsOverview,
   analyticsTrend,
+  healthScore,
+  healthSuggestions,
 } from '../lib/analytics.js';
 import {
   PERMISSIONS,
@@ -1261,6 +1263,38 @@ export async function handle(ctx) {
         `Data agregat ${r.retentionDays} hari, tanpa isi pesan/identitas member.`,
         'Tren harian: .analytics trend 14d',
       ];
+      return reply(lines.join('\n'));
+    }
+
+    // ================= GROUP HEALTH (M13) =================
+    case 'grouphealth': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat) && !ctx.organization) {
+        return tolakGrupFree(alert, 'Group health');
+      }
+      const h = healthScore(m.chat);
+      if (h.score == null) {
+        return reply(
+          '🩺 *Group Health*\nBelum ada data tercatat untuk grup ini.\n' +
+            'Pencatatan mulai berjalan sejak bot aktif — tidak ada data historis yang direkayasa.',
+        );
+      }
+      const icon = h.score >= 75 ? '🟢' : h.score >= 50 ? '🟡' : '🔴';
+      const f = h.factors;
+      const lines = [
+        `🩺 *Group Health — ${icon} ${h.score}/100 (${h.level})*`,
+        `◉ Proteksi (bobot 30): ${f.proteksi.score} — ${f.proteksi.detail}`,
+        `◉ Stabilitas member (25): ${f.stabilitas.score} — ${f.stabilitas.detail}`,
+        `◉ Beban moderasi (25): ${f.moderasi.score} — ${f.moderasi.detail}`,
+        `◉ Konsentrasi risiko (20): ${f.risiko.score} — ${f.risiko.detail}`,
+      ];
+      const saran = healthSuggestions(f);
+      if (saran.length) {
+        lines.push('', '*Saran:*');
+        for (const s of saran) lines.push(`◉ ${s}`);
+      }
+      lines.push('', `Window ${h.windowDays} hari · sejak ${h.trackingSince} · data agregat tanpa identitas member.`);
       return reply(lines.join('\n'));
     }
 

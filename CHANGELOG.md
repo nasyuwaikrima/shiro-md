@@ -77,6 +77,18 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — M13: Group Health Score**:
+  - **`.grouphealth`** (admin + Group Pro/organisasi): skor kesehatan
+    grup 0–100 dari 4 faktor terbobot — proteksi (30: antilink/antispam/
+    antiflood/mediaControl/smartmod), stabilitas member (25: rasio
+    join-leave), beban moderasi (25: insiden per 100 pesan),
+    konsentrasi risiko (20: member dengan warning menumpuk).
+  - Level 🟢 sehat (≥75) / 🟡 perlu perhatian (≥50) / 🔴 kritis, plus
+    saran perbaikan untuk faktor di bawah 60 (terburuk dulu).
+  - Sumber data: agregat harian M10 + guardian — tanpa data baru,
+    tanpa PII. Grup tanpa data tercatat dijawab jujur (null), tidak
+    mengarang skor. `lib/analytics.js`: `healthScore()` +
+    `healthSuggestions()`.
 - **SHIRO Group Control — M12: Guardian Recovery**:
   - **Deteksi bot dicabut admin / dikeluarkan**: event participants di
     grup aktif (Group Pro/organisasi) → DM owner: proteksi grup itu mati
