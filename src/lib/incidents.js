@@ -84,6 +84,16 @@ export function countByIncident(type, { chat, target } = {}) {
   ).length;
 }
 
+/** Insiden terbaru di satu chat, opsional sejak `since` (epoch ms). */
+export function incidentsByChat(chat, { since = 0, limit = 100 } = {}) {
+  const n = Math.min(Math.max(1, Number(limit) || 100), 500);
+  return Object.entries(db)
+    .filter(([, v]) => v.chat === chat && v.at >= since)
+    .sort((a, b) => b[1].at - a[1].at || b[1].seq - a[1].seq)
+    .slice(0, n)
+    .map(([id, v]) => ({ id, ...v }));
+}
+
 /** Insiden terbaru untuk satu target di satu chat — riwayat member. */
 export function incidentsByTarget(chat, target, limit = 20) {
   const n = Math.min(Math.max(1, Number(limit) || 20), 100);

@@ -37,8 +37,10 @@ import {
   unmuteMember,
   getMute,
   resetMember,
+  warningLeaderboard,
 } from '../lib/guardian.js';
-import { recordIncident, incidentsByTarget } from '../lib/incidents.js';
+import { recordIncident, incidentsByTarget, incidentsByChat } from '../lib/incidents.js';
+import { securityReport, memberReport } from '../lib/analytics.js';
 import {
   PERMISSIONS,
   roleMatrix,
@@ -770,6 +772,59 @@ export async function handle(ctx) {
       return reply(`✅ Kontrol ${key}: *${mode}*`);
     }
 
+    // ================= ANALYTICS & MONITORING (Phase 7) =================
+    case 'groupstats':
+    case 'securityreport':
+    case 'weeklyreport':
+    case 'activity': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      const r = securityReport(m.chat);
+      const p = r.policy;
+      const peringkat = r.riskMembers.length
+        ? r.riskMembers
+            .map((m, i) => `${i + 1}. @${m.jid.split('@')[0]} · ${m.warnings} warning · risiko ${m.risk}`)
+            .join('\n')
+        : '—';
+      const lines = [
+        `🛡️ *SHIRO — Security Report (${r.windowDays} hari)*`,
+        `◉ Status: ${r.active ? (r.protectionActive ? 'Protection ACTIVE' : 'Guardian aktif, proteksi belum dinyalakan') : 'NONAKTIF (butuh Group Pro)'}`,
+        `◉ Insiden: ${r.incidents} · dihapus: ${r.deleted} · warning: ${r.warningsGiven} · kick: ${r.kicks}`,
+        `◉ Warning aktif: ${r.activeWarnings} · mute: ${r.mutes} · ban internal: ${r.bans}`,
+        `◉ Policy: antilink=${p.antilink ? (p.antilinkStrict ? 'strict' : 'wa') : 'off'} · antispam=${p.antispam ? 'on' : 'off'} · antiflood=${p.antiflood ? 'on' : 'off'}`,
+        '',
+        '*Risiko member tertinggi:*',
+        peringkat,
+        '',
+        'Detail: .incident · .modlog · .topwarn · .memberstats',
+      ];
+      return reply(lines.join('\n'));
+    }
+
+    case 'topwarn': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      const list = warningLeaderboard(m.chat);
+      if (!list.length) return reply('✅ Belum ada member dengan warning aktif.');
+      const lines = list.map(
+        (w, i) => `${i + 1}. @${w.jid.split('@')[0]} — ${w.count} warning (${w.types.join(', ')})`,
+      );
+      return reply(`⚠️ *Top Warning Member*\n\n${lines.join('\n')}`);
+    }
+
+    case 'incident':
+    case 'modlog': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      const list = incidentsByChat(m.chat, { limit: 15 });
+      if (!list.length) return reply('Belum ada insiden tercatat di grup ini.');
+      const lines = list.map((inc) => {
+        const w = new Date(inc.at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+        return `• [${inc.type}] ${inc.detail} — ${inc.target.split('@')[0]} · ${w}`;
+      });
+      return reply(`📋 *Riwayat Insiden & Moderasi*\n\n${lines.join('\n')}`);
+    }
+
     // ================= AUTOMATION (Phase 6) =================
     case 'announce': {
       if (!isGroup) return reply(mess.group);
@@ -1025,7 +1080,8 @@ export async function handle(ctx) {
 
     // ================= MEMBER INFO / CHECK (Phase 2) =================
     case 'memberinfo':
-    case 'checkmember': {
+    case 'checkmember':
+    case 'memberstats': {
       if (!isGroup) return reply(mess.group);
       if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       const target = resolveTarget() || m.sender;
@@ -1036,11 +1092,12 @@ export async function handle(ctx) {
       const mute = getMute(m.chat, target);
       const ban = getGroupBan(m.chat, target);
       const riwayat = incidentsByTarget(m.chat, target, 5);
+      const stats = memberReport(m.chat, target);
       const lines = [
         `◉ Nama : ${p?.full?.name || p?.full?.notify || '-'}`,
         `◉ JID  : ${target.split('@')[0]}`,
         `◉ Role : ${p?.admin === 'superadmin' ? 'Owner grup' : p?.admin ? 'Admin' : 'Member'}`,
-        `◉ Warning aktif: ${warns.length}`,
+        `◉ Warning aktif: ${warns.length} · risiko: ${stats.risk}/100`,
         `◉ Mute : ${mute ? `ya (sisa ${sisaWaktu(mute.until)}) — ${mute.reason}` : 'tidak'}`,
         `◉ Ban internal bot: ${ban ? `ya — ${ban.reason}` : 'tidak'}`,
       ];
