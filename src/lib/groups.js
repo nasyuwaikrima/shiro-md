@@ -14,6 +14,7 @@
 import { GROUPS_DB } from '../paths.js';
 import { JsonStore } from '../infrastructure/storage/json-store.js';
 import { hasEntitlement } from './subscription.js';
+import { sanitizeSmartModeration } from './smart-moderation.js';
 
 // JsonStore: atomic write, recovery dari .bak saat korup, snapshot migrasi.
 const store = new JsonStore({ file: GROUPS_DB });
@@ -64,6 +65,7 @@ export function getGroup(id) {
       quietEnd: null,
       botMode: 'all',
       entrySecurity: null,
+      smartModeration: null,
       addedAt: Date.now(),
     };
     save();
@@ -253,8 +255,19 @@ export function applyGroupPolicy(id, policy) {
   g.rules = p.rules ? String(p.rules).slice(0, 1500) : null;
   g.locked = p.locked === true;
   g.entrySecurity = p.entrySecurity ? sanitizeEntrySecurity(p.entrySecurity) : null;
+  g.smartModeration = p.smartModeration ? sanitizeSmartModeration(p.smartModeration) : null;
   save();
   return getGroup(id);
+}
+
+/** Atur smart moderation (merge sebagian dengan konfigurasi tersimpan). */
+export function setSmartModeration(id, patch) {
+  const g = getGroup(id);
+  const cur = sanitizeSmartModeration(g.smartModeration) || null;
+  const merged = { ...(cur || {}), ...(patch && typeof patch === 'object' ? patch : {}) };
+  g.smartModeration = sanitizeSmartModeration(merged);
+  save();
+  return g.smartModeration;
 }
 
 /** Parser ".setpunishment warn:1 mute:3 kick:5" → objek atau null. */
@@ -276,7 +289,7 @@ export function parsePunishment(input) {
 export const BACKUP_KEYS = [
   'antilink', 'antilinkStrict', 'antispam', 'antiflood', 'punishment',
   'mediaControl', 'customWelcome', 'customGoodbye', 'quietStart',
-  'quietEnd', 'botMode', 'rules', 'locked', 'entrySecurity',
+  'quietEnd', 'botMode', 'rules', 'locked', 'entrySecurity', 'smartModeration',
 ];
 
 /** Backup konfigurasi SHIRO grup (JSON-safe) untuk restore/migrasi. */
@@ -322,6 +335,8 @@ export function importGroupBackup(id, backup) {
       if (v && typeof v === 'object' && !Array.isArray(v)) {
         g.entrySecurity = sanitizeEntrySecurity(v);
       }
+    } else if (k === 'smartModeration') {
+      g.smartModeration = sanitizeSmartModeration(v);
     }
   }
   save();

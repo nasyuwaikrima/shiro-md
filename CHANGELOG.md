@@ -77,6 +77,25 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — M11: Smart Moderation**:
+  - **Risk Analysis** (`lib/smart-moderation.js`): skor risiko 0–100 per
+    pesan dari pelanggaran terdeteksi + sinyal teks (minta OTP, judi
+    online, iming-iming hadiah, investasi cepat, ajakan klik) + riwayat
+    warning. Level low/medium/high.
+  - **Sinyal AI advisory (opt-in)** `.smartmod ai on` — skor AI hanya
+    MENAMBAH risiko, tidak pernah jadi eksekutor; hanya teks bersinyal
+    yang dikirim ke API, cache 10 menit, timeout 8 dtk, gagal = tanpa
+    sinyal AI (fail-closed, aturan deterministik tetap jalan).
+  - **Policy Engine eskalasi** `.smartmod on|off`, `.smartmod escalate
+    on|off`, `.smartmod threshold <mute> <kick>`: ambang skor menaikkan
+    hukuman (warn → mute → kick), tidak pernah menurunkan; ambang
+    jumlah warning tetap jadi dasar.
+  - **Flag audit** `.smartmod test <teks>`: pesan tanpa pelanggaran
+    aturan tapi berisiko tinggi → insiden `risk_flag` (admin meninjau,
+    tidak dihapus/dihukum), cooldown 5 menit per member.
+  - `.guardian` menampilkan status smart moderation; config tersimpan di
+    groups.json/overlay (key `smartModeration`, merge nested), ikut
+    backup/restore & template policy (strict-security dsb.).
 - **SHIRO Group Control — M10: Advanced Analytics**:
   - **Agregat harian per grup** di `data/analytics.json`: jumlah pesan,
     command, join/leave, insiden per tipe, histogram jam WIB. Direkam

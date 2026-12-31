@@ -19,6 +19,7 @@ import {
   sanitizeEntrySecurity,
   applyGroupPolicy,
 } from './groups.js';
+import { sanitizeSmartModeration } from './smart-moderation.js';
 import {
   getGroupConfig,
   updateGroupConfig,
@@ -52,6 +53,7 @@ export const POLICY_DEFAULTS = {
   rules: null,
   locked: false,
   entrySecurity: { ...ENTRY_SECURITY_DEFAULTS, antiRaid: { ...ENTRY_SECURITY_DEFAULTS.antiRaid } },
+  smartModeration: null,
 };
 
 const plain = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -97,6 +99,12 @@ function pickMediaControl(src, fallback) {
   return out;
 }
 
+function pickSmartModeration(src, fallback) {
+  if (!('smartModeration' in src)) return sanitizeSmartModeration(fallback);
+  if (src.smartModeration == null) return null;
+  return sanitizeSmartModeration(src.smartModeration) || sanitizeSmartModeration(fallback);
+}
+
 function pickEntrySecurity(src, fallback) {
   const base = sanitizeEntrySecurity(fallback);
   if (!('entrySecurity' in src)) return base;
@@ -108,6 +116,9 @@ function pickEntrySecurity(src, fallback) {
 /**
  * Normalisasi policy lengkap. Key tak dikenal / nilai liar diabaikan
  * (pakai fallback/base) — tidak pernah crash.
+ *
+ * @param {any} input
+ * @param {any} [base]
  */
 export function normalizePolicy(input, base = POLICY_DEFAULTS) {
   const src = plain(input) ? input : {};
@@ -129,6 +140,7 @@ export function normalizePolicy(input, base = POLICY_DEFAULTS) {
     rules: pickString(src, 'rules', b.rules),
     locked: pickBool(src, 'locked', b.locked),
     entrySecurity: pickEntrySecurity(src, b.entrySecurity),
+    smartModeration: pickSmartModeration(src, b.smartModeration),
   };
   out.antilink = pickBool(src, 'antilink', b.antilink);
   out.antilinkStrict = out.antilink && pickBool(src, 'antilinkStrict', b.antilinkStrict);
@@ -156,6 +168,7 @@ function normalizeBase(base) {
     rules: typeof marker.rules === 'string' ? marker.rules : null,
     locked: marker.locked === true,
     entrySecurity: sanitizeEntrySecurity(marker.entrySecurity),
+    smartModeration: sanitizeSmartModeration(marker.smartModeration),
   };
   baseCache.set(marker, safe);
   return safe;
@@ -186,6 +199,7 @@ const TEMPLATES = {
       botMode: 'all',
       rules: 'Hormati sesama member. Dilarang spam, link grup lain, atau konten SARA.',
       locked: false,
+      smartModeration: { enabled: true, autoEscalate: true, ai: false, muteAt: 70, kickAt: 90 },
       entrySecurity: {
         joinApproval: false,
         verification: true,
@@ -214,6 +228,7 @@ const TEMPLATES = {
       botMode: 'all',
       rules: 'Main fair, no toxic, no spam. Promo jualan hanya di grup yang diizinkan admin.',
       locked: false,
+      smartModeration: { enabled: true, autoEscalate: true, ai: false, muteAt: 80, kickAt: 95 },
       entrySecurity: {
         joinApproval: false,
         verification: false,
@@ -242,6 +257,7 @@ const TEMPLATES = {
       botMode: 'all',
       rules: 'Wajib ikuti format jualan. Dilarang spam, link luar tanpa izin, atau menipu pembeli.',
       locked: false,
+      smartModeration: { enabled: true, autoEscalate: true, ai: false, muteAt: 65, kickAt: 85 },
       entrySecurity: {
         joinApproval: true,
         verification: true,
@@ -270,6 +286,7 @@ const TEMPLATES = {
       botMode: 'all',
       rules: 'Fokus belajar. Dilarang share link, spam, atau mention semua member tanpa izin admin.',
       locked: false,
+      smartModeration: { enabled: true, autoEscalate: true, ai: false, muteAt: 70, kickAt: 90 },
       entrySecurity: {
         joinApproval: true,
         verification: true,
@@ -305,6 +322,7 @@ const TEMPLATES = {
       botMode: 'admin',
       rules: 'Grup keamanan ketat. Pelanggaran ringan = warning, berulang = mute/kick.',
       locked: true,
+      smartModeration: { enabled: true, autoEscalate: true, ai: false, muteAt: 60, kickAt: 80 },
       entrySecurity: {
         joinApproval: true,
         verification: true,
@@ -345,6 +363,7 @@ const TEMPLATES = {
       botMode: 'admin',
       rules: 'Grup pengumuman: hanya admin yang mengirim pesan.',
       locked: true,
+      smartModeration: { enabled: false, autoEscalate: true, ai: false, muteAt: 70, kickAt: 90 },
       entrySecurity: {
         joinApproval: true,
         verification: false,

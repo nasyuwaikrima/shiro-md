@@ -18,6 +18,11 @@ import { JsonStore } from '../infrastructure/storage/json-store.js';
 import { getGroupConfig, resolveGroupOrg } from './organization.js';
 import { isPremiumGroup, parsePunishment } from './groups.js';
 import { recordIncident } from './incidents.js';
+import {
+  analyzeRisk,
+  decideAction,
+  sanitizeSmartModeration,
+} from './smart-moderation.js';
 
 export { parsePunishment };
 
@@ -76,6 +81,7 @@ export function guardianPolicy(chat) {
     antiflood: Boolean(cfg.antiflood),
     mediaControl: cfg.mediaControl && typeof cfg.mediaControl === 'object' ? cfg.mediaControl : {},
     punishment,
+    smartModeration: sanitizeSmartModeration(cfg.smartModeration),
   };
 }
 
@@ -308,7 +314,8 @@ const RE_URL = /(?:https?:\/\/|www\.)[^\s]+|\b[a-z0-9-]+\.(?:com|net|org|id|co|i
  *
  * @param {{ chat: string, sender: string, target?: string, isAdmin?: boolean,
  *   isOwner?: boolean, isBotAdmin?: boolean, text?: string, now?: number,
- *   mtype?: string, forwarded?: boolean, mentionCount?: number }} event
+ *   mtype?: string, forwarded?: boolean, mentionCount?: number,
+ *   aiRisk?: { score?: number, category?: string } | null }} event
  */
 export function evaluate(event) {
   const {
@@ -391,9 +398,52 @@ export function evaluate(event) {
   }
 
   pruneRecent(now);
-  if (!violation) return null;
+  if (!violation) {
+    // Smart Moderation (M11): pesan tanpa pelanggaran aturan tetap
+    // dianalisis risiko. Policy engine hanya memberi flag audit (tidak
+    // menghapus/menghukum) agar admin bisa meninjau.
+    const smart = policy.smartModeration;
+    if (smart?.enabled && pesan.trim()) {
+      const jid = targetKey(event.target || sender);
+      const warn = warningCount(chat, jid, now);
+      const risk = analyzeRisk({ text: pesan, warnings: warn, ai: event.aiRisk });
+      if (risk.score >= smart.muteAt && bolehFlag(chat, jid, now)) {
+        recordIncident({
+          type: 'risk_flag',
+          chat,
+          actor: 'risk_engine',
+          target: jid,
+          detail: `skor ${risk.score} (${risk.level}) — ${risk.reasons.join('; ')}`,
+        });
+        return {
+          type: 'risk_flag',
+          reason: 'pesan berisiko (tinjau admin)',
+          action: 'flag',
+          count: warn,
+          target: jid,
+          risk,
+          riskLevel: risk.level,
+          escalated: false,
+        };
+      }
+    }
+    return null;
+  }
 
-  return processViolation(chat, sender, violation, policy, now, event.target);
+  return processViolation(
+    chat, sender, violation, policy, now, event.target, event.text, event.aiRisk,
+  );
+}
+
+const flagCooldown = new Map();
+const FLAG_COOLDOWN = 5 * 60_000;
+
+function bolehFlag(chat, jid, now) {
+  const k = `${chat}|${jid}`;
+  const last = flagCooldown.get(k) || 0;
+  if (now - last < FLAG_COOLDOWN) return false;
+  flagCooldown.set(k, now);
+  return true;
 }
 
 /**
@@ -401,7 +451,7 @@ export function evaluate(event) {
  * ambang aktif → catat insiden. Return keputusan untuk handler supaya
  * eksekusi WhatsApp (hapus/kick) tetap di handler.
  */
-function processViolation(chat, sender, violation, policy, now, explicitTarget) {
+function processViolation(chat, sender, violation, policy, now, explicitTarget, text, aiRisk) {
   const jid = targetKey(explicitTarget || sender);
   const count = pushWarning(chat, jid, {
     by: 'guardian',
@@ -409,10 +459,22 @@ function processViolation(chat, sender, violation, policy, now, explicitTarget) 
     type: violation.type,
     now,
   });
-  const { warn, mute, kick } = policy.punishment;
-  let action = 'warn';
-  if (count >= kick) action = 'kick';
-  else if (count >= mute) action = 'mute';
+
+  const smart = policy.smartModeration;
+  const risk = analyzeRisk({
+    violationType: violation.type,
+    reason: violation.reason,
+    text,
+    warnings: count,
+    ai: aiRisk,
+  });
+  const decision = decideAction({
+    risk,
+    count,
+    punishment: policy.punishment,
+    smart,
+  });
+  const action = decision.action;
 
   if (action === 'mute') {
     muteMember(chat, jid, MUTE_DURATION, {
@@ -422,20 +484,27 @@ function processViolation(chat, sender, violation, policy, now, explicitTarget) 
     });
   }
 
+  const riskNote = smart?.enabled
+    ? ` [risiko ${risk.score}/${risk.level}${decision.escalated ? ', eskalasi' : ''}]`
+    : '';
   recordIncident({
     type: violation.type,
     chat,
     actor: 'guardian',
     target: jid,
-    detail: `${violation.reason} — pelanggaran ke-${count} → ${action}`,
+    detail: `${violation.reason} — pelanggaran ke-${count} → ${action}${riskNote}`,
   });
 
   return {
     type: violation.type,
     reason: violation.reason,
     action,
+    base: decision.base,
     count,
     target: jid,
+    risk,
+    riskLevel: risk.level,
+    escalated: decision.escalated,
   };
 }
 
