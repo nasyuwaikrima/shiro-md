@@ -9,6 +9,9 @@ import {
   setAntispam,
   setAntiflood,
   setPunishment,
+  setMediaControl,
+  MEDIA_CONTROL_KEYS,
+  MEDIA_CONTROL_MODES,
   setCustomWelcome,
   setCustomGoodbye,
   setQuiet,
@@ -580,6 +583,34 @@ export async function handle(ctx) {
       }
       setPunishment(m.chat, parsed);
       return reply(`✅ Ambang hukuman: warn:${parsed.warn} mute:${parsed.mute} kick:${parsed.kick}`);
+    }
+
+    // ================= MEDIA / CONTENT CONTROL (Phase 3) =================
+    case 'mediacontrol': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Media control');
+
+      const mc = getGroup(m.chat).mediaControl || {};
+      const key = (args[0] || '').toLowerCase();
+      const mode = (args[1] || '').toLowerCase();
+      if (!key) {
+        const lines = MEDIA_CONTROL_KEYS.map((k) => `◉ ${k}: ${mc[k] || 'all'}`);
+        return reply(
+          `Kontrol konten grup:\n${lines.join('\n')}\n\n` +
+            'Format: .mediacontrol <jenis> <all|admin|off>\n' +
+            'Contoh: .mediacontrol image admin · .mediacontrol sticker all · .mediacontrol document off',
+        );
+      }
+      if (!MEDIA_CONTROL_KEYS.includes(key)) {
+        return reply(`Jenis tidak dikenal. Pilihan: ${MEDIA_CONTROL_KEYS.join(', ')}`);
+      }
+      if (!mode) return reply(`Mode ${key} sekarang: *${mc[key] || 'all'}*\nPilihan: all | admin | off`);
+      if (!MEDIA_CONTROL_MODES.includes(mode)) {
+        return reply('Mode harus all (semua bebas), admin (hanya admin), atau off (dilarang).');
+      }
+      setMediaControl(m.chat, key, mode);
+      return reply(`✅ Kontrol ${key}: *${mode}*`);
     }
 
     // ================= GUARDIAN STATUS =================

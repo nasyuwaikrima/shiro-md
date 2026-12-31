@@ -88,6 +88,7 @@ export function guardianPolicy(chat) {
     antilinkStrict: Boolean(cfg.antilinkStrict),
     antispam: Boolean(cfg.antispam),
     antiflood: Boolean(cfg.antiflood),
+    mediaControl: cfg.mediaControl && typeof cfg.mediaControl === 'object' ? cfg.mediaControl : {},
     punishment,
   };
 }
@@ -308,10 +309,14 @@ const RE_URL = /(?:https?:\/\/|www\.)[^\s]+|\b[a-z0-9-]+\.(?:com|net|org|id|co|i
  * (atau bot bukan admin — tanpa hak hapus, guardian tidak bertindak).
  *
  * @param {{ chat: string, sender: string, target?: string, isAdmin?: boolean,
- *   isOwner?: boolean, isBotAdmin?: boolean, text?: string, now?: number }} event
+ *   isOwner?: boolean, isBotAdmin?: boolean, text?: string, now?: number,
+ *   mtype?: string, forwarded?: boolean, mentionCount?: number }} event
  */
 export function evaluate(event) {
-  const { chat, sender, isAdmin, isOwner, isBotAdmin, text, now = Date.now() } = event;
+  const {
+    chat, sender, isAdmin, isOwner, isBotAdmin, text, now = Date.now(),
+    mtype = '', forwarded = false, mentionCount = 0,
+  } = event;
   if (!chat || !sender) return null;
   if (isAdmin || isOwner) return null;
   if (!isBotAdmin) return null; // tanpa hak WhatsApp, tidak ada tindakan
@@ -322,9 +327,37 @@ export function evaluate(event) {
 
   /** @type {{ type: string, reason: string } | null} */
   let violation = null;
-  if (policy.antilink && RE_WA_LINK.test(pesan)) {
+
+  // Content control (Phase 3): media/text/forward/mention restriction
+  const mc = policy.mediaControl;
+  const jenis = [];
+  const t = String(mtype || '').toLowerCase();
+  if (/image/.test(t)) jenis.push('image');
+  else if (/video/.test(t)) jenis.push('video');
+  else if (/audio/.test(t)) jenis.push('audio');
+  else if (/sticker/.test(t)) jenis.push('sticker');
+  else if (/document/.test(t)) jenis.push('document');
+  else if (/location/.test(t)) jenis.push('location');
+  else if (/contact/.test(t)) jenis.push('contact');
+  else if (/poll/.test(t)) jenis.push('poll');
+  else if (t === 'conversation' || t === 'extendedtextmessage' || pesan.trim()) jenis.push('text');
+  if (forwarded) jenis.push('forward');
+  if (mentionCount > 0) jenis.push('mention');
+
+  for (const j of jenis) {
+    const mode = mc[j];
+    if (mode === 'admin' || mode === 'off') {
+      violation = {
+        type: 'content',
+        reason: `${j} ${mode === 'off' ? 'dinonaktifkan' : 'hanya boleh admin'}`,
+      };
+      break;
+    }
+  }
+
+  if (!violation && policy.antilink && RE_WA_LINK.test(pesan)) {
     violation = { type: 'antilink', reason: 'link grup WhatsApp' };
-  } else if (policy.antilinkStrict && RE_URL.test(pesan)) {
+  } else if (!violation && policy.antilinkStrict && RE_URL.test(pesan)) {
     violation = { type: 'antilink_strict', reason: 'tautan terdeteksi (antilink strict)' };
   }
 

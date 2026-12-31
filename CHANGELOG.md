@@ -77,6 +77,14 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — Phase 3: Content Control**:
+  - `.mediacontrol <jenis> <all|admin|off>` per grup untuk 11 jenis:
+    text, image, video, audio, document, sticker, location, contact,
+    poll, forward, mention. `admin` = hanya admin, `off` = dilarang
+    untuk member (admin tetap lolos), `all` = bebas.
+  - Evaluasi lewat Guardian Engine yang sama → hapus + warning +
+    punishment + insiden (`type: content`); policy terisolasi per grup
+    & bisa diwariskan dari organisasi.
 - **SHIRO Group Control — Phase 2: Member Control**:
   - **Ban internal grup** `.ban` / `.unban` (admin grup): member tidak
     bisa memakai command SHIRO di grup itu — tidak dikeluarkan dari WA.

@@ -252,6 +252,9 @@ export default async function handler(sock, m) {
         isOwner,
         isBotAdmin: isBotAdmins,
         text: m.body || '',
+        mtype: m.mtype || '',
+        forwarded: Boolean(m.msg?.contextInfo?.isForwarded || m.message?.contextInfo?.isForwarded),
+        mentionCount: (m.mentionedJid || []).length,
       });
       if (hasil) {
         try {
