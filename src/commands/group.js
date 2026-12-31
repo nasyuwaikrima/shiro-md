@@ -23,6 +23,10 @@ import {
   effectiveBotMode,
   setEntrySecurity,
   setSmartModeration,
+  setWordFilter,
+  getWordFilter,
+  WORDFILTER_MAX_WORDS,
+  WORDFILTER_MAX_LEN,
   listPremiumGroups,
 } from '../lib/groups.js';
 import { analyzeRisk, DEFAULT_SMART_MODERATION } from '../lib/smart-moderation.js';
@@ -630,6 +634,87 @@ export async function handle(ctx) {
       }
       setAntiflood(m.chat, arg === 'on');
       return reply(arg === 'on' ? '✅ Antiflood ON.' : '❌ Antiflood OFF.');
+    }
+
+    // ================= WORD FILTER =================
+    case 'wordfilter': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Word filter');
+
+      const sub = (args[0] || '').toLowerCase();
+      const sisa = args.slice(1).join(' ').trim();
+      const helpWordfilter =
+        'Format:\n' +
+        '◉ .wordfilter on | off\n' +
+        '◉ .wordfilter add <kata> — contoh: .wordfilter add judi\n' +
+        '◉ .wordfilter del <kata>\n' +
+        '◉ .wordfilter list | clear\n' +
+        'Pencocokan utuh & tidak peka huruf besar — "pak" tidak kena "paket".';
+
+      if (!sub || sub === 'status' || sub === 'bantuan' || sub === 'help') {
+        const wf = getWordFilter(m.chat);
+        return reply(
+          `Word filter: *${wf.enabled ? 'ON' : 'OFF'}* — ${wf.words.length}/${WORDFILTER_MAX_WORDS} kata.\n` +
+            'Pesan non-admin yang mengandung kata terlarang dihapus + warning.\n\n' +
+            helpWordfilter,
+        );
+      }
+
+      if (sub === 'on' || sub === 'off') {
+        setWordFilter(m.chat, { enabled: sub === 'on' });
+        return reply(sub === 'on' ? '✅ Word filter ON.' : '❌ Word filter OFF.');
+      }
+
+      if (sub === 'list') {
+        const wf = getWordFilter(m.chat);
+        if (!wf.words.length) {
+          return reply('Daftar kata masih kosong.\nTambah: .wordfilter add <kata>');
+        }
+        return reply(
+          `📝 Kata terlarang (${wf.words.length}/${WORDFILTER_MAX_WORDS}):\n` +
+            wf.words.map((w, i) => `${i + 1}. ${w}`).join('\n'),
+        );
+      }
+
+      if (sub === 'clear') {
+        setWordFilter(m.chat, { words: [] });
+        return reply('🗑️ Daftar kata dikosongkan.');
+      }
+
+      if (sub === 'add') {
+        const kata = sisa.toLowerCase();
+        if (!kata) {
+          return reply('Format: .wordfilter add <kata>\nContoh: .wordfilter add judi');
+        }
+        if (kata.length > WORDFILTER_MAX_LEN) {
+          return reply(`Kata maksimal ${WORDFILTER_MAX_LEN} karakter.`);
+        }
+        const wf = getWordFilter(m.chat);
+        if (wf.words.includes(kata)) return reply('Kata itu sudah ada di daftar.');
+        if (wf.words.length >= WORDFILTER_MAX_WORDS) {
+          return reply(`Batas maksimum ${WORDFILTER_MAX_WORDS} kata.\nHapus dulu: .wordfilter del <kata>`);
+        }
+        const hasil = setWordFilter(m.chat, { words: [...wf.words, kata] });
+        return reply(
+          `✅ Kata ditambahkan (${hasil.words.length}/${WORDFILTER_MAX_WORDS}).\nStatus filter: *${hasil.enabled ? 'ON' : 'OFF'}*.`,
+        );
+      }
+
+      if (sub === 'del' || sub === 'hapus' || sub === 'remove') {
+        const kata = sisa.toLowerCase();
+        if (!kata) {
+          return reply('Format: .wordfilter del <kata>\nContoh: .wordfilter del judi');
+        }
+        const wf = getWordFilter(m.chat);
+        if (!wf.words.includes(kata)) {
+          return reply(`Kata "${kata}" tidak ada di daftar.\nLihat: .wordfilter list`);
+        }
+        const hasil = setWordFilter(m.chat, { words: wf.words.filter((w) => w !== kata) });
+        return reply(`🗑️ Kata "${kata}" dihapus. Sisa ${hasil.words.length} kata.`);
+      }
+
+      return reply(`Perintah tidak dikenal.\n${helpWordfilter}`);
     }
 
     // ================= PUNISHMENT ENGINE =================
