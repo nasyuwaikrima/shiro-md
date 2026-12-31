@@ -30,6 +30,11 @@ import {
   getAfkStatus,
   setAfkStatus,
   clearAfkStatus,
+  setWhitelist,
+  getWhitelist,
+  addToWhitelist,
+  removeFromWhitelist,
+  isWhitelisted,
   listPremiumGroups,
 } from '../lib/groups.js';
 import { analyzeRisk, DEFAULT_SMART_MODERATION } from '../lib/smart-moderation.js';
@@ -2081,6 +2086,88 @@ export async function handle(ctx) {
         `⚠️ Warning aktif @${target.split('@')[0]} (${warningCount(m.chat, target)}):\n` +
           lines.join('\n'),
       );
+    }
+
+    // ================= ANTIDOC (premium grup) =================
+    case 'antidoc': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Antidoc');
+
+      const sub = (args[0] || '').toLowerCase();
+
+      if (!sub || sub === 'status') {
+        const g = getGroup(m.chat);
+        const docMode = g.mediaControl?.document || 'all';
+        return reply(
+          `📄 Antidoc: *${docMode === 'off' ? 'AKTIF' : docMode === 'admin' ? 'ADMIN SAJA' : 'NONAKTIF'}*\n\n` +
+            `Mode:\n◉ .antidoc on — hapus dokumen dari non-admin\n◉ .antidoc admin — hanya admin yang boleh kirim\n◉ .antidoc off — matikan`,
+        );
+      }
+
+      if (sub === 'on') {
+        setMediaControl(m.chat, 'document', 'off');
+        return reply('✅ Antidoc ON — dokumen dari non-admin akan dihapus.');
+      }
+
+      if (sub === 'admin') {
+        setMediaControl(m.chat, 'document', 'admin');
+        return reply('✅ Antidoc ADMIN — hanya admin yang boleh kirim dokumen.');
+      }
+
+      if (sub === 'off') {
+        setMediaControl(m.chat, 'document', 'all');
+        return reply('❌ Antidoc OFF — dokumen diizinkan untuk semua.');
+      }
+
+      return reply('Format: .antidoc on | admin | off');
+    }
+
+    // ================= WHITELIST (premium grup) =================
+    case 'whitelist': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Whitelist');
+
+      const sub = (args[0] || '').toLowerCase();
+
+      if (!sub || sub === 'list') {
+        const list = getWhitelist(m.chat);
+        if (!list.length) {
+          return reply('Belum ada yang di-whitelist.\nTambah: .whitelist add @user');
+        }
+        return reply(
+          `📋 Whitelist (${list.length}):\n` +
+            list.map((j, i) => `${i + 1}. @${j.split('@')[0]}`).join('\n'),
+        );
+      }
+
+      if (sub === 'add') {
+        const target = resolveTarget();
+        if (!target) return reply('Siapa yang mau di-whitelist? @tag, reply, atau nomor.');
+        if (isWhitelisted(m.chat, target)) {
+          return reply('Sudah di-whitelist.');
+        }
+        addToWhitelist(m.chat, target);
+        return reply(`✅ @${target.split('@')[0]} di-whitelist. Pesan dari dia kebal lockdown/jam tenang.`);
+      }
+
+      if (sub === 'del' || sub === 'remove' || sub === 'hapus') {
+        const target = resolveTarget();
+        if (!target) return reply('Siapa yang mau dihapus? @tag, reply, atau nomor.');
+        if (!isWhitelisted(m.chat, target)) {
+          return reply('Tidak ada di whitelist.');
+        }
+        removeFromWhitelist(m.chat, target);
+        return reply(`🗑️ @${target.split('@')[0]} dihapus dari whitelist.`);
+      }
+
+      if (sub === 'clear') {
+        setWhitelist(m.chat, []);
+        return reply('🗑️ Whitelist dikosongkan.');
+      }
+
+      return reply('Format:\n◉ .whitelist list\n◉ .whitelist add @user\n◉ .whitelist del @user\n◉ .whitelist clear');
     }
 
     // ================= WELCOME CUSTOM (premium grup) =================
