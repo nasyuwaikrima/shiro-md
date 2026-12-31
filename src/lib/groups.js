@@ -23,6 +23,27 @@ function save() {
   store.write(db);
 }
 
+function clonePlain(v) {
+  return v && typeof v === 'object' && !Array.isArray(v) ? structuredClone(v) : v;
+}
+
+function mergeLayer(out, layer) {
+  for (const [k, v] of Object.entries(layer || {})) {
+    if (!(k in out)) {
+      out[k] = clonePlain(v);
+      continue;
+    }
+    const cur = out[k];
+    if (v && typeof v === 'object' && !Array.isArray(v) &&
+      cur && typeof cur === 'object' && !Array.isArray(cur)) {
+      out[k] = mergeLayer({ ...cur }, v);
+    } else {
+      out[k] = clonePlain(v);
+    }
+  }
+  return out;
+}
+
 /** Data grup — dibuat otomatis (tier free) kalau belum ada. */
 export function getGroup(id) {
   if (!db[id]) {
@@ -194,6 +215,46 @@ export function setEntrySecurity(id, patch) {
   g.entrySecurity = sanitizeEntrySecurity(merged);
   save();
   return g.entrySecurity;
+}
+
+/** Gabungan config berjenjang dengan merge objek nested (mediaControl,
+ * punishment, entrySecurity) — overlay parsial tidak menghapus key lain. */
+export function mergeConfigLayers(...layers) {
+  return layers.reduce((acc, layer) => mergeLayer(acc, layer), {});
+}
+
+/** Apply policy penuh ke config dasar grup (dipakai policy engine M9). */
+export function applyGroupPolicy(id, policy) {
+  const g = getGroup(id);
+  const p = policy && typeof policy === 'object' && !Array.isArray(policy) ? policy : {};
+  g.antilink = p.antilink === true;
+  g.antilinkStrict = g.antilink && p.antilinkStrict === true;
+  g.antispam = p.antispam === true;
+  g.antiflood = p.antiflood === true;
+  g.punishment = null;
+  if (p.punishment && typeof p.punishment === 'object') {
+    g.punishment = parsePunishment(
+      `warn:${p.punishment.warn} mute:${p.punishment.mute} kick:${p.punishment.kick}`,
+    );
+  }
+  g.mediaControl = {};
+  if (p.mediaControl && typeof p.mediaControl === 'object' && !Array.isArray(p.mediaControl)) {
+    for (const [k, v] of Object.entries(p.mediaControl)) {
+      if (MEDIA_CONTROL_KEYS.includes(k) && (v === 'admin' || v === 'off')) {
+        g.mediaControl[k] = v;
+      }
+    }
+  }
+  g.customWelcome = p.customWelcome ? String(p.customWelcome).slice(0, 1500) : null;
+  g.customGoodbye = p.customGoodbye ? String(p.customGoodbye).slice(0, 1500) : null;
+  g.quietStart = Number.isInteger(p.quietStart) && p.quietStart >= 0 && p.quietStart <= 23 ? p.quietStart : null;
+  g.quietEnd = Number.isInteger(p.quietEnd) && p.quietEnd >= 0 && p.quietEnd <= 23 ? p.quietEnd : null;
+  g.botMode = p.botMode === 'admin' ? 'admin' : 'all';
+  g.rules = p.rules ? String(p.rules).slice(0, 1500) : null;
+  g.locked = p.locked === true;
+  g.entrySecurity = p.entrySecurity ? sanitizeEntrySecurity(p.entrySecurity) : null;
+  save();
+  return getGroup(id);
 }
 
 /** Parser ".setpunishment warn:1 mute:3 kick:5" → objek atau null. */
