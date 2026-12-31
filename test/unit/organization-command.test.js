@@ -224,7 +224,7 @@ test('.org info → struktur & belum terdaftar', async () => {
   assert.match(sudah.sent.reply[0], /WS Info/);
 });
 
-test('.org set antilink on → overlay aktif; .org hapus via set kosong', async () => {
+test('.org set antilink on → overlay aktif; hapus via value `-`', async () => {
   const GID_SET = '1203632@g.us';
   const o = org.createOrganization('Org Set', '628999');
   assert.ok(o);
@@ -238,15 +238,98 @@ test('.org set antilink on → overlay aktif; .org hapus via set kosong', async 
   assert.match(on.sent.reply[0], /tersimpan/);
   assert.equal(org.getGroupConfig(GID_SET).antilink, true);
 
-  // set tanpa value = hapus key → kembali ke basis groups.json (false)
-  const hapus = buatCtx({ ...ctxChat, args: ['set', 'antilink'] });
+  // M21: hapus eksplisit via `-` → kembali ke basis groups.json (false)
+  const hapus = buatCtx({ ...ctxChat, args: ['set', 'antilink', '-'] });
   await orgCmd.handle(hapus.ctx);
+  assert.match(hapus.sent.reply[0], /dihapus/);
   assert.equal(org.getGroupConfig(GID_SET).antilink, false);
 
-  // set angka tersimpan sebagai number
-  const angka = buatCtx({ ...ctxChat, args: ['set', 'tagLimit', '3'] });
+  // M21: key angka (jam) tersimpan sebagai number
+  const angka = buatCtx({ ...ctxChat, args: ['set', 'quietStart', '22'] });
   await orgCmd.handle(angka.ctx);
-  assert.equal(org.getGroupConfig(GID_SET).tagLimit, 3);
+  assert.equal(org.getGroupConfig(GID_SET).quietStart, 22);
+});
+
+test('M21: .org set tanpa argumen → bantuan key & nilai lengkap', async () => {
+  const { ctx, sent } = buatCtx({ args: ['set'] });
+  await orgCmd.handle(ctx);
+  const teks = sent.reply[0];
+  assert.match(teks, /Key & nilai yang tersedia/);
+  assert.match(teks, /antilinkStrict/);
+  assert.match(teks, /punishment/);
+  assert.match(teks, /Hapus key/);
+  // arah ke command khusus untuk key bersarang / basis-only
+  assert.match(teks, /\.mediacontrol/);
+  assert.match(teks, /\.grouplock/);
+});
+
+test('M21: key tak dikenal ditolak + daftar key; key command khusus diarahkan', async () => {
+  const GID_KEY = '1203635@g.us';
+  const o = org.createOrganization('Org Key', '628999');
+  const ws = o && org.addWorkspace(o.id, 'WS Key', '628999');
+  if (ws) org.addGroup(ws.id, GID_KEY, 'Grup Uji');
+  const ctxChat = { m: { chat: GID_KEY, key: { id: 'x' } } };
+
+  const asing = buatCtx({ ...ctxChat, args: ['set', 'foo', 'on'] });
+  await orgCmd.handle(asing.ctx);
+  assert.match(asing.sent.reply[0], /tidak dikenal/);
+  assert.match(asing.sent.reply[0], /antilink/);
+
+  // key bersarang / basis-only → diarahkan ke command khusus, bukan disimpan
+  const nested = buatCtx({ ...ctxChat, args: ['set', 'mediaControl', 'image', 'off'] });
+  await orgCmd.handle(nested.ctx);
+  assert.match(nested.sent.reply[0], /\.mediacontrol/);
+  // tetap objek kosong bawaan — tidak ada overlay yang tersimpan
+  assert.deepEqual(org.getGroupConfig(GID_KEY).mediaControl, {});
+
+  const lock = buatCtx({ ...ctxChat, args: ['set', 'locked', 'on'] });
+  await orgCmd.handle(lock.ctx);
+  assert.match(lock.sent.reply[0], /\.grouplock/);
+});
+
+test('M21: value tidak diisi → bantuan key itu; nilai invalid ditolak dengan contoh', async () => {
+  const GID_VAL = '1203636@g.us';
+  const o = org.createOrganization('Org Val', '628999');
+  const ws = o && org.addWorkspace(o.id, 'WS Val', '628999');
+  if (ws) org.addGroup(ws.id, GID_VAL, 'Grup Uji');
+  const ctxChat = { m: { chat: GID_VAL, key: { id: 'x' } } };
+
+  // value kosong = bantuan (bukan hapus diam-diam) — config tak berubah
+  const kosong = buatCtx({ ...ctxChat, args: ['set', 'antiflood'] });
+  await orgCmd.handle(kosong.ctx);
+  assert.match(kosong.sent.reply[0], /Key \*antiflood\*/);
+  assert.match(kosong.sent.reply[0], /on \| off/);
+  assert.equal(org.getGroupConfig(GID_VAL).antiflood, false);
+
+  const salah = buatCtx({ ...ctxChat, args: ['set', 'antiflood', 'mungkin'] });
+  await orgCmd.handle(salah.ctx);
+  assert.match(salah.sent.reply[0], /harus on \| off/);
+
+  const jamSalah = buatCtx({ ...ctxChat, args: ['set', 'quietStart', '99'] });
+  await orgCmd.handle(jamSalah.ctx);
+  assert.match(jamSalah.sent.reply[0], /jam 0-23/);
+});
+
+test('M21: punishment string → objek ambang; case-insensitive key', async () => {
+  const GID_PUN = '1203637@g.us';
+  const o = org.createOrganization('Org Pun', '628999');
+  const ws = o && org.addWorkspace(o.id, 'WS Pun', '628999');
+  if (ws) org.addGroup(ws.id, GID_PUN, 'Grup Uji');
+  const ctxChat = { m: { chat: GID_PUN, key: { id: 'x' } } };
+
+  const pun = buatCtx({ ...ctxChat, args: ['set', 'punishment', 'warn:2', 'mute:4', 'kick:6'] });
+  await orgCmd.handle(pun.ctx);
+  assert.match(pun.sent.reply[0], /tersimpan/);
+  assert.deepEqual(org.getGroupConfig(GID_PUN).punishment, { warn: 2, mute: 4, kick: 6 });
+
+  const punSalah = buatCtx({ ...ctxChat, args: ['set', 'punishment', 'warn:9', 'mute:1'] });
+  await orgCmd.handle(punSalah.ctx);
+  assert.match(punSalah.sent.reply[0], /urut naik/);
+
+  // key case-insensitive → tersimpan dengan nama kanonik
+  const casing = buatCtx({ ...ctxChat, args: ['set', 'antilinkstrict', 'on'] });
+  await orgCmd.handle(casing.ctx);
+  assert.equal(org.getGroupConfig(GID_PUN).antilinkStrict, true);
 });
 
 test('.org set di grup tak terdaftar → ditolak', async () => {

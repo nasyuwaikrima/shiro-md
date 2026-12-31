@@ -31,7 +31,7 @@ import {
 } from '../lib/organization.js';
 import { box } from '../lib/style.js';
 import { hasEntitlement } from '../lib/subscription.js';
-import { ensureShiroId, getShiroId, findByShiroId } from '../lib/groups.js';
+import { ensureShiroId, getShiroId, findByShiroId, parsePunishment } from '../lib/groups.js';
 import { findNameByJid, findUserByRef } from '../lib/users.js';
 import { isShiroUserId } from '../lib/shiro-ids.js';
 
@@ -47,13 +47,13 @@ const BANTUAN = [
   '◉ .org lepas [grup] — lepaskan grup',
   '◉ .org info [grup] — struktur & peranmu',
   '◉ .org config [grup] — config efektif grup',
-  '◉ .org set <key> <value> — config (DM: .org set <grup> <key> <value>)',
-  '◉ .org setws <key> <value> — semua grup di workspace (DM: + <ws>)',
-  '◉ .org setorg <key> <value> — semua grup di organisasi (DM: + <org>)',
+  '◉ .org set — daftar key & nilai config (set: .org set <key> <value>)',
+  '◉ .org setws — config workspace (DM: .org setws <ws> <key> <value>)',
+  '◉ .org setorg — config organisasi (DM: .org setorg <org> <key> <value>)',
   '◉ .org owner <org> <nomor|shiro-us-id> — transfer owner (owner bot)',
   '',
   'Ref grup: ID `shiro-grb-*` (lihat *.id* di grup) / JID / nama terdaftar.',
-  'Config berjenjang: grup > workspace > organisasi. Nilai: on/off, angka, teks.',
+  'Config berjenjang: grup > workspace > organisasi. Key lengkap: .org set.',
 ];
 
 const LEVEL = {
@@ -128,19 +128,105 @@ async function tolak(ctx, pesan) {
   return true;
 }
 
-/** on/off → boolean, angka → number, kosong → null (hapus key). */
-function parseValue(tokens) {
+// M21: registry key config yang bisa di-set via .org set — satu sumber
+// untuk bantuan & validasi. Key di luar registry ditolak (fail-closed)
+// supaya tidak muncul config hantu yang tidak dibaca fitur mana pun.
+const CONFIG_DOC = [
+  { key: 'antilink', tipe: 'bool', nilai: 'on | off', contoh: 'on', ket: 'Hapus link grup WhatsApp dari non-admin' },
+  { key: 'antilinkStrict', tipe: 'bool', nilai: 'on | off', contoh: 'on', ket: 'Antilink hapus semua tautan, bukan hanya link grup' },
+  { key: 'antispam', tipe: 'bool', nilai: 'on | off', contoh: 'on', ket: 'Hapus pesan berulang (3x sama dalam 30 detik)' },
+  { key: 'antiflood', tipe: 'bool', nilai: 'on | off', contoh: 'on', ket: 'Batas 8 pesan per 10 detik per member' },
+  { key: 'punishment', tipe: 'punishment', nilai: 'warn:N mute:N kick:N', contoh: 'warn:1 mute:3 kick:5', ket: 'Ambang hukuman berdasar jumlah warning — mute:N = mute saat warning ke-N' },
+  { key: 'customWelcome', tipe: 'teks', nilai: '<teks>', contoh: 'Selamat datang {user}!', ket: 'Pesan welcome — placeholder {user} {grup} {total}' },
+  { key: 'customGoodbye', tipe: 'teks', nilai: '<teks>', contoh: 'Sampai jumpa {user}!', ket: 'Pesan goodbye — placeholder {user} {grup} {total}' },
+  { key: 'rules', tipe: 'teks', nilai: '<teks>', contoh: '1. Dilarang spam 2. Dilarang link', ket: 'Peraturan grup — dikirim saat member baru masuk' },
+  { key: 'quietStart', tipe: 'jam', nilai: '0-23', contoh: '22', ket: 'Jam mulai tenang — pasangan quietEnd' },
+  { key: 'quietEnd', tipe: 'jam', nilai: '0-23', contoh: '6', ket: 'Jam selesai tenang — boleh lewat tengah malam (22-6)' },
+];
+
+// Key yang tidak di-set lewat .org set: strukturnya bersarang atau hanya
+// dibaca dari basis groups.json — overlay organisasi tidak efektif.
+const CONFIG_COMMAND = [
+  { aliases: ['mediacontrol'], label: 'Kontrol media', cmd: '.mediacontrol <jenis> <all|admin|off>' },
+  { aliases: ['entrysecurity'], label: 'Keamanan member masuk', cmd: '.entrysecurity verification|restrict|cooldown|antiraid|threshold|window' },
+  { aliases: ['smartmoderation'], label: 'Smart moderation', cmd: '.smartmod on|off|ai|escalate|threshold' },
+  { aliases: ['locked'], label: 'Kunci config grup', cmd: '.grouplock on|off' },
+  { aliases: ['botmode'], label: 'Mode bot (mutebot)', cmd: '.mutebot on|off' },
+  { aliases: ['tier', 'premiumuntil'], label: 'Langganan grup (tier)', cmd: '.setgroupprem <durasi|perm> — owner bot' },
+];
+
+const BOOL_ON = /^(on|aktif|nyala|true)$/i;
+const BOOL_OFF = /^(off|mati|false)$/i;
+
+/**
+ * M21: validasi nilai sesuai tipe key. `-` menghapus key (kembali ke
+ * layer di bawahnya). Return { nilai } atau { error } berisi penjelasan
+ * nilai yang valid — pesan error selalu membawa contoh.
+ */
+function validasiNilai(doc, tokens, prefix) {
   const raw = tokens.join(' ').trim();
-  if (/^(on|aktif|nyala)$/i.test(raw)) return true;
-  if (/^(off|mati)$/i.test(raw)) return false;
-  if (/^-?\d+$/.test(raw)) return parseInt(raw, 10);
-  return raw || null;
+  if (raw === '-') return { nilai: null };
+  if (doc.tipe === 'punishment') {
+    const parsed = parsePunishment(raw);
+    return parsed
+      ? { nilai: parsed }
+      : {
+          error:
+            `Format punishment: *${doc.nilai}*\nContoh: ${prefix}${doc.key} ${doc.contoh}\n` +
+            'Harus urut naik warn ≤ mute ≤ kick.',
+        };
+  }
+  if (doc.tipe === 'bool') {
+    if (BOOL_ON.test(raw)) return { nilai: true };
+    if (BOOL_OFF.test(raw)) return { nilai: false };
+    return {
+      error: `Nilai *${doc.key}* harus ${doc.nilai}.\nContoh: ${prefix}${doc.key} on · Hapus: ${prefix}${doc.key} -`,
+    };
+  }
+  if (doc.tipe === 'jam') {
+    const n = Number(raw);
+    if (/^\d{1,2}$/.test(raw) && Number.isInteger(n) && n >= 0 && n <= 23) return { nilai: n };
+    return { error: `Nilai *${doc.key}* harus jam ${doc.nilai}.\nContoh: ${prefix}${doc.key} ${doc.contoh}` };
+  }
+  if (!raw) {
+    return { error: `Nilai *${doc.key}* harus ${doc.nilai}.\nContoh: ${prefix}${doc.key} ${doc.contoh}` };
+  }
+  return { nilai: raw };
+}
+
+/** Bantuan per key — ditampilkan saat value tidak diisi. */
+function bantuanKey(doc, prefix) {
+  return [
+    `Key *${doc.key}* — ${doc.ket}`,
+    `Nilai: ${doc.nilai}`,
+    `Contoh: ${prefix}${doc.key} ${doc.contoh}`,
+    `Hapus key: ${prefix}${doc.key} -`,
+  ].join('\n');
+}
+
+/** Bantuan lengkap .org set — daftar semua key + nilai + arah command khusus. */
+function bantuanConfig(prefix) {
+  return [
+    '⚙️ *Config Organisasi*',
+    `Format: ${prefix}<key> <value>`,
+    `Contoh: ${prefix}antilink on`,
+    '',
+    '*Key & nilai yang tersedia:*',
+    ...CONFIG_DOC.map((d) => `◉ *${d.key}* — ${d.nilai}\n   ${d.ket}`),
+    '',
+    `*Hapus key* (kembali ke layer di bawahnya): nilai \`-\` — contoh: ${prefix}antilink -`,
+    '',
+    '*Pengaturan lain lewat command khusus:*',
+    ...CONFIG_COMMAND.map((c) => `◉ ${c.label}: ${c.cmd}`),
+  ].join('\n');
 }
 
 function ringkasConfig(config) {
   const entri = Object.entries(config);
   if (!entri.length) return '(kosong)';
-  return entri.map(([k, v]) => `◉ ${k}: ${v}`).join('\n');
+  return entri
+    .map(([k, v]) => `◉ ${k}: ${v !== null && typeof v === 'object' ? JSON.stringify(v) : v}`)
+    .join('\n');
 }
 
 async function daftar(ctx) {
@@ -538,16 +624,49 @@ async function setConfig(ctx, level) {
     return tolak(ctx, `Config *${LEVEL[level].label}* hanya untuk ${minRank >= 2 ? 'owner organisasi' : 'admin workspace / owner organisasi'}.`);
   }
 
+  const hint = ctx.isGroup ? '' : kind === 'grup' ? '<grup> ' : kind === 'ws' ? '<ws> ' : '<org> ';
+  const prefix = `.org ${level} ${hint}`;
+
   if (!key) {
-    const hint = ctx.isGroup ? '' : kind === 'grup' ? '<grup> ' : kind === 'ws' ? '<ws> ' : '<org> ';
-    await ctx.reply(`Format: *.org ${level} ${hint}<key> <value>*\nContoh: .org ${level} ${hint}antilink on`);
+    await ctx.reply(bantuanConfig(prefix));
+    return true;
+  }
+
+  // M21: key dikenal lewat registry (case-insensitive; segment pertama
+  // untuk notasi nested seperti mediaControl.image) — selain itu ditolak
+  // supaya tidak ada config hantu yang tak dibaca fitur mana pun.
+  const keyCek = key.split('.')[0].toLowerCase();
+  const cmdKhusus = CONFIG_COMMAND.find((c) => c.aliases.includes(keyCek));
+  if (cmdKhusus) {
+    await ctx.reply(`Config *${key}* tidak diatur di sini — pakai command khusus:\n◉ ${cmdKhusus.cmd}`);
+    return true;
+  }
+  const doc = CONFIG_DOC.find((d) => d.key.toLowerCase() === keyCek);
+  if (!doc) {
+    await ctx.reply(
+      `Key config *${key}* tidak dikenal.\n` +
+        `Key tersedia: ${CONFIG_DOC.map((d) => d.key).join(', ')}.\n` +
+        `Bantuan lengkap: ${prefix.trim()} (tanpa argumen).`,
+    );
+    return true;
+  }
+
+  // M21: value kosong = bantuan key itu (bukan hapus diam-diam); hapus
+  // eksplisit lewat nilai `-`.
+  if (!values.length) {
+    await ctx.reply(bantuanKey(doc, prefix));
+    return true;
+  }
+  const valid = validasiNilai(doc, values, prefix);
+  if (valid.error) {
+    await ctx.reply(valid.error);
     return true;
   }
 
   const update =
     kind === 'org' ? updateOrgConfig : kind === 'ws' ? updateWorkspaceConfig : updateGroupConfig;
 
-  const hasil = update(target, { [key]: parseValue(values) });
+  const hasil = update(target, { [doc.key]: valid.nilai });
   if (hasil === null) {
     await ctx.reply('Gagal menyimpan config.');
     return true;
@@ -560,7 +679,11 @@ async function setConfig(ctx, level) {
     : kind === 'grup'
       ? `\n\n${ringkasConfig(getGroupConfig(target))}`
       : '';
-  await ctx.reply(`✅ Config *${key}* (${label}) tersimpan.${ekor}`);
+  await ctx.reply(
+    valid.nilai === null
+      ? `✅ Config *${doc.key}* (${label}) dihapus — kembali ke layer di bawahnya.${ekor}`
+      : `✅ Config *${doc.key}* (${label}) tersimpan.${ekor}`,
+  );
   return true;
 }
 

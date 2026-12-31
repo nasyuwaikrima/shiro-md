@@ -77,6 +77,28 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **Bantuan Nilai & Validasi Config — M21**:
+  - **Registry key `.org set`**: `CONFIG_DOC` di `commands/organization.js`
+    jadi satu sumber bantuan & validasi — 10 key (antilink, antilinkStrict,
+    antispam, antiflood, punishment, customWelcome, customGoodbye, rules,
+    quietStart, quietEnd). Key tak dikenal ditolak (fail-closed — tidak ada
+    config hantu); key bersarang/basis-only (mediaControl, entrySecurity,
+    smartModeration, locked, botMode, tier) diarahkan ke command khusus.
+  - **Bantuan sadar nilai**: `.org set` tanpa argumen → daftar key + nilai +
+    arti + contoh + arah command khusus; value tidak diisi → bantuan key itu;
+    nilai invalid → error dengan format valid + contoh. Hapus key kini eksplisit
+    via `-` (sebelumnya: value kosong menghapus diam-diam).
+  - **Punishment ter-parse**: `.org set punishment warn:1 mute:3 kick:5` →
+    objek ambang (sebelumnya string tersimpan tapi diabaikan engine).
+  - **Sweep bantuan nilai**: ±25 pesan di group.js/owner.js/utility.js kini
+    memuat nilai valid + arti + contoh saat value kosong/invalid (mutebot,
+    antilink, setpunishment, grouplock, joinapproval, entrysecurity ×6,
+    smartmod ×3, permission ×2, announce cancel, policy ×4, analytics ×2,
+    audit, quietset/quietaku, tr, addowner, ban).
+  - **`.ban` ketat**: token mirip durasi tapi invalid (`7dx`) ditolak dengan
+    format — tidak lagi diam-diam jadi alasan + ban permanen.
+  - `ringkasConfig` merender nilai objek sebagai JSON — punishment/
+    mediaControl tidak tampil `[object Object]` lagi.
 - **Identitas SHIRO — M20: Nama dari Riwayat Pesan**:
   - **Fallback riwayat store**: welcome/goodbye/promote/demote yang
     record usernya belum punya nama sekarang men-scan pushName dari
