@@ -74,6 +74,13 @@ Data user/ban/grup ada di `data/*.json` (LID-aware, atomic write).
 Key AI via env `NVIDIA_API_KEY` (fallback `src/config.js`);
 lokasi data di-override `SHIRO_DATA_DIR` (dipakai test).
 
+Owner Center read-only (M16) via env `OWNER_CENTER_TOKEN` (wajib, min 8
+karakter — tanpa token fitur mati/fail-closed), opsional
+`OWNER_CENTER_HOST` (default `127.0.0.1` — loopback only) dan
+`OWNER_CENTER_PORT` (default `8787`). Buka `http://host:port/?token=...`;
+API `/api/*` pakai header `Authorization: Bearer <token>`. Hanya method
+GET — dashboard tidak pernah menulis data.
+
 ```bash
 npm test         # node --test — fondasi ekonomi/ban/grup/game/registry
 ```

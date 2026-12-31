@@ -81,6 +81,16 @@ export const nvidiaApiKey = process.env.NVIDIA_API_KEY || '';
 /** Model: cepat + kuat Bahasa Indonesia, pas untuk persona Shiro. */
 export const nvidiaModel = 'z-ai/glm-5.3-flash';
 
+/**
+ * Owner Center read-only (M16) — dashboard web monitoring.
+ * TOKEN kosong = fitur MATI (fail-closed) — tidak ada default token.
+ * Host default loopback: dashboard tidak pernah terekspos jaringan
+ * kecuali OWNER_CENTER_HOST diset eksplisit oleh operator.
+ */
+export const ownerCenterToken = process.env.OWNER_CENTER_TOKEN || '';
+export const ownerCenterHost = process.env.OWNER_CENTER_HOST || '127.0.0.1';
+export const ownerCenterPort = Number(process.env.OWNER_CENTER_PORT || 8787);
+
 /** Pesan error standar. */
 export const mess = {
   owner: 'Maaf hanya untuk owner bot',

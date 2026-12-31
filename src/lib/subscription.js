@@ -108,6 +108,14 @@ export function createSubscription(data) {
   return db[id];
 }
 
+/** Semua subscription (terbaru diupdate dulu) — sumber Owner Center (M16). */
+export function listSubscriptions(limit = 200) {
+  const n = Math.min(Math.max(1, Number(limit) || 200), 500);
+  return Object.values(db)
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+    .slice(0, n);
+}
+
 export function getSubscription(id) {
   return db[id] || null;
 }
