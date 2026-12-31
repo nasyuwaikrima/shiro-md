@@ -4,7 +4,7 @@
 - **Agent ID**: opencode-sesi-20261230
 - **Start Time**: 2026-12-30 11:15:00
 - **Current Pillar**: Pillar 03 — Multi-Group Management
-- **Current Task**: SHIRO Group Control Post Phase 7 — M8–M15 selesai; Fase 02 tuntas kecuali welcome adaptif (AI, ditahan); Fase 03 tuntas
+- **Current Task**: M8–M16 selesai — Group Control tuntas + Owner Center read-only (Fase 04 tahap 1); sisa roadmap: command proxy, payment gateway (terakhir), AI (ditahan)
 - **Progress Percentage**: 98%
 - **Completed Sub-tasks**:
   - [x] **M8 Entry Security & Anti-Raid** — join approval, verifikasi member, anti-raid, join cooldown, new member restriction, audit `data/entry.json`, event `group.join-request`
@@ -15,6 +15,7 @@
   - [x] **M13 Group Health Score** — `.grouphealth` skor 0–100 (proteksi/stabilitas/moderasi/risiko) + saran; sumber agregat M10, tanpa data baru
   - [x] **M14 Admin Activity Audit** — `.audit [hari]` agregasi insiden per admin + aksi sistem terpisah; sumber `incidents.json`, tanpa store baru
   - [x] **M15 Silent Group Experience (Fase 02)** — kartu batch per event participants (anti-spam bot), jam tenang per-user `.quietaku` + reminder ditunda (bukan dibuang); sisa: welcome adaptif (AI)
+  - [x] **M16 Owner Center Read-Only (Fase 04 tahap 1)** — `src/center/` node:http tanpa dependency, auth Bearer timing-safe, fail-closed tanpa token, GET-only + CSP, endpoint status/groups/subscriptions/incidents/analytics + dashboard self-contained
   - [x] Data layer organization.js — CRUD + lookup + removeGroup + config berjenjang (org → ws → grup)
   - [x] `ctx.organization` di handler
   - [x] Command `.org`: daftar/buat/ws/grup/lepas/info/config/set/setws/setorg
@@ -63,7 +64,7 @@
 | 01 — Guardian Security System | 99% | Antilink + eskalasi, incident log, security overview, recovery (M12), health score (M13). Sisa: anti-spam pola. |
 | 02 — Silent Group Experience | 85% | Pacing, welcome/goodbye, jam tenang grup+user (M15), kartu batch anti-spam, preferensi .senyap jalan. Sisa: welcome adaptif (ranah AI — ditahan). |
 | 03 — Multi-Group Management | 100% | Data layer org→ws→grup, command `.org` lengkap, config berjenjang, template policy (M9), statistik per grup (M10), audit aktivitas admin (M14), role granular (Phase 5). |
-| 04 — Owner Control Center | 10% | Desain UI konsep. Butuh database & API. |
+| 04 — Owner Control Center | 45% | Dashboard read-only jalan (M16): node:http tanpa dependency, auth Bearer timing-safe, GET-only, 5 endpoint + dashboard. Sisa: command proxy (jalur tulis), monitoring real-time. |
 | 05 — Premium & Subscription Engine | 95% | **M1–M7 jalan**: katalog, core, enforcement, command pelanggan, billing manual, automation, migrasi legacy (`.submigrate`). Sisa: payment gateway (sengaja terakhir, tinggal tambah order source `gateway`). |
 | 06 — Community Intelligence | 5% | Konseptual. Butuh metrics & reporting. |
 | 07 — Automation Center | 0% | Konseptual. |

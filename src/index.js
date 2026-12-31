@@ -40,7 +40,10 @@ import { connectionMonitor } from './core/connection.js';
 import { installProcessGuards, markRunning, onShutdown, shutdown, runtime } from './core/lifecycle.js';
 import { createLogger } from './infrastructure/logger/logger.js';
 import { classifyError } from './errors/index.js';
-import { botName } from './config.js';
+import {
+  botName, ownerCenterToken, ownerCenterHost, ownerCenterPort,
+} from './config.js';
+import { createOwnerCenter } from './center/server.js';
 
 const log = createLogger('main');
 
@@ -60,6 +63,24 @@ log.info('socket siap — event terpasang', { state: runtime.state });
 
 // Antrean preview desain pesan → WhatsApp owner (data/previews/*.json).
 startPreviewQueue(sock);
+
+// ---- Owner Center read-only (M16) ----
+// Matang TOTAL tanpa OWNER_CENTER_TOKEN (fail-closed) — tidak ada default
+// token. Default bind loopback; ekspos ke jaringan hanya lewat
+// OWNER_CENTER_HOST eksplisit. Hanya GET — tidak ada jalur tulis.
+if (ownerCenterToken) {
+  const center = createOwnerCenter({
+    token: ownerCenterToken,
+    host: ownerCenterHost,
+    port: ownerCenterPort,
+  });
+  center
+    .start()
+    .catch((e) => log.error('Owner Center gagal start — bot tetap jalan', { error: e }));
+  onShutdown(() => center.close(), 'owner-center');
+} else {
+  log.info('Owner Center nonaktif — set OWNER_CENTER_TOKEN untuk aktivasi');
+}
 
 // ---- Message processing engine (Phase 02) ----
 // Penerimaan event dipisah dari eksekusi: normalisasi → store → dedupe →

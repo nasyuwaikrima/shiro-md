@@ -402,6 +402,11 @@ export function effectiveBotMode(id) {
   return 'all';
 }
 
+/** Semua ID grup dalam db — sumber data Owner Center read-only (M16). */
+export function listGroupIds() {
+  return Object.keys(db);
+}
+
 /** Grup premium jalur LEGACY (tier groups.json) — sumber migrasi M7. */
 export function listLegacyPremiumGroups() {
   return Object.entries(db)

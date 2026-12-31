@@ -77,6 +77,25 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **Owner Center — M16: Dashboard Read-Only (Fase 04 tahap 1)**:
+  - **`src/center/`**: server `node:http` + dashboard satu halaman
+    (self-contained, tanpa dependency/aset eksternal). Env
+    `OWNER_CENTER_TOKEN` (min 8 karakter, **fail-closed** — tanpa token
+    server tidak dibuat), `OWNER_CENTER_HOST` (default `127.0.0.1`),
+    `OWNER_CENTER_PORT` (default `8787`).
+  - **Auth**: Bearer token untuk `/api/*` (perbandingan timing-safe
+    sha256); halaman dashboard menerima token via `?token=` sekali lalu
+    pindah ke sessionStorage + bersihkan URL. Query tidak pernah di-log.
+  - **Read-only ditegakkan**: selain GET → 405; tanpa CORS header;
+    `cache-control: no-store` + CSP `default-src 'none'` (connect hanya
+    same-origin). Command proxy (jalur tulis) sengaja belum dibangun.
+  - **Endpoint**: `/api/status` (versi, uptime, memori, connection
+    monitor, queue stats), `/api/groups` (tier, proteksi efektif,
+    guardian, health score), `/api/subscriptions` (+ order pending),
+    `/api/incidents?limit=`, `/api/analytics?days=` — murni koleksi dari
+    sumber yang ada (`listGroupIds`/`listSubscriptions` baru, read-only).
+  - Wiring `index.js`: start setelah socket siap, `onShutdown` close;
+    gagal start tidak mematikan bot.
 - **SHIRO Group Control — M15: Silent Group Experience (Fase 02)**:
   - **Kartu batch anti-spam**: satu event participants dengan banyak
     member (add massal / kick raid / promote ramai) kini terkirim

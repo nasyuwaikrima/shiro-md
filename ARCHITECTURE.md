@@ -196,6 +196,15 @@ ban aktif), metrics counter in-memory, sampler eksternal read-only
 (`scripts/metrics-sampler.js`), soak harness sintetis
 (`scripts/soak-harness.js`).
 
+**Owner Center read-only (M16)**: `src/center/` — server `node:http`
+tanpa dependency baru. Auth Bearer token (timing-safe via sha256),
+fail-closed tanpa `OWNER_CENTER_TOKEN`; default bind loopback, tanpa
+CORS, GET-only (405 selainnya) — belum ada jalur tulis, command proxy
+ditahan. Endpoint: `/api/status|groups|subscriptions|incidents|analytics`
+murni koleksi read-only (`center/api.js`) dari sumber yang sudah ada;
+dashboard satu halaman self-contained (`center/dashboard.js`, CSP
+melarang aset eksternal). Wiring `index.js` + `onShutdown`.
+
 **Silent Group Experience (M15)**: kartu event grup di-`batch` per
 event participants (add massal/raid = satu kartu gabungan, aturan
 sekali per event — anti-spam dari bot sendiri). Jam tenang per-user
@@ -254,7 +263,7 @@ keamanan dahulu, fitur & monetisasi menyusul di fondasi yang sama.
 | 01 Guardian Security | keamanan proaktif & pemulihan otomatis | 99% | anti-spam pola |
 | 02 Silent Group Experience | pengalaman grup tidak mengganggu | 85% | welcome adaptif (ranah AI — ditahan keputusan owner) |
 | 03 Multi-Group Management | penguatan fondasi | 100% | statistik per grup (M10), template config antargrup (M9), audit aktivitas admin (M14), role granular (Phase 5) |
-| 04 Owner Control Center | pengembangan besar | 10% | dashboard web read-only, monitoring real-time, command proxy |
+| 04 Owner Control Center | pengembangan besar | 45% | dashboard read-only jalan (M16); sisa: command proxy (jalur tulis), monitoring real-time (push) |
 | 05 Subscription Engine | monetisasi | 30% | fondasi SHIRO Coin jalan; lanjut M1–M7 (§11) |
 | 06 Intelligence & Automation | ekspansi | 0% | AI moderator, workflow engine, rekomendasi keamanan |
 
