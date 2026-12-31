@@ -196,6 +196,15 @@ ban aktif), metrics counter in-memory, sampler eksternal read-only
 (`scripts/metrics-sampler.js`), soak harness sintetis
 (`scripts/soak-harness.js`).
 
+**Silent Group Experience (M15)**: kartu event grup di-`batch` per
+event participants (add massal/raid = satu kartu gabungan, aturan
+sekali per event — anti-spam dari bot sendiri). Jam tenang per-user
+`.quietaku` (users.js `setQuietUser`/`isUserQuietHours`, WIB, boleh
+lewat tengah malam) menunda reminder langganan ke sweep berikutnya —
+`checkReminders(now, { isQuiet })` menerima predicate injeksi
+(users.js ↔ subscription.js tak boleh saling import). Sisa: welcome
+adaptif (AI).
+
 **Admin Activity Audit (M14)**: `adminAudit()` di `lib/analytics.js` —
 agregasi insiden per actor manusia (`.audit [hari]`); actor sistem
 (guardian/risk_engine/`-`) dihitung terpisah. Tanpa store baru — sumber
@@ -243,7 +252,7 @@ keamanan dahulu, fitur & monetisasi menyusul di fondasi yang sama.
 | Fase | Fokus | Status | Sisa pekerjaan |
 | --- | --- | --- | --- |
 | 01 Guardian Security | keamanan proaktif & pemulihan otomatis | 99% | anti-spam pola |
-| 02 Silent Group Experience | pengalaman grup tidak mengganggu | 65% | quiet hours per-user, dedup notifikasi, welcome adaptif, anti-spam dari bot sendiri |
+| 02 Silent Group Experience | pengalaman grup tidak mengganggu | 85% | welcome adaptif (ranah AI — ditahan keputusan owner) |
 | 03 Multi-Group Management | penguatan fondasi | 100% | statistik per grup (M10), template config antargrup (M9), audit aktivitas admin (M14), role granular (Phase 5) |
 | 04 Owner Control Center | pengembangan besar | 10% | dashboard web read-only, monitoring real-time, command proxy |
 | 05 Subscription Engine | monetisasi | 30% | fondasi SHIRO Coin jalan; lanjut M1–M7 (§11) |

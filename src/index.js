@@ -32,6 +32,7 @@ import {
   expiredGroupsPendingLeave,
   markGroupLeft,
 } from './lib/subscription.js';
+import { isUserQuietHours } from './lib/users.js';
 import { snapshotDataDir, BACKUP_INTERVAL_MS } from './infrastructure/storage/backup-manager.js';
 import { messageDedup as dedup, messageQueue as queue } from './core/message-processing.js';
 import { count as metricsCount } from './infrastructure/metrics/metrics.js';
@@ -169,7 +170,9 @@ const sweeper = setInterval(() => {
   sweepAnalytics();
   sweepIdempotency();
   sweepSubscriptions();
-  for (const [jid, text] of checkReminders()) {
+  // M15: reminder langganan ditunda (bukan dibuang) saat user di jam
+  // tenangnya — sweep berikutnya mencoba lagi karena belum ditandai.
+  for (const [jid, text] of checkReminders(Date.now(), { isQuiet: isUserQuietHours })) {
     sock.sendMessage(jid, { text }).catch(() => {});
   }
   // Kebijakan keluar: langganan Group Pro yang grace-nya lewat tanpa

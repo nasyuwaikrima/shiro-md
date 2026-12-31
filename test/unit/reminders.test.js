@@ -59,6 +59,25 @@ test('grace notice: sekali saat masuk grace, bukan ulang tiap sweep', () => {
   assert.equal(subscription.checkReminders(expired).length, 0);
 });
 
+test('M15: subject dalam jam tenang → reminder ditunda, tidak ditandai terkirim', () => {
+  const sub = aktifkan('r5@test');
+  const now7 = sub.startsAt + 24 * DAY;
+
+  // quiet → skip tanpa menandai notified
+  const quiet = subscription.checkReminders(now7, {
+    isQuiet: (id) => id === 'r5@test',
+  });
+  assert.equal(quiet.length, 0);
+
+  // sweep berikutnya (quiet selesai) → reminder keluar normal
+  const out = subscription.checkReminders(now7);
+  assert.equal(out.length, 1);
+  assert.equal(out[0][0], 'r5@test');
+
+  // sudah ditandai → tidak dobel
+  assert.equal(subscription.checkReminders(now7).length, 0);
+});
+
 test('pending & expired hening; sub lain tetap diingatkan', () => {
   subscription.createSubscription({
     subjectType: 'user', subjectId: 'r3@test', planId: 'individual_monthly',

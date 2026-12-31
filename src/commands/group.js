@@ -97,7 +97,7 @@ import {
   getLockdown,
 } from '../lib/automation.js';
 import fs from 'node:fs';
-import { getUser, toggleMention, pakaiKuotaMingguan } from '../lib/users.js';
+import { getUser, toggleMention, pakaiKuotaMingguan, setQuietUser } from '../lib/users.js';
 import { quotaOf } from '../lib/subscription.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
 import { botName, thumbnail } from '../config.js';
@@ -1891,6 +1891,36 @@ export async function handle(ctx) {
           : '✅ Kamu di-tag lagi oleh .tagall/.hidetag.',
       );
       return true;
+    }
+
+    // ================= JAM TENANG PER-USER (M15) =================
+    case 'quietaku': {
+      const user = getUser(m.sender);
+      const aktif = user?.quietStart != null && user?.quietEnd != null;
+      if (!text) {
+        return reply(
+          'Jam tenang kamu: ' +
+            (aktif ? `${user.quietStart}:00–${user.quietEnd}:00 WIB` : 'OFF') +
+            '\nFormat: .quietaku 22-6 (boleh lewat tengah malam) atau .quietaku off\n' +
+            'Selama jam tenang: reminder/DM non-urgent ditunda ke sweep berikutnya — perintah bot tetap jalan.',
+        );
+      }
+      if (/^(off|hapus|reset)$/i.test(text.trim())) {
+        setQuietUser(m.sender, null, null);
+        return reply('✅ Jam tenang dimatikan — reminder bisa masuk lagi.');
+      }
+      const cocok = text.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/);
+      if (!cocok) return reply('Format: .quietaku 22-6 atau .quietaku off');
+      const mulai = Number(cocok[1]);
+      const selesai = Number(cocok[2]);
+      if (mulai > 23 || selesai > 23 || mulai === selesai) {
+        return reply('Jam harus 0-23 dan mulai ≠ selesai.');
+      }
+      setQuietUser(m.sender, mulai, selesai);
+      return reply(
+        `✅ Jam tenang ${mulai}:00–${selesai}:00 WIB.\n` +
+          'Reminder non-urgent ditunda sampai window ini lewat.',
+      );
     }
 
     default:
