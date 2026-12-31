@@ -77,6 +77,23 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **Owner Center — M17: Command Proxy (Fase 04 tahap 2)**:
+  - **`POST /api/command`** — satu-satunya jalur tulis dashboard,
+    opt-in via `OWNER_CENTER_PROXY=1` (tanpa opt-in → 403). Body
+    `{ text, group? }`, JSON-only, cap 4KB, rate limit 30/menit, satu
+    konkurensi (409).
+  - **Jalur handler asli** (`center/proxy.js`): pesan sintetis
+    sender=owner → `smsg` → `handler` — tidak ada logika command yang
+    diduplikasi, perilaku identik dengan ngetik di WA. Balasan tetap
+    terkirim ke WhatsApp dan di-capture untuk respons web (konten
+    transien feedback seperti card "sedang diproses" disaring).
+  - **Audit**: tiap eksekusi tercatat insiden `center` (ok/failed,
+    actor `owner-center`) — termasuk yang gagal.
+  - Dashboard: panel "Jalankan Command" muncul hanya saat proxy aktif
+    (flag `proxy.enabled` di `/api/status`).
+  - Trust model didokumentasikan: pemegang token = setara owner bot;
+    semua lapisan (loopback default, tanpa CORS, auth timing-safe)
+    tetap berlaku.
 - **Owner Center — M16: Dashboard Read-Only (Fase 04 tahap 1)**:
   - **`src/center/`**: server `node:http` + dashboard satu halaman
     (self-contained, tanpa dependency/aset eksternal). Env

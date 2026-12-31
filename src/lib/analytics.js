@@ -88,7 +88,7 @@ const INFO_INCIDENTS = new Set([
   'join', 'join_request', 'join_approve', 'join_reject', 'join_approval',
   'verify', 'unverify', 'policy', 'config', 'automation',
   'join_cooldown', 'unwarn', 'gunban', 'risk_flag',
-  'bot_demoted', 'bot_removed', 'bot_promoted',
+  'bot_demoted', 'bot_removed', 'bot_promoted', 'center',
 ]);
 
 function moderationTotals(byType) {

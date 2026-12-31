@@ -199,11 +199,19 @@ ban aktif), metrics counter in-memory, sampler eksternal read-only
 **Owner Center read-only (M16)**: `src/center/` — server `node:http`
 tanpa dependency baru. Auth Bearer token (timing-safe via sha256),
 fail-closed tanpa `OWNER_CENTER_TOKEN`; default bind loopback, tanpa
-CORS, GET-only (405 selainnya) — belum ada jalur tulis, command proxy
-ditahan. Endpoint: `/api/status|groups|subscriptions|incidents|analytics`
+CORS. Endpoint: `/api/status|groups|subscriptions|incidents|analytics`
 murni koleksi read-only (`center/api.js`) dari sumber yang sudah ada;
 dashboard satu halaman self-contained (`center/dashboard.js`, CSP
 melarang aset eksternal). Wiring `index.js` + `onShutdown`.
+
+**Command Proxy (M17)**: `POST /api/command` — satu-satunya jalur
+tulis, opt-in via `OWNER_CENTER_PROXY=1` (tanpa itu 403). Eksekusi
+lewat jalur handler ASLI (`smsg` → `handler`, pesan sintetis sender =
+owner) — tidak ada logika command yang diduplikasi; balasan terkirim
+ke WhatsApp DAN di-capture untuk respons web (konten transien feedback
+disaring). Pengaman: auth dulu, body cap 4KB, JSON-only, rate limit
+30/menit, satu konkurensi (409), audit insiden `center` (ok/failed)
+selalu tercatat. Trust model: pemegang token = setara owner.
 
 **Silent Group Experience (M15)**: kartu event grup di-`batch` per
 event participants (add massal/raid = satu kartu gabungan, aturan
@@ -263,7 +271,7 @@ keamanan dahulu, fitur & monetisasi menyusul di fondasi yang sama.
 | 01 Guardian Security | keamanan proaktif & pemulihan otomatis | 99% | anti-spam pola |
 | 02 Silent Group Experience | pengalaman grup tidak mengganggu | 85% | welcome adaptif (ranah AI — ditahan keputusan owner) |
 | 03 Multi-Group Management | penguatan fondasi | 100% | statistik per grup (M10), template config antargrup (M9), audit aktivitas admin (M14), role granular (Phase 5) |
-| 04 Owner Control Center | pengembangan besar | 45% | dashboard read-only jalan (M16); sisa: command proxy (jalur tulis), monitoring real-time (push) |
+| 04 Owner Control Center | pengembangan besar | 70% | dashboard read-only (M16) + command proxy opt-in (M17); sisa: monitoring real-time (push) |
 | 05 Subscription Engine | monetisasi | 30% | fondasi SHIRO Coin jalan; lanjut M1–M7 (§11) |
 | 06 Intelligence & Automation | ekspansi | 0% | AI moderator, workflow engine, rekomendasi keamanan |
 
