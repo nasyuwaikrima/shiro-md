@@ -51,7 +51,10 @@ export function securityReport(chat, now = Date.now(), days = 7) {
     windowDays: days,
     incidents: list.length,
     byType,
-    deleted: list.filter((i) => ['antilink', 'antilink_strict', 'antispam', 'antiflood', 'content'].includes(i.type)).length,
+    deleted: list.filter((i) => [
+      'antilink', 'antilink_strict', 'antispam', 'antispam_ring',
+      'antispam_pola', 'antiflood', 'content',
+    ].includes(i.type)).length,
     warningsGiven: (byType.warn || 0),
     kicks: (byType.kick || 0),
     activeWarnings,

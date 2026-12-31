@@ -77,6 +77,18 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — M18: Anti-Spam Pola (Fase 01 tuntas)**:
+  - **Ring spam terkoordinasi**: teks ternormalisasi (case + spasi)
+    identik dari ≥ 3 member berbeda dalam 60 dtk → `antispam_ring` —
+    menutup celah antispam lama yang hanya menangkap pengulangan
+    per-pengirim. Teks < 15 char tidak terdeteksi (obrolan wajar).
+  - **Pola ekstrem satu pesan**: run huruf ≥ 50 atau ≥ 30 emoji →
+    `antispam_pola`. Pemisah/whitespace/tanda baca tidak dihitung —
+    teks format wajar lolos.
+  - Gate policy `antispam` yang sama (tanpa key policy baru); hukuman
+    lewat pipeline yang ada (warning → mute → kick sesuai ambang),
+    insiden + security report ikut menghitung tipe baru. Deterministik,
+    tanpa AI.
 - **Owner Center — M17: Command Proxy (Fase 04 tahap 2)**:
   - **`POST /api/command`** — satu-satunya jalur tulis dashboard,
     opt-in via `OWNER_CENTER_PROXY=1` (tanpa opt-in → 403). Body

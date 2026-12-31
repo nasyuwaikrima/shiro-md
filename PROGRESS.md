@@ -4,8 +4,8 @@
 - **Agent ID**: opencode-sesi-20261230
 - **Start Time**: 2026-12-30 11:15:00
 - **Current Pillar**: Pillar 03 — Multi-Group Management
-- **Current Task**: M8–M17 selesai — Group Control tuntas + Owner Center (read-only + command proxy); sisa roadmap: payment gateway (terakhir) & AI (ditahan)
-- **Progress Percentage**: 98%
+- **Current Task**: M8–M18 selesai — Group Control tuntas, Fase 01 Guardian 100%, Owner Center (read-only + proxy); sisa roadmap: payment gateway (terakhir) & AI (ditahan)
+- **Progress Percentage**: 99%
 - **Completed Sub-tasks**:
   - [x] **M8 Entry Security & Anti-Raid** — join approval, verifikasi member, anti-raid, join cooldown, new member restriction, audit `data/entry.json`, event `group.join-request`
   - [x] **M9 Policy Management** — 6 template, preview/apply multi-grup, import/export JSON, versioning & rollback, policy org/workspace, merge config nested (`mergeConfigLayers`)
@@ -17,6 +17,7 @@
   - [x] **M15 Silent Group Experience (Fase 02)** — kartu batch per event participants (anti-spam bot), jam tenang per-user `.quietaku` + reminder ditunda (bukan dibuang); sisa: welcome adaptif (AI)
   - [x] **M16 Owner Center Read-Only (Fase 04 tahap 1)** — `src/center/` node:http tanpa dependency, auth Bearer timing-safe, fail-closed tanpa token, GET-only + CSP, endpoint status/groups/subscriptions/incidents/analytics + dashboard self-contained
   - [x] **M17 Command Proxy (Fase 04 tahap 2)** — `POST /api/command` opt-in (`OWNER_CENTER_PROXY=1`), eksekusi via handler asli (smsg→handler), rate limit 30/menit + konkurensi 409 + body cap 4KB, audit insiden `center`, panel command di dashboard
+  - [x] **M18 Anti-Spam Pola (Fase 01 tuntas)** — ring spam terkoordinasi (≥3 pengirim, teks identik, 60 dtk) + pola ekstrem satu pesan (run huruf ≥50 / emoji ≥30); gate `antispam`, deterministik tanpa AI
   - [x] Data layer organization.js — CRUD + lookup + removeGroup + config berjenjang (org → ws → grup)
   - [x] `ctx.organization` di handler
   - [x] Command `.org`: daftar/buat/ws/grup/lepas/info/config/set/setws/setorg
@@ -62,7 +63,7 @@
 ## Progress per Pillar (0-100%)
 | Pillar | Progress | Catatan |
 |--------|----------|---------|
-| 01 — Guardian Security System | 99% | Antilink + eskalasi, incident log, security overview, recovery (M12), health score (M13). Sisa: anti-spam pola. |
+| 01 — Guardian Security System | 100% | Antilink + eskalasi, incident log, security overview, recovery (M12), health score (M13), anti-spam pola (M18: ring terkoordinasi + pola ekstrem). Tuntas. |
 | 02 — Silent Group Experience | 85% | Pacing, welcome/goodbye, jam tenang grup+user (M15), kartu batch anti-spam, preferensi .senyap jalan. Sisa: welcome adaptif (ranah AI — ditahan). |
 | 03 — Multi-Group Management | 100% | Data layer org→ws→grup, command `.org` lengkap, config berjenjang, template policy (M9), statistik per grup (M10), audit aktivitas admin (M14), role granular (Phase 5). |
 | 04 — Owner Control Center | 70% | Dashboard read-only (M16) + command proxy opt-in (M17): node:http tanpa dependency, auth Bearer timing-safe, jalur tulis ter-audit. Sisa: monitoring real-time (push). |

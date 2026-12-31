@@ -308,6 +308,48 @@ function pruneRecent(now) {
 const RE_WA_LINK = /chat\.whatsapp\.com\/(?:invite\/)?[A-Za-z0-9+/=_-]+/i;
 const RE_URL = /(?:https?:\/\/|www\.)[^\s]+|\b[a-z0-9-]+\.(?:com|net|org|id|co|io|me|link|xyz|ly|gg|app|dev|info|biz|shop|store|site|online|ru|tk|top)(?:\/[^\s]*)?\b/i;
 
+// ---- Anti-spam pola (M18) ----
+// Deterministik, tanpa AI — gate policy `antispam` yang sama:
+// 1. Ring terkoordinasi: teks ternormalisasi identik dari >= 3 member
+//    berbeda dalam jendela 60 dtk (antispam lama hanya menangkap
+//    pengulangan per-pengirim).
+// 2. Pola ekstrem satu pesan: run huruf >= 50 ATAU >= 30 emoji —
+//    pemisah/whitespace/tanda baca TIDAK dihitung (format teks wajar).
+const RING_WINDOW = 60_000;
+const RING_MIN_LEN = 15;
+const RING_SENDERS = 3;
+const CHAR_RUN_MAX = 50;
+const EMOJI_MAX = 30;
+
+const rings = new Map(); // chat → Map<hash, { senders: Set<string>, at }>
+
+function ringKey(text) {
+  return String(text || '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+function hashCode(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return String(h);
+}
+
+function textPatternSpam(text) {
+  const t = String(text || '');
+  let run = 0;
+  let maxRun = 0;
+  for (const ch of t) {
+    if (/\p{L}/u.test(ch)) {
+      run += 1;
+      if (run > maxRun) maxRun = run;
+    } else {
+      run = 0;
+    }
+  }
+  if (maxRun >= CHAR_RUN_MAX) return true;
+  const emoji = t.match(/\p{Extended_Pictographic}/gu);
+  return Boolean(emoji && emoji.length >= EMOJI_MAX);
+}
+
 /**
  * Evaluasi satu pesan grup. Return null bila tidak ada pelanggaran
  * (atau bot bukan admin — tanpa hak hapus, guardian tidak bertindak).
@@ -395,6 +437,47 @@ export function evaluate(event) {
 
   if (!violation && policy.antiflood && state.times.length >= FLOOD_MAX) {
     violation = { type: 'antiflood', reason: 'flood pesan (terlalu cepat)' };
+  }
+
+  // Anti-spam pola (M18): pola ekstrem satu pesan dulu (lebih murah),
+  // lalu ring terkoordinasi per hash teks ternormalisasi.
+  if (!violation && policy.antispam && pesan.trim()) {
+    if (textPatternSpam(pesan)) {
+      violation = {
+        type: 'antispam_pola',
+        reason: 'pola teks ekstrem (pengulangan huruf/emoji)',
+      };
+    } else {
+      const norm = ringKey(pesan);
+      if (norm.length >= RING_MIN_LEN) {
+        const h = hashCode(norm);
+        let ring = rings.get(chat);
+        if (ring) {
+          for (const [k, v] of ring) {
+            if (now - v.at > RING_WINDOW) ring.delete(k);
+          }
+          if (!ring.size) rings.delete(chat);
+        }
+        if (!rings.has(chat)) {
+          ring = new Map();
+          rings.set(chat, ring);
+        }
+        const ringId = targetKey(event.target || sender);
+        const entry = ring.get(h);
+        if (entry) {
+          entry.senders.add(ringId);
+          entry.at = now;
+        } else {
+          ring.set(h, { senders: new Set([ringId]), at: now });
+        }
+        if (ring.get(h).senders.size >= RING_SENDERS) {
+          violation = {
+            type: 'antispam_ring',
+            reason: 'spam terkoordinasi (pesan identik dari beberapa member)',
+          };
+        }
+      }
+    }
   }
 
   pruneRecent(now);
