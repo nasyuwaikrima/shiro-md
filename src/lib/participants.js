@@ -14,6 +14,7 @@ import { getGroupConfig, isQuietHours } from './organization.js';
 import { processJoinEvent, jidOf } from './entry-security.js';
 import { guardianActive } from './guardian.js';
 import { recordMembership } from './analytics-store.js';
+import { handleBotRoleChange } from './recovery.js';
 import { AlertMessage } from './alert.js';
 import { box } from './style.js';
 import { createLogger } from '../infrastructure/logger/logger.js';
@@ -42,6 +43,11 @@ export default async function GroupParticipants(conn, { id, participants, action
       // grup tanpa foto / API menolak — pakai banner bot
     }
 
+    // Identitas bot ternormalisasi (device suffix dibuang) — dipakai
+    // entry security & recovery.
+    const norm = (j) => String(j).replace(/:\d+@/, '@');
+    const botIds = [conn.user?.id, conn.user?.lid].filter(Boolean).map(norm);
+
     // Analitik agregat (M10): hanya grup aktif, angka saja tanpa identitas.
     if ((action === 'add' || action === 'remove') && jids.length && guardianActive(id)) {
       recordMembership(id, action === 'add' ? 'join' : 'leave', { count: jids.length });
@@ -50,8 +56,6 @@ export default async function GroupParticipants(conn, { id, participants, action
     // Entry Security (M8): audit join/leave + anti-raid/cooldown/verifikasi.
     // Dijalankan di luar loop kartu supaya kegagalan API tidak mematikan welcome.
     try {
-      const norm = (j) => String(j).replace(/:\d+@/, '@');
-      const botIds = [conn.user?.id, conn.user?.lid].filter(Boolean).map(norm);
       const sameUser = (p) => {
         const ids = [p.id, p.pn, p.lid].filter(Boolean).map(norm);
         return ids.some((x) => botIds.includes(x));
@@ -75,6 +79,17 @@ export default async function GroupParticipants(conn, { id, participants, action
       });
     } catch (e) {
       log.error('Entry security error', { error: e, jid: id });
+    }
+
+    // Guardian Recovery (M12): bot dicabut admin / dikeluarkan → owner
+    // dikabari proteksinya mati; dipromosikan lagi → kabar pulih. DM owner
+    // bukan kartu grup, jadi tidak terpengaruh jam tenang.
+    try {
+      await handleBotRoleChange(conn, {
+        chat: id, action, subject, jids, botIds, author,
+      });
+    } catch (e) {
+      log.error('Recovery error', { error: e, jid: id });
     }
 
     const card = new AlertMessage(conn, { chat: id });
