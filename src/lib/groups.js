@@ -471,6 +471,40 @@ export function setMediaControl(id, key, mode) {
   return { key, mode };
 }
 
+/** Whitelist user — pesan dari mereka kebal lockdown/jam tenang. */
+export function setWhitelist(id, list) {
+  const g = getGroup(id);
+  g.whitelist = Array.isArray(list) ? list.filter((j) => typeof j === 'string' && j.endsWith('@s.whatsapp.net')).slice(0, 50) : [];
+  save();
+  return g.whitelist;
+}
+
+export function getWhitelist(id) {
+  return getGroup(id)?.whitelist || [];
+}
+
+export function addToWhitelist(id, jid) {
+  const g = getGroup(id);
+  g.whitelist ??= [];
+  if (!g.whitelist.includes(jid)) {
+    g.whitelist.push(jid);
+    save();
+  }
+  return g.whitelist;
+}
+
+export function removeFromWhitelist(id, jid) {
+  const g = getGroup(id);
+  if (!g.whitelist) return [];
+  g.whitelist = g.whitelist.filter((j) => j !== jid);
+  save();
+  return g.whitelist;
+}
+
+export function isWhitelisted(id, jid) {
+  return getWhitelist(id).includes(jid);
+}
+
 export function setCustomWelcome(id, text) {
   const g = getGroup(id);
   g.customWelcome = text ? String(text).slice(0, 500) : null;
