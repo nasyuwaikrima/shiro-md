@@ -22,8 +22,10 @@ import {
   setBotMode,
   effectiveBotMode,
   setEntrySecurity,
+  setSmartModeration,
   listPremiumGroups,
 } from '../lib/groups.js';
+import { analyzeRisk, DEFAULT_SMART_MODERATION } from '../lib/smart-moderation.js';
 import { listOrganizationGroupIds } from '../lib/organization.js';
 import {
   listTemplates,
@@ -52,6 +54,7 @@ import {
 import {
   parsePunishment,
   guardianStatus,
+  guardianPolicy,
   addWarning,
   removeWarning,
   listWarnings,
@@ -1481,9 +1484,94 @@ export async function handle(ctx) {
           `◉ Antispam : ${p.antispam ? 'ON' : 'OFF'}\n` +
           `◉ Antiflood: ${p.antiflood ? 'ON' : 'OFF'}\n` +
           `◉ Hukuman  : warn:${p.punishment.warn} mute:${p.punishment.mute} kick:${p.punishment.kick}\n` +
+          `◉ Smart moderation: ${p.smartModeration?.enabled ? `ON (mute≥${p.smartModeration.muteAt}, kick≥${p.smartModeration.kickAt}${p.smartModeration.ai ? ', AI' : ''})` : 'OFF'}\n` +
           `◉ Member dibisukan: ${s.mutes}\n\n` +
           'Atur: .antilink strict · .antispam on · .antiflood on · .setpunishment warn:1 mute:3 kick:5',
       );
+    }
+
+    // ================= SMART MODERATION (M11) =================
+    case 'smartmod': {
+      if (!isGroup) return reply(mess.group);
+      const sub = (args[0] || '').toLowerCase();
+      const actor = ctx.senderPn || m.sender;
+      const butuhAdmin = () =>
+        !boleh('config') ? alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner') : null;
+      const butuhPremium = () =>
+        !isPremiumGroup(m.chat) ? tolakGrupFree(alert, 'Smart moderation') : null;
+      const cfg = () => guardianPolicy(m.chat).smartModeration || { ...DEFAULT_SMART_MODERATION };
+
+      if (!sub || sub === 'status' || sub === 'help') {
+        if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+        const s = cfg();
+        return reply(
+          `🧠 *Smart Moderation* — ${s.enabled ? 'AKTIF' : 'NONAKTIF'}\n` +
+            `◉ Eskalasi risiko: ${s.autoEscalate ? 'ON' : 'OFF'}\n` +
+            `◉ Sinyal AI (advisory): ${s.ai ? 'ON' : 'OFF'}\n` +
+            `◉ Ambang mute: skor ${s.muteAt} · kick: skor ${s.kickAt}\n\n` +
+            'Keputusan tetap di policy engine; AI hanya menambah skor risiko.\n' +
+            'Atur: .smartmod on|off · .smartmod ai on|off · .smartmod escalate on|off\n' +
+            'Ambang: .smartmod threshold <mute> <kick> · Uji: .smartmod test <teks>',
+        );
+      }
+
+      if (sub === 'test') {
+        const sample = args.slice(1).join(' ') || quoted?.text || '';
+        if (!sample.trim()) return reply('Format: .smartmod test <teks>');
+        const s = cfg();
+        const risk = analyzeRisk({ text: sample });
+        return reply(
+          `🧪 *Uji Risiko* — skor ${risk.score}/100 (${risk.level})\n` +
+            `◉ Sinyal: ${risk.signals.length ? risk.signals.join(', ') : '—'}\n` +
+            `◉ Alasan: ${risk.reasons.length ? risk.reasons.join('; ') : '—'}\n` +
+            `◉ Aksi policy: ${risk.score >= s.kickAt ? 'kick (bila melanggar)' : risk.score >= s.muteAt ? 'mute/flag' : 'warn/normal'}`,
+        );
+      }
+
+      const denied = butuhAdmin() || butuhPremium();
+      if (denied) return denied;
+
+      const toggle = (v) => (v === 'on' ? true : v === 'off' ? false : null);
+      if (sub === 'on' || sub === 'off') {
+        setSmartModeration(m.chat, { enabled: sub === 'on' });
+        recordIncident({
+          type: 'config', chat: m.chat, actor, target: 'smartmod',
+          detail: `smart moderation ${sub}`,
+        });
+        return reply(`🧠 Smart moderation ${sub === 'on' ? 'diaktifkan' : 'dinonaktifkan'}.`);
+      }
+      if (sub === 'ai' || sub === 'escalate') {
+        const val = toggle(args[1]);
+        if (val == null) return reply(`Format: .smartmod ${sub} on|off`);
+        setSmartModeration(
+          m.chat,
+          sub === 'ai' ? { ai: val } : { autoEscalate: val },
+        );
+        recordIncident({
+          type: 'config', chat: m.chat, actor, target: `smartmod_${sub}`,
+          detail: `${sub} ${args[1]}`,
+        });
+        return reply(
+          sub === 'ai'
+            ? `🧠 Sinyal AI ${val ? 'diaktifkan (advisory, butuh NVIDIA_API_KEY bot)' : 'dinonaktifkan'}.`
+            : `🧠 Eskalasi risiko ${val ? 'diaktifkan' : 'dinonaktifkan'}.`,
+        );
+      }
+      if (sub === 'threshold') {
+        const muteAt = Number(args[1]);
+        const kickAt = Number(args[2]);
+        if (!Number.isInteger(muteAt) || !Number.isInteger(kickAt) ||
+          muteAt < 1 || kickAt > 100 || muteAt >= kickAt) {
+          return reply('Format: .smartmod threshold <mute 1-99> <kick mute+1..100>');
+        }
+        setSmartModeration(m.chat, { muteAt, kickAt });
+        recordIncident({
+          type: 'config', chat: m.chat, actor, target: 'smartmod_threshold',
+          detail: `muteAt=${muteAt} kickAt=${kickAt}`,
+        });
+        return reply(`✅ Ambang smart moderation: mute ${muteAt} · kick ${kickAt}`);
+      }
+      return reply('Subcommand tidak dikenal. Ketik .smartmod untuk bantuan.');
     }
 
     // ================= MUTE / UNMUTE (Phase 2) =================

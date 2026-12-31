@@ -4,12 +4,13 @@
 - **Agent ID**: opencode-sesi-20261230
 - **Start Time**: 2026-12-30 11:15:00
 - **Current Pillar**: Pillar 03 — Multi-Group Management
-- **Current Task**: SHIRO Group Control Post Phase 7 — M8 Entry Security, M9 Policy Management, M10 Advanced Analytics selesai; berikutnya M11 Smart Moderation
-- **Progress Percentage**: 97%
+- **Current Task**: SHIRO Group Control Post Phase 7 — M8–M11 selesai; Post Phase 7 tuntas, siap eksekusi roadmap berikutnya (fase 8 AI/monetisasi)
+- **Progress Percentage**: 98%
 - **Completed Sub-tasks**:
   - [x] **M8 Entry Security & Anti-Raid** — join approval, verifikasi member, anti-raid, join cooldown, new member restriction, audit `data/entry.json`, event `group.join-request`
   - [x] **M9 Policy Management** — 6 template, preview/apply multi-grup, import/export JSON, versioning & rollback, policy org/workspace, merge config nested (`mergeConfigLayers`)
   - [x] **M10 Advanced Analytics** — agregat harian 90 hari tanpa PII/isi pesan, `.analytics` + `.analytics trend`, pembanding periode, insiden otomatis dari `recordIncident`
+  - [x] **M11 Smart Moderation** — risk analysis 0–100, sinyal AI advisory (opt-in, bukan eksekutor), eskalasi hukuman via policy engine, flag audit `risk_flag`, `.smartmod`
   - [x] Data layer organization.js — CRUD + lookup + removeGroup + config berjenjang (org → ws → grup)
   - [x] `ctx.organization` di handler
   - [x] Command `.org`: daftar/buat/ws/grup/lepas/info/config/set/setws/setorg

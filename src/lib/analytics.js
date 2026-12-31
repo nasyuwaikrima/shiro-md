@@ -87,7 +87,7 @@ function percentChange(cur, prev) {
 const INFO_INCIDENTS = new Set([
   'join', 'join_request', 'join_approve', 'join_reject', 'join_approval',
   'verify', 'unverify', 'policy', 'config', 'automation',
-  'join_cooldown', 'unwarn', 'gunban',
+  'join_cooldown', 'unwarn', 'gunban', 'risk_flag',
 ]);
 
 function moderationTotals(byType) {

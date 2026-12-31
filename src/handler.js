@@ -30,11 +30,13 @@ import { recordMessage, recordCommand } from './lib/analytics-store.js';
 import {
   evaluate as evaluateGuardian,
   guardianActive,
+  guardianPolicy,
   isMuted,
   getMute,
   getGroupBan,
   bolehNotifMute,
 } from './lib/guardian.js';
+import { aiRiskSignal } from './lib/smart-moderation.js';
 import { cacheGroupMetadata } from './core/store.js';
 import { wasSentByUs } from './core/socket-extras.js';
 import { handlePlugins, pluginMatches, loadPlugins } from './core/plugin-loader.js';
@@ -250,6 +252,16 @@ export default async function handler(sock, m) {
     // Bot wajib admin untuk hak hapus/kick; tanpa hak, guardian diam
     // (fail-safe, tidak ada tindakan setengah jalan). Admin & owner lolos.
     if (isGroup && !isAdmins && !isOwner && isBotAdmins) {
+      // Smart Moderation (M11): sinyal AI hanya advisory — policy engine
+      // tetap yang memutuskan aksi; gagal/timeout = tanpa sinyal AI.
+      let aiRisk = null;
+      if (guardianActive(m.chat)) {
+        const smart = guardianPolicy(m.chat).smartModeration;
+        if (smart?.enabled && smart.ai) {
+          aiRisk = await aiRiskSignal({ chat: m.chat, text: m.body || '', config: smart })
+            .catch(() => null);
+        }
+      }
       const hasil = evaluateGuardian({
         chat: m.chat,
         sender: m.sender,
@@ -261,8 +273,9 @@ export default async function handler(sock, m) {
         mtype: m.mtype || '',
         forwarded: Boolean(m.msg?.contextInfo?.isForwarded || m.message?.contextInfo?.isForwarded),
         mentionCount: (m.mentionedJid || []).length,
+        aiRisk,
       });
-      if (hasil) {
+      if (hasil && hasil.action !== 'flag') {
         try {
           await sock.sendMessage(m.chat, { delete: m.key });
         } catch {

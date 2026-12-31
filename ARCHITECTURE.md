@@ -196,6 +196,17 @@ ban aktif), metrics counter in-memory, sampler eksternal read-only
 (`scripts/metrics-sampler.js`), soak harness sintetis
 (`scripts/soak-harness.js`).
 
+**Smart Moderation (M11)**: `lib/smart-moderation.js` — analisis risiko
+0–100 (pelanggaran + sinyal teks + riwayat warning + AI advisory opsional
+`aiRisk`), policy engine `decideAction` menaikkan hukuman berdasarkan
+ambang skor (`smartModeration` di config grup), tidak pernah menurunkan.
+AI hanya advisory: opt-in per grup (`.smartmod ai on`), hanya teks
+bersinyal heuristik yang dikirim, cache + timeout, gagal = nol sinyal.
+Pesan tanpa pelanggaran tapi risiko ≥ ambang → insiden `risk_flag`
+(flag audit, bukan hukuman). Konfigurasi `.smartmod on|off`, `escalate`,
+`threshold <mute> <kick>`, `test <teks>`; ikut backup/restore & template
+policy.
+
 **Analytics lanjutan (M10)**: `lib/analytics-store.js` menyimpan agregat
 harian per grup aktif (angka saja — tanpa isi pesan/nomor/ID member),
 retensi 90 hari, tanpa backfill. `.analytics` merangkum window 1–90 hari
