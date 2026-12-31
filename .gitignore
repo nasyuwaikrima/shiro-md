@@ -42,6 +42,9 @@ data/policies.json
 data/entry.json
 data/automation.json
 
+# Artefak codebase-memory MCP
+.codebase-memory/
+
 # OS
 .DS_Store
 Thumbs.db
