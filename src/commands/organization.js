@@ -149,6 +149,7 @@ const CONFIG_DOC = [
 const CONFIG_COMMAND = [
   { aliases: ['mediacontrol'], label: 'Kontrol media', cmd: '.mediacontrol <jenis> <all|admin|off>' },
   { aliases: ['wordfilter'], label: 'Filter kata terlarang', cmd: '.wordfilter on|off|add|del|list|clear' },
+  { aliases: ['faq'], label: 'FAQ auto-reply', cmd: '.faq on|off|add|del|list|clear' },
   { aliases: ['entrysecurity'], label: 'Keamanan member masuk', cmd: '.entrysecurity verification|restrict|cooldown|antiraid|threshold|window' },
   { aliases: ['smartmoderation'], label: 'Smart moderation', cmd: '.smartmod on|off|ai|escalate|threshold' },
   { aliases: ['locked'], label: 'Kunci config grup', cmd: '.grouplock on|off' },

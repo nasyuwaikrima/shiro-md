@@ -339,6 +339,66 @@ export function getWordFilter(id) {
   return sanitizeWordFilter(getGroup(id)?.wordFilter);
 }
 
+export const FAQ_MAX_ITEMS = 50;
+export const FAQ_MAX_KEY = 60;
+export const FAQ_MAX_ANSWER = 500;
+
+/** Normalisasi FAQ grup — key lowercase, buang duplikat/kosong, cap ukuran. */
+export function sanitizeFaq(input) {
+  const src = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const raw = Array.isArray(src.items) ? src.items : [];
+  const seen = new Set();
+  /** @type {Array<{ key: string, answer: string }>} */
+  const items = [];
+  for (const it of raw) {
+    const key = String(it?.key || '').trim().toLowerCase().slice(0, FAQ_MAX_KEY);
+    const answer = String(it?.answer || '').trim().slice(0, FAQ_MAX_ANSWER);
+    if (!key || !answer || seen.has(key)) continue;
+    seen.add(key);
+    items.push({ key, answer });
+    if (items.length >= FAQ_MAX_ITEMS) break;
+  }
+  return { enabled: src.enabled === true, items };
+}
+
+/** Set FAQ grup (merge sebagian — pola setWordFilter). */
+export function setFaq(id, patch) {
+  const g = getGroup(id);
+  const cur = sanitizeFaq(g.faq);
+  const merged = { ...cur, ...(patch && typeof patch === 'object' ? patch : {}) };
+  g.faq = sanitizeFaq(merged);
+  save();
+  return g.faq;
+}
+
+/** Baca FAQ grup. */
+export function getFaq(id) {
+  return sanitizeFaq(getGroup(id)?.faq);
+}
+
+/** Cocokkan teks dengan FAQ — utuh per kata, key terpanjang menang. */
+export function matchFaq(text, items) {
+  const t = String(text || '').toLowerCase();
+  if (!t) return null;
+  const urut = [...(items || [])].sort(
+    (a, b) => String(b.key).length - String(a.key).length,
+  );
+  for (const item of urut) {
+    const w = String(item?.key || '').trim().toLowerCase();
+    if (!w) continue;
+    const esc = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`(^|[^0-9a-z])${esc}($|[^0-9a-z])`).test(t)) return item;
+  }
+  return null;
+}
+
+/** Balasan FAQ siap kirim untuk chat + teks, atau null bila tidak cocok. */
+export function getFaqReply(id, text) {
+  const faq = getFaq(id);
+  if (!faq.enabled) return null;
+  return matchFaq(text, faq.items)?.answer ?? null;
+}
+
 /** AFK status per grup (in-memory + file persistence via groups.json). */
 const afkStore = new Map();
 
@@ -401,7 +461,7 @@ export const BACKUP_KEYS = [
   'antilink', 'antilinkStrict', 'antispam', 'antiflood', 'punishment',
   'mediaControl', 'customWelcome', 'customGoodbye', 'quietStart',
   'quietEnd', 'botMode', 'rules', 'locked', 'entrySecurity', 'smartModeration',
-  'wordFilter',
+  'wordFilter', 'faq',
 ];
 
 /** Backup konfigurasi SHIRO grup (JSON-safe) untuk restore/migrasi. */
@@ -452,6 +512,10 @@ export function importGroupBackup(id, backup) {
     } else if (k === 'wordFilter') {
       if (v && typeof v === 'object' && !Array.isArray(v)) {
         g.wordFilter = sanitizeWordFilter(v);
+      }
+    } else if (k === 'faq') {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        g.faq = sanitizeFaq(v);
       }
     }
   }

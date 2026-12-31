@@ -28,7 +28,7 @@ import {
 import { castVote, hasVoted, getActiveVote } from './lib/engagement.js';
 import { tanyaShiro, teksDariMention, bolehTanya } from './lib/ai.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
-import { effectiveBotMode, getAfkStatus } from './lib/groups.js';
+import { effectiveBotMode, getAfkStatus, getFaqReply } from './lib/groups.js';
 import { hasEntitlement } from './lib/subscription.js';
 import { isQuietHours, resolveGroupOrg } from './lib/organization.js';
 import { can as canPermission } from './lib/permissions.js';
@@ -507,6 +507,15 @@ export default async function handler(sock, m) {
       isCmd && (prefix !== '' || isKnownCommand(command) ||
         plugins.some((p) => pluginMatches(p, command)));
     if (isRealCommand && isGroup && guardianActive(m.chat)) recordCommand(m.chat);
+
+    // ---- FAQ auto-reply (grup premium) ----
+    if (isGroup && !isRealCommand) {
+      const faqReply = getFaqReply(m.chat, m.body || '');
+      if (faqReply) {
+        await reply(faqReply).catch(() => {});
+        return;
+      }
+    }
 
     // ---- Pacing & loading: ⏳ → sticker processing → typing → jeda acak
     // → hasil → ✅/❌. Semua di modul lib/feedback.js supaya rangkaiannya
