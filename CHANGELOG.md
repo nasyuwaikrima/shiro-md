@@ -77,6 +77,18 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — Phase 5: Permission System**:
+  - **Role internal** `.setrole <target> moderator|member` — role SHIRO
+    tidak memberi hak admin WhatsApp; admin grup/owner tetap bypass.
+  - **Matriks permission** `.permission moderator <perm> on|off` (warn,
+    mute, kick, ban, info, config, promote, add, tag) + override per
+    member `.permission member <target> <perm> on|off`.
+  - **Kedaluwarsa role** (opsional), fail-closed: member tanpa role /
+    permission tak dikenal = ditolak; db rusak tidak memberi izin.
+  - **Audit** perubahan role & permission tercatat insiden `role` /
+    `permission`. Semua gate command moderasi di group.js memakai
+    permission matrix.
+  - Command: `.permission`, `.setrole`, `.permissions`.
 - **SHIRO Group Control — Phase 4: Group Administration**:
   - Konfigurasi grup via bot (Group Pro): `.setname`, `.setdesc`,
     `.setppgc` (kutip/kirim gambar), `.setrules` + `.rules` (peraturan
