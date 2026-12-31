@@ -6,6 +6,10 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Kalkulator premium (`.hitung`)**: `zakat`, `cicilan`, `bmi`, dan
+  `diskon` lewat `src/lib/premium-calc.js` (tanpa jaringan). Khusus
+  pengguna premium/owner; ekspresi matematika biasa tetap gratis. Parser
+  angka menerima format ribuan Indonesia (`1.000.000`) dan desimal koma.
 - **Polling native (`.poll`)**: voting WhatsApp asli via helper `poll`
   Baileys (`pollCreationMessageV3`, single-select) — `.poll <pertanyaan>
   | <pilihan 1> | <pilihan 2>`. Batas konservatif 2–12 pilihan, pertanyaan

@@ -7,6 +7,14 @@ import sharp from 'sharp';
 import { thumbnail } from '../config.js';
 import { box, ogThumb, styleContext } from '../lib/style.js';
 import { evaluate } from '../lib/calc.js';
+import {
+  parseAngka,
+  zakatMal,
+  cicilan,
+  bmi,
+  diskon,
+  ZAKAT_NISAB_DEFAULT,
+} from '../lib/premium-calc.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
 import {
   addReminder,
@@ -51,6 +59,19 @@ function formatNumber(n) {
   if (Number.isInteger(n)) return String(n);
   return String(Number(n.toFixed(10)));
 }
+
+function formatRupiah(n) {
+  return `Rp ${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
+}
+
+const HITUNG_PREMIUM = new Set(['zakat', 'cicilan', 'bmi', 'diskon']);
+
+const HITUNG_HELP = {
+  zakat: 'Format: .hitung zakat <harta>\nContoh: .hitung zakat 100000000',
+  cicilan: 'Format: .hitung cicilan <pokok> <bunga%> <tenor_bulan>\nContoh: .hitung cicilan 10000000 12 12',
+  bmi: 'Format: .hitung bmi <berat_kg> <tinggi_cm>\nContoh: .hitung bmi 70 175',
+  diskon: 'Format: .hitung diskon <harga> <diskon%>\nContoh: .hitung diskon 200000 15',
+};
 
 function generatePassword(length = 16) {
   const lower = 'abcdefghijkmnopqrstuvwxyz';
@@ -106,6 +127,7 @@ export async function handle(ctx) {
     quoted,
     mime,
   } = ctx;
+  const isPremium = ctx.isPremium || ctx.isOwner;
 
   switch (command) {
     // ================= SHIRO ID (M19) =================
@@ -132,7 +154,86 @@ export async function handle(ctx) {
     case 'kalk':
     case 'kalkulator':
     case 'hitung': {
-      if (!text) return reply('Contoh: .kalk (12 + 8) * 3');
+      const jenis = (args[0] || '').toLowerCase();
+      if (command === 'hitung' && HITUNG_PREMIUM.has(jenis)) {
+        if (!isPremium) {
+          await alert.premiumAlert(
+            'Kalkulator zakat, cicilan, BMI, dan diskon khusus pengguna premium 💎\n\n' +
+              'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+          );
+          return true;
+        }
+        const arg = args.slice(1);
+        const angka = arg.map(parseAngka);
+        try {
+          let judul = '🧮 Hitung';
+          /** @type {string[]} */
+          let baris = [];
+          if (jenis === 'zakat') {
+            if (arg.length < 1 || !Number.isFinite(angka[0])) return reply(HITUNG_HELP.zakat);
+            const z = zakatMal(angka[0]);
+            judul = '🧮 Hitung Zakat';
+            baris = [
+              `◉ Harta  : ${formatRupiah(z.harta)}`,
+              `◉ Nisab  : ${formatRupiah(ZAKAT_NISAB_DEFAULT)} (asumsi 85 g emas)`,
+              `◉ Status : ${z.wajib ? 'wajib zakat' : 'belum wajib'}`,
+              `◉ Zakat  : ${formatRupiah(z.zakat)} (2,5%)`,
+            ];
+          } else if (jenis === 'cicilan') {
+            if (arg.length < 3 || angka.slice(0, 3).some((n) => !Number.isFinite(n))) {
+              return reply(HITUNG_HELP.cicilan);
+            }
+            const c = cicilan(angka[0], angka[1], angka[2]);
+            judul = '🧮 Hitung Cicilan';
+            baris = [
+              `◉ Pokok       : ${formatRupiah(c.pokok)}`,
+              `◉ Bunga/tahun : ${c.bungaPersen}%`,
+              `◉ Tenor       : ${c.tenorBulan} bulan`,
+              `◉ Per bulan   : ${formatRupiah(c.perBulan)}`,
+              `◉ Total bayar : ${formatRupiah(c.totalBayar)}`,
+              `◉ Total bunga : ${formatRupiah(c.totalBunga)}`,
+            ];
+          } else if (jenis === 'bmi') {
+            if (arg.length < 2 || angka.slice(0, 2).some((n) => !Number.isFinite(n))) {
+              return reply(HITUNG_HELP.bmi);
+            }
+            const b = bmi(angka[0], angka[1]);
+            judul = '🧮 Hitung BMI';
+            baris = [
+              `◉ Berat : ${angka[0]} kg`,
+              `◉ Tinggi: ${angka[1]} cm`,
+              `◉ BMI   : ${b.bmi}`,
+              `◉ Kategori: ${b.kategori}`,
+            ];
+          } else {
+            if (arg.length < 2 || angka.slice(0, 2).some((n) => !Number.isFinite(n))) {
+              return reply(HITUNG_HELP.diskon);
+            }
+            const d = diskon(angka[0], angka[1]);
+            judul = '🧮 Hitung Diskon';
+            baris = [
+              `◉ Harga    : ${formatRupiah(d.harga)}`,
+              `◉ Diskon   : ${d.persen}%`,
+              `◉ Potongan : ${formatRupiah(d.potongan)}`,
+              `◉ Bayar    : ${formatRupiah(d.bayar)}`,
+            ];
+          }
+          await alert.card({
+            title: judul,
+            thumbUrl: thumbnail,
+            body: box(judul.replace('🧮 ', ''), baris),
+          });
+        } catch (err) {
+          reply(`❌ ${err.message}`);
+        }
+        return true;
+      }
+      if (!text) {
+        return reply(
+          'Contoh: .kalk (12 + 8) * 3\n' +
+            'Kalkulator premium: .hitung zakat|cicilan|bmi|diskon',
+        );
+      }
       try {
         const hasil = formatNumber(evaluate(text));
         await alert.card({
