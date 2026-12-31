@@ -399,6 +399,15 @@ export default async function handler(sock, m) {
       }
     }
 
+    // ---- AFK: auto-balasan saat mention/tag ----
+    // Jika bot AFK di group, mention akan mendapatkan balasan otomatis.
+    if (isGroup && botIds.size && (m.mentionedJid || []).some((j) => botIds.has(j))) {
+      const afk = getAfkStatus(m.chat);
+      if (afk.isAfk) {
+        return await reply(`🛌 *Bot AFK*\n\n${afk.reason || 'Tidak ada alasan'}\n\n*Balasan otomatis karena bot sedang tidak aktif.*`);
+      }
+    }
+
     // ---- AI Shiro: mention bot di grup (@shiro <pertanyaan>) ----
     // Hook setelah game check — keduanya trigger teks bebas. Di-DM pakai
     // command .ai (di main.js), di sini khusus mention grup.

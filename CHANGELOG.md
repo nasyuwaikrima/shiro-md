@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Polling native (`.poll`)**: voting WhatsApp asli via helper `poll`
+  Baileys (`pollCreationMessageV3`, single-select) — `.poll <pertanyaan>
+  | <pilihan 1> | <pilihan 2>`. Batas konservatif 2–12 pilihan, pertanyaan
+  200 / pilihan 50 karakter, duplikat ditolak; gate admin grup (permission
+  `tag`, tanpa syarat bot admin / premium). Alias `.voting`.
 - **Word Filter (`.wordfilter`)**: kata terlarang per grup — `wordFilter
   { enabled, words }` di groups.json (overlay org/workspace ikut merge
   nested). Deteksi di guardian pipeline dengan batas kata (case-insensitive,

@@ -339,6 +339,32 @@ export function getWordFilter(id) {
   return sanitizeWordFilter(getGroup(id)?.wordFilter);
 }
 
+/** AFK status per grup (in-memory + file persistence via groups.json). */
+const afkStore = new Map();
+
+export function getAfkStatus(id) {
+  return afkStore.get(id) || { isAfk: false, reason: '' };
+}
+
+export function setAfkStatus(id, status) {
+  afkStore.set(id, status);
+  // persist ke groups.json biar tidak hilang restart
+  const g = getGroup(id);
+  if (g) {
+    g.afk = status;
+    save();
+  }
+}
+
+export function clearAfkStatus(id) {
+  afkStore.delete(id);
+  const g = getGroup(id);
+  if (g && g.afk) {
+    delete g.afk;
+    save();
+  }
+}
+
 /**
  * Cocokkan teks dengan kata terlarang — case-insensitive dengan batas kata,
  * jadi "pak" tidak kena "paket". Return kata yang match atau null.
