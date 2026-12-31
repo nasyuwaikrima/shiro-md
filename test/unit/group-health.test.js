@@ -52,7 +52,7 @@ test('healthScore: proteksi lengkap + sepi insiden + member stabil → sehat', (
   for (let i = 0; i < 50; i++) store.recordMessage(chat, { now: NOW });
   store.recordMembership(chat, 'join', { count: 9, now: NOW });
   store.recordMembership(chat, 'leave', { count: 1, now: NOW });
-  incidents.recordIncident({ type: 'antilink', chat, target: 'x@s.whatsapp.net' });
+  incidents.recordIncident({ type: 'antilink', chat, target: 'x@s.whatsapp.net', now: NOW });
 
   const h = analytics.healthScore(chat, { now: NOW });
   assert.equal(h.factors.proteksi.score, 100);
@@ -75,7 +75,7 @@ test('healthScore: tanpa proteksi + insiden tinggi + member kabur + warn menumpu
   store.recordMembership(chat, 'join', { count: 1, now: NOW });
   // 10 insiden moderasi / 10 pesan → rate 100 → skor moderasi 0
   for (let i = 0; i < 10; i++) {
-    incidents.recordIncident({ type: 'antispam', chat, target: 'nakal@s.whatsapp.net' });
+    incidents.recordIncident({ type: 'antispam', chat, target: 'nakal@s.whatsapp.net', now: NOW });
   }
   // 2 member dengan warning >= 3 → risiko 100 - 2*20 = 60
   for (let i = 0; i < 4; i++) {
@@ -107,7 +107,7 @@ test('healthScore: level perlu perhatian di antara 50-74', () => {
 
   for (let i = 0; i < 20; i++) store.recordMessage(chat, { now: NOW });
   // insiden sedang: 4/20 pesan → rate 20 → moderasi 0? 100-200 <0 → 0. Pakai 1 insiden → rate 5 → 50
-  incidents.recordIncident({ type: 'antilink', chat, target: 'y@s.whatsapp.net' });
+  incidents.recordIncident({ type: 'antilink', chat, target: 'y@s.whatsapp.net', now: NOW });
 
   const h = analytics.healthScore(chat, { now: NOW });
   // proteksi 20*0.3=6; stabilitas 100*0.25=25; moderasi 50*0.25=12.5; risiko 100*0.2=20 → ~63

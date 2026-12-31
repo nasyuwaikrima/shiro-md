@@ -32,13 +32,13 @@ function save() {
  * command, di sini murni data. Return id insiden.
  *
  * @param {{ type?: string, chat?: string, actor?: string, target?: string,
- *   detail?: string, result?: string }} [opts]
+ *   detail?: string, result?: string, now?: number }} [opts]
  */
-export function recordIncident({ type, chat, actor, target, detail, result } = {}) {
+export function recordIncident({ type, chat, actor, target, detail, result, now = Date.now() } = {}) {
   if (!type) return null;
-  const id = `inc-${Date.now().toString(36)}-${randomUUID().slice(0, 4)}`;
+  const id = `inc-${now.toString(36)}-${randomUUID().slice(0, 4)}`;
   db[id] = {
-    at: Date.now(),
+    at: now,
     seq: ++seq,
     type: String(type).slice(0, 24),
     chat: String(chat || '-').slice(0, 64),
@@ -55,7 +55,7 @@ export function recordIncident({ type, chat, actor, target, detail, result } = {
   }
 
   save();
-  recordIncidentMetric(chat, type);
+  recordIncidentMetric(chat, type, { now });
   return id;
 }
 
