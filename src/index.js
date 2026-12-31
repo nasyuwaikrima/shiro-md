@@ -21,6 +21,7 @@ import GroupParticipants from './lib/participants.js';
 import handler from './handler.js';
 import { sweepBans } from './lib/bans.js';
 import { sweepGroups } from './lib/groups.js';
+import { sweepGuardian } from './lib/guardian.js';
 import { sweepIdempotency } from './lib/idempotency.js';
 import {
   sweepSubscriptions,
@@ -151,6 +152,7 @@ let lastBackup = 0;
 const sweeper = setInterval(() => {
   sweepBans();
   sweepGroups();
+  sweepGuardian();
   sweepIdempotency();
   sweepSubscriptions();
   for (const [jid, text] of checkReminders()) {

@@ -21,10 +21,16 @@ import { startFeedback, endFeedback, lightFeedback, reactOnly } from './lib/feed
 import { cekJawaban } from './lib/games.js';
 import { tanyaShiro, teksDariMention, bolehTanya } from './lib/ai.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
-import { isPremiumGroup, effectiveBotMode } from './lib/groups.js';
+import { effectiveBotMode } from './lib/groups.js';
 import { hasEntitlement } from './lib/subscription.js';
-import { getGroupConfig, isQuietHours, resolveGroupOrg } from './lib/organization.js';
-import { recordIncident, countByIncident } from './lib/incidents.js';
+import { isQuietHours, resolveGroupOrg } from './lib/organization.js';
+import {
+  evaluate as evaluateGuardian,
+  guardianActive,
+  isMuted,
+  getMute,
+  bolehNotifMute,
+} from './lib/guardian.js';
 import { cacheGroupMetadata } from './core/store.js';
 import { wasSentByUs } from './core/socket-extras.js';
 import { handlePlugins, pluginMatches, loadPlugins } from './core/plugin-loader.js';
@@ -231,73 +237,59 @@ export default async function handler(sock, m) {
     // dipakai antilink terpusat & ctx. ----
     const groupOrg = isGroup ? resolveGroupOrg(m.chat) : null;
 
-    // ---- Antilink (grup premium ATAU grup terdaftar organisasi) ----
-    // Link invite grup dari non-admin dihapus. Butuh bot admin (wewenang
-    // delete). Admin & owner lolos — mereka berhak share link.
-    // Config organisasi = kontrol terpusat owner bot: .org setorg antilink
-    // on berlaku untuk semua grup dalam org, tanpa peduli tier grup;
-    // .org set antilink on hanya grup ini.
-    if (
-      isGroup &&
-      !isAdmins &&
-      !isOwner &&
-      isBotAdmins &&
-      (isPremiumGroup(m.chat) || groupOrg) &&
-      getGroupConfig(m.chat).antilink &&
-      /chat\.whatsapp\.com\/\w+/i.test(m.body || '')
-    ) {
-      try {
-        await sock.sendMessage(m.chat, { delete: m.key });
-      } catch {
-        // delete gagal (permission berubah) — lanjut kirim peringatan
-      }
-      // Peringatan TANPA quote pesan asli — kutipan masih menampilkan link
-      // yang sudah terhapus. Pelanggar ditag via mention PN (mention @lid
-      // terbukti di-drop senyap WhatsApp — insiden 29 Des). Jam tenang:
-      // penghapusan tetap jalan, peringatan saja yang disenyapkan.
-      const jamTenang = isQuietHours(m.chat);
-      let detail = jamTenang ? 'link dihapus (jam tenang, senyap)' : 'link dihapus';
-
-      // Eskalasi otomatis: antilinkKick (config berjenjang) = batas
-      // pelanggaran sebelum pelanggar dikick. Kick superadmin pasti gagal
-      // — tetap tercatat untuk ditinjau owner.
-      const ambang = Number(getGroupConfig(m.chat).antilinkKick) || 0;
-      if (ambang > 0) {
-        const ke = countByIncident('antilink', { chat: m.chat, target: m.sender }) + 1;
-        if (ke >= ambang) {
+    // ---- Guardian Engine (Phase 1 Full Control) ----
+    // Satu pintu evaluasi: antilink WA, antilink strict, antispam,
+    // antiflood → warning → punishment (warn/mute/kick) → incident.
+    // Bot wajib admin untuk hak hapus/kick; tanpa hak, guardian diam
+    // (fail-safe, tidak ada tindakan setengah jalan). Admin & owner lolos.
+    if (isGroup && !isAdmins && !isOwner && isBotAdmins) {
+      const hasil = evaluateGuardian({
+        chat: m.chat,
+        sender: m.sender,
+        target: senderPn || m.sender,
+        isAdmin: isAdmins,
+        isOwner,
+        isBotAdmin: isBotAdmins,
+        text: m.body || '',
+      });
+      if (hasil) {
+        try {
+          await sock.sendMessage(m.chat, { delete: m.key });
+        } catch {
+          // delete gagal (permission berubah) — lanjut ke notifikasi
+        }
+        if (hasil.action === 'kick') {
           try {
             await sock.groupParticipantsUpdate(m.chat, [m.sender], 'remove');
-            detail = `kick otomatis — pelanggaran ke-${ke} (batas ${ambang})`;
           } catch {
-            detail = `kick gagal (wewenang?) — pelanggaran ke-${ke} (batas ${ambang})`;
+            // superadmin / wewenang berubah — insiden sudah tercatat
           }
         }
-      }
-
-      recordIncident({
-        type: 'antilink',
-        chat: m.chat,
-        actor: senderPn || sender,
-        target: m.sender,
-        detail,
-      });
-      if (!jamTenang) {
-        const pelanggarJid = senderNumbers.find((j) => j.endsWith('@s.whatsapp.net'));
-        const contextInfo = styleContext();
-        if (pelanggarJid) {
-          contextInfo.mentionedJid = [pelanggarJid];
-          await sock.sendMessage(m.chat, {
-            text: `⚠️ @${pelanggarJid.split('@')[0]} link grup terdeteksi & dihapus (antilink ON).`,
-            contextInfo,
-          }).catch(() => {});
-        } else {
-          await sock.sendMessage(m.chat, {
-            text: '⚠️ Link grup terdeteksi & dihapus (antilink ON).',
-            contextInfo,
-          }).catch(() => {});
+        // Peringatan TANPA quote pesan asli (link sudah terhapus).
+        // Jam tenang: penghapusan tetap jalan, peringatan disenyapkan.
+        if (!isQuietHours(m.chat)) {
+          const pelanggarJid =
+            senderNumbers.find((j) => j.endsWith('@s.whatsapp.net')) || senderPn;
+          const contextInfo = styleContext();
+          const ekor =
+            hasil.action === 'kick'
+              ? ' → dikeluarkan dari grup'
+              : hasil.action === 'mute'
+                ? ' → dibisukan 1 jam'
+                : '';
+          const teks = `⚠️ ${hasil.reason} — dihapus (pelanggaran ke-${hasil.count})${ekor}.`;
+          if (pelanggarJid) {
+            contextInfo.mentionedJid = [pelanggarJid];
+            await sock.sendMessage(m.chat, {
+              text: `⚠️ @${pelanggarJid.split('@')[0]} ${hasil.reason} — dihapus (pelanggaran ke-${hasil.count})${ekor}.`,
+              contextInfo,
+            }).catch(() => {});
+          } else {
+            await sock.sendMessage(m.chat, { text: teks, contextInfo }).catch(() => {});
+          }
         }
+        return;
       }
-      return;
     }
 
     // ---- Log pesan masuk ----
@@ -433,6 +425,29 @@ export default async function handler(sock, m) {
       ) {
         await endFeedback(ctx, false);
         return true; // diabaikan senyap — member tidak memakai bot
+      }
+
+      // ---- Mute internal Guardian (per member, fail-closed) ----
+      // Hanya efektif selama guardian aktif (Group Pro/org); hangus →
+      // mute beku otomatis. Ketikan perintah diabaikan, dengan kabar
+      // ber-cooldown 5 menit supaya pelanggar tahu alasannya.
+      if (
+        isRealCommand &&
+        isGroup &&
+        !isOwner &&
+        !isAdmins &&
+        guardianActive(m.chat) &&
+        isMuted(m.chat, senderPn || m.sender)
+      ) {
+        await endFeedback(ctx, false);
+        if (bolehNotifMute(m.chat, senderPn || m.sender)) {
+          const mute = getMute(m.chat, senderPn || m.sender);
+          await reply(
+            `🔇 Kamu sedang dibisukan di grup ini (sisa ${sisaWaktu(mute?.until)}).\n` +
+              `Alasan: ${mute?.reason || '-'}`,
+          ).catch(() => {});
+        }
+        return true;
       }
 
       // ---- Premium gate: command bawaan bertanda Ⓟ (MARKERS) khusus

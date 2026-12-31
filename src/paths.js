@@ -20,6 +20,7 @@ export const BANS_DB = path.join(DATA_DIR, 'bans.json');
 export const GROUPS_DB = path.join(DATA_DIR, 'groups.json');
 export const ORG_DB = path.join(DATA_DIR, 'organizations.json');
 export const INCIDENTS_DB = path.join(DATA_DIR, 'incidents.json');
+export const GUARDIAN_DB = path.join(DATA_DIR, 'guardian.json');
 export const COINS_DB = path.join(DATA_DIR, 'coins.json');
 export const SUBSCRIPTIONS_DB = path.join(DATA_DIR, 'subscriptions.json');
 export const ORDERS_DB = path.join(DATA_DIR, 'orders.json');
