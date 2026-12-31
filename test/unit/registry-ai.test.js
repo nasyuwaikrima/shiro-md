@@ -24,6 +24,10 @@ test('registry: case terdeteksi + kategori benar', () => {
   assert.ok(reg.ekonomi.some((c) => c.cmd === 'tebak'));
   assert.ok(reg.group.some((c) => c.cmd === 'antilink'));
   assert.ok(reg.owner.some((c) => c.cmd === 'ban'));
+  // coin & org dulu tidak terbaca registry (pola case tanpa blok `{`)
+  assert.ok(reg.ekonomi.some((c) => c.cmd === 'coin'));
+  assert.ok(reg.ekonomi.some((c) => c.cmd === 'convert'));
+  assert.ok(reg.owner.some((c) => c.cmd === 'org' && c.aliases.includes('organisasi')));
 });
 
 test('commandMeta: alias ter-map, marker limit/prem terbaca', () => {
