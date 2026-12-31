@@ -94,43 +94,50 @@ test('setBotMode: input liar ditolak, nilai lama dipertahankan', () => {
   assert.equal(groups.setBotMode('g-mode2@g.us', undefined), 'admin');
 });
 
-test('premium untuk usernya = hanya akun pembeli (boughtBy)', () => {
+test('group pro include premium untuk akun pembeli (user-level)', () => {
   const pembeli = 'pembeli@s.whatsapp.net';
 
-  // Beli Group Pro via order — boughtBy terbawa sampai sub aktif
+  // Beli Group Pro via order — buyer tercatat di order, grant saat approve
   const order = billing.createOrder({
     subjectType: 'group', subjectId: 'g-buyer@g.us', planId: 'group_monthly',
     type: 'new', boughtBy: pembeli,
   });
   assert.equal(order.boughtBy, pembeli);
   billing.approveOrder(order.id, 'owner@s.whatsapp.net');
-  assert.equal(subscription.groupPremiumBuyer('g-buyer@g.us'), pembeli);
+  assert.equal(subscription.hasEntitlement(pembeli, 'premiumFeatures'), true);
 
-  // Renew oleh orang lain TIDAK menimpa pembeli pertama
-  const renewOrder = billing.createOrder({
-    subjectType: 'group', subjectId: 'g-buyer@g.us', planId: 'group_monthly',
-    type: 'renew', boughtBy: 'orang-lain@s.whatsapp.net',
-  });
-  billing.approveOrder(renewOrder.id, 'owner@s.whatsapp.net');
-  assert.equal(subscription.groupPremiumBuyer('g-buyer@g.us'), pembeli);
+  // Expiry premium akun = expiry langganan grupnya
+  const grup = subscription.getActiveSubscription('g-buyer@g.us');
+  const akun = subscription.getActiveSubscription(pembeli);
+  assert.equal(akun.expiresAt, grup.expiresAt);
 
-  // Hangus → benefit hilang (renew 30+30 hari + grace 3 → lewat di hari 70)
+  // Grup hangus → premium akun ikut habis (expiry sama, lewat di hari 70)
   subscription.getEntitlements('g-buyer@g.us', Date.now() + 70 * DAY);
-  assert.equal(subscription.groupPremiumBuyer('g-buyer@g.us'), null);
-
-  // Trial grup: boughtBy = penklaim
-  subscription.claimGroupTrial({
-    subjectType: 'group', subjectId: 'g-buyer2@g.us', actorId: pembeli,
-  });
-  assert.equal(subscription.groupPremiumBuyer('g-buyer2@g.us'), pembeli);
+  subscription.getEntitlements(pembeli, Date.now() + 70 * DAY);
+  assert.equal(subscription.hasEntitlement(pembeli, 'premiumFeatures'), false);
 });
 
-test('groupPremiumBuyer: grup tanpa sub / sub tanpa pembeli → null', () => {
-  assert.equal(subscription.groupPremiumBuyer('g-tanpa@g.us'), null);
-  // sub hasil migrasi legacy tanpa boughtBy → null
-  const legacy = subscription.activateLegacy({
-    subjectType: 'group', subjectId: 'g-legacy2@g.us', planId: 'group_monthly', days: 5,
+test('trial group pro: penklaim dapat premium akun 7 hari', () => {
+  const klaimer = 'klaimer@s.whatsapp.net';
+  const hasil = subscription.claimGroupTrial({
+    subjectType: 'group', subjectId: 'g-buyer2@g.us', actorId: klaimer,
   });
-  assert.equal(legacy.boughtBy, null);
-  assert.equal(subscription.groupPremiumBuyer('g-legacy2@g.us'), null);
+  assert.equal(hasil.ok, true);
+  assert.equal(subscription.hasEntitlement(klaimer, 'premiumFeatures'), true);
+  const akun = subscription.getActiveSubscription(klaimer);
+  assert.equal(akun.expiresAt, hasil.sub.expiresAt);
+});
+
+test('pembeli yang sudah premium sendiri tidak ditimpa grant-nya', () => {
+  const sendiri = subscription.activateLegacy({
+    subjectType: 'user', subjectId: 'own-prem@s.whatsapp.net',
+    planId: 'individual_monthly', days: 30,
+  });
+  const order = billing.createOrder({
+    subjectType: 'group', subjectId: 'g-own@g.us', planId: 'group_monthly',
+    type: 'new', boughtBy: 'own-prem@s.whatsapp.net',
+  });
+  billing.approveOrder(order.id, 'owner@s.whatsapp.net');
+  const akun = subscription.getActiveSubscription('own-prem@s.whatsapp.net');
+  assert.equal(akun.id, sendiri.id); // premium pribadinya yang tetap berlaku
 });

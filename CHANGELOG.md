@@ -77,13 +77,12 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
-- **Group Pro termasuk premium untuk usernya — hanya akun pembeli**:
-  benefit premium konteks-grup (fitur Ⓟ & bebas limit di dalam grup)
-  berlaku untuk akun yang membeli/klaim (`boughtBy` di record
-  subscription), bukan seluruh member. Order mencatat pembeli; renew
-  oleh orang lain tidak menimpa pembeli pertama; hangus → benefit
-  hilang. Premium individual tetap personal & tidak membuat grup
-  premium.
+- **Group Pro include premium untuk akun pembeli** (dipermudah sesuai
+  arahan owner): saat langganan grup diaktifkan (order approve / trial
+  klaim), akun pembeli/penklaim otomatis dapat **premium user-level**
+  dengan expiry sama dengan langganan grupnya — global seperti premium
+  individual, bukan benefit member-grup. Pembeli yang sudah punya
+  premium sendiri tidak ditimpa. Tidak ada logika konteks-grup.
 - **Auto-leave grup**: langganan Group Pro yang grace-nya lewat tanpa
   perpanjang → bot keluar dari grup otomatis (dicek sweeper per jam,
   ditandai `leftAt`, gagal kirim dicoba ulang). Fitur premium & org

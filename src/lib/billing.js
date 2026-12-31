@@ -20,6 +20,7 @@ import {
   activateSubscription,
   renewSubscription,
   getActiveSubscription,
+  grantIncludedPremium,
 } from './subscription.js';
 import { recordIncident } from './incidents.js';
 
@@ -92,13 +93,11 @@ export function createOrder({ subjectType, subjectId, planId, type, boughtBy }) 
   let sub;
   if (type === 'new') {
     if (getActiveSubscription(subjectId)) return null;
-    sub = createSubscription({ subjectType, subjectId, planId, boughtBy });
+    sub = createSubscription({ subjectType, subjectId, planId });
     if (!sub) return null;
   } else if (type === 'renew') {
     sub = getActiveSubscription(subjectId);
     if (!sub) return null;
-    // Pembeli baru mengisi boughtBy yang kosong; tidak menimpa pembeli pertama.
-    if (boughtBy && !sub.boughtBy) sub.boughtBy = boughtBy;
   } else {
     return null;
   }
@@ -152,6 +151,12 @@ export function approveOrder(id, actor) {
     sub = activateSubscription(order.subId);
   }
   if (!sub) return null;
+
+  // Group Pro include premium untuk AKUN pembeli (bukan member grup) —
+  // grant user-level dengan expiry yang sama dengan langganan grupnya.
+  if (getPlan(order.planId)?.target === 'group' && order.boughtBy) {
+    grantIncludedPremium(order.boughtBy, sub.expiresAt, order.planId);
+  }
 
   const updated = transit(order, ORDER_STATUS.APPROVED, actor, `${order.type} ${order.planId} → ${sub.status}`);
   if (!updated) return null;

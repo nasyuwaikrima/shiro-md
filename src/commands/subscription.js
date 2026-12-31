@@ -384,9 +384,6 @@ async function myplan(ctx) {
     lines.push(`◉ Status: *${active.status}*`);
     lines.push(`◉ Paket: ${active.planId}`);
     lines.push(`◉ Berakhir: ${sisaWaktu(active.expiresAt)} lagi`);
-    if (active.subjectType === 'group' && active.boughtBy) {
-      lines.push(`◉ Premium untuk akun: *${active.boughtBy.split('@')[0]}*`);
-    }
     if (active.cancelAtPeriodEnd) lines.push('◉ Tidak diperpanjang (dibatalkan)');
     if (!getPlan(active.planId)?.trial) {
       tombol.push({
