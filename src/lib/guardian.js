@@ -441,6 +441,22 @@ function processViolation(chat, sender, violation, policy, now, explicitTarget) 
   };
 }
 
+/** Peringkat warning aktif per member di satu grup (untuk .topwarn). */
+export function warningLeaderboard(chat, now = Date.now(), limit = 10) {
+  const out = [];
+  for (const jid of Object.keys(db.warnings[chat] || {})) {
+    const list = purgeWarnings(chat, jid, now);
+    if (!list.length) continue;
+    out.push({
+      jid,
+      count: list.length,
+      lastAt: Math.max(...list.map((w) => w.at)),
+      types: [...new Set(list.map((w) => w.type))],
+    });
+  }
+  return out.sort((a, b) => b.count - a.count || b.lastAt - a.lastAt).slice(0, limit);
+}
+
 /** Ringkasan status guardian untuk .guardian. */
 export function guardianStatus(chat, now = Date.now()) {
   const policy = guardianPolicy(chat);

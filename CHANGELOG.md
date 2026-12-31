@@ -77,6 +77,16 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — Phase 7: Intelligence & Analytics**:
+  - `.groupstats` / `.securityreport` / `.weeklyreport` / `.activity`:
+    laporan keamanan 7 hari — status proteksi, insiden per tipe, pesan
+    dihapus, warning, kick, mute, ban internal, top risiko member.
+  - `.topwarn`: peringkat warning aktif per member.
+  - `.incident` / `.modlog`: riwayat insiden & moderasi grup.
+  - `.memberstats`: alias `.memberinfo` dengan skor risiko 0-100
+    (`riskScore`, 20 per warning aktif).
+  - `src/lib/analytics.js` membaca langsung `incidents.json` +
+    `guardian.json` (tanpa data duplikat); `incidentsByChat()` helper.
 - **SHIRO Group Control — Phase 6: Automation**:
   - `.announce <durasi> <teks>` (sekali) dan `.announce every <durasi>`
     (berulang) + `.announce list` / `.announce cancel <id>` — jadwal
