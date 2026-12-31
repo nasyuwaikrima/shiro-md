@@ -126,6 +126,72 @@ test('promote: mention author + target', async () => {
   ]);
 });
 
+test('M15 batch: 3 member add sekaligus → SATU kartu, mention semuanya', async () => {
+  const chat = '120366@g.us';
+  const conn = mockConn();
+  await GroupParticipants(conn, {
+    id: chat,
+    participants: ['6281@s.whatsapp.net', '6282@s.whatsapp.net', '6283@s.whatsapp.net'],
+    action: 'add',
+  });
+
+  assert.equal(conn.terkirim.length, 1);
+  const kartu = conn.terkirim[0].content.interactive;
+  assert.match(kartu.body, /@6281, @6282, @6283 join/);
+  assert.deepEqual(conn.terkirim[0].content.contextInfo.mentionedJid, [
+    '6281@s.whatsapp.net',
+    '6282@s.whatsapp.net',
+    '6283@s.whatsapp.net',
+  ]);
+});
+
+test('M15 batch: remove 2 member → satu kartu goodbye, sisa = total - 2', async () => {
+  const chat = '120367@g.us';
+  const conn = mockConn();
+  await GroupParticipants(conn, {
+    id: chat,
+    participants: ['6281@s.whatsapp.net', '6282@s.whatsapp.net'],
+    action: 'remove',
+  });
+
+  assert.equal(conn.terkirim.length, 1);
+  const kartu = conn.terkirim[0].content.interactive;
+  assert.match(kartu.body, /@6281, @6282 sudah keluar/);
+  assert.match(kartu.body, /Sisa member: 1/); // meta mock 3 member - 2
+});
+
+test('M15 batch: promote 2 target → satu kartu; aturan grup sekali per event', async () => {
+  const o = organization.createOrganization('Org Batch', '628111');
+  assert.ok(o);
+  const ws = organization.addWorkspace(o.id, 'WS Batch', '628111');
+  assert.ok(ws);
+  const chat = '120368@g.us';
+  organization.addGroup(ws.id, chat, 'Grup Batch');
+  organization.updateOrgConfig(o.id, { rules: '1. Jaga sopan santun' });
+
+  const conn = mockConn();
+  await GroupParticipants(conn, {
+    id: chat,
+    participants: ['6281@s.whatsapp.net', '6282@s.whatsapp.net'],
+    action: 'promote',
+    author: '6299@s.whatsapp.net',
+  });
+  assert.equal(conn.terkirim.length, 1);
+  assert.match(conn.terkirim[0].content.interactive.body, /@6299 promote @6281, @6282/);
+
+  // add 2 member → welcome SATU + rules SATU (dulu: 4 kartu)
+  const conn2 = mockConn();
+  await GroupParticipants(conn2, {
+    id: chat,
+    participants: ['6281@s.whatsapp.net', '6282@s.whatsapp.net'],
+    action: 'add',
+  });
+  assert.equal(conn2.terkirim.length, 2);
+  // judul kartu tampil di head body: 【 title 】
+  const heads = conn2.terkirim.map((t) => t.content.interactive.body.split('\n')[0]);
+  assert.deepEqual(heads, ['【 Shiro Group 】', '【 📜 Peraturan Grup 】']);
+});
+
 test('jam tenang: welcome disenyapkan (window mengikuti jam sekarang)', async () => {
   const h = new Date(Date.now() + 7 * 3600_000).getUTCHours();
   const o = organization.findOrganization('Org Welcome');

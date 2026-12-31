@@ -7,6 +7,11 @@
 // interaktif bentuk .groupinfo — header foto grup (fallback banner bot) +
 // kotak + tombol. Mention hanya JID PN: mention @lid bisa bikin pesan
 // di-drop senyap oleh WhatsApp (insiden 29 Des).
+//
+// Kartu batch (M15 / Fase 02): satu event dengan banyak member = SATU
+// kartu gabungan, bukan N kartu — anti-spam dari bot sendiri (add
+// massal / kick raid dulu membanjiri grup). Member tunggal tetap-format
+// lama; aturan grup ikut terkirim sekali per event.
 
 import { thumbnail } from '../config.js';
 import { state } from '../state.js';
@@ -98,11 +103,11 @@ export default async function GroupParticipants(conn, { id, participants, action
     // dikirim — grup benar-benar hening. Keamanan (antilink) tetap jalan.
     const senyap = isQuietHours(id);
 
-    for (const jid of jids) {
-      const sisaMember = action === 'remove' ? totalMember - 1 : totalMember;
-      const number = jid.split('@')[0];
-      const pnJid = jid.endsWith('@s.whatsapp.net') ? jid : null;
-      const mentions = pnJid ? [pnJid] : [];
+    if (!senyap && jids.length) {
+      const labelOf = (j) => `@${String(j).split('@')[0]}`;
+      const pnList = jids.filter((j) => String(j).endsWith('@s.whatsapp.net'));
+      const userList = pnList.length ? pnList : jids;
+      const userLabel = userList.map(labelOf).join(', ');
       const authorJid = author
         ? String(typeof author === 'string' ? author : author?.id || author?.pn || '')
         : '';
@@ -117,88 +122,69 @@ export default async function GroupParticipants(conn, { id, participants, action
           quoted: null,
         });
 
-      switch (action) {
-        case 'add': {
-          if (senyap) break;
-          const cfgJoin = getGroupConfig(id);
-          if (state.welcome) {
-            const custom = cfgJoin.customWelcome;
-            if (custom) {
-              // Template custom owner/premium — teks apa adanya, tanpa kotak.
-              const teks = custom
-                .replaceAll('{user}', `@${number}`)
-                .replaceAll('{grup}', subject)
-                .replaceAll('{total}', String(sisaMember));
-              await kirim(subject, teks, mentions);
-            } else {
-              await kirim(
-                subject,
-                box('👋 Welcome', [
-                  `@${number} join di *${subject}*`,
-                  `👥 Member sekarang: ${sisaMember}`,
-                ]),
-                mentions,
-              );
-            }
-          }
-          // Auto rules: peraturan grup ikut dikirim saat member baru masuk.
-          if (cfgJoin.rules) {
-            await kirim('📜 Peraturan Grup', cfgJoin.rules, mentions);
-          }
-          break;
-        }
-
-        case 'remove': {
-          if (senyap) break;
-          if (!state.goodbye) return;
-          const customBye = getGroupConfig(id).customGoodbye;
-          if (customBye) {
-            const teksBye = customBye
-              .replaceAll('{user}', `@${number}`)
+      if (action === 'add') {
+        const cfgJoin = getGroupConfig(id);
+        if (state.welcome) {
+          const custom = cfgJoin.customWelcome;
+          if (custom) {
+            // Template custom owner/premium — teks apa adanya, tanpa kotak.
+            const teks = custom
+              .replaceAll('{user}', userLabel)
               .replaceAll('{grup}', subject)
-              .replaceAll('{total}', String(sisaMember));
-            await kirim(subject, teksBye, mentions);
+              .replaceAll('{total}', String(totalMember));
+            await kirim(subject, teks, pnList);
           } else {
             await kirim(
               subject,
-              box('👋 Goodbye', [
-                `@${number} sudah keluar`,
-                `👥 Sisa member: ${sisaMember}`,
+              box('👋 Welcome', [
+                `${userLabel} join di *${subject}*`,
+                `👥 Member sekarang: ${totalMember}`,
               ]),
-              mentions,
+              pnList,
             );
           }
-          break;
         }
-
-        case 'promote': {
-          if (senyap) break;
-          if (!authorJid) return;
-          const list = [authorJid, ...mentions];
+        // Auto rules: peraturan grup ikut terkirim — sekali per event,
+        // bukan sekali per member (batch anti-spam).
+        if (cfgJoin.rules) {
+          await kirim('📜 Peraturan Grup', cfgJoin.rules, pnList);
+        }
+      } else if (action === 'remove' && state.goodbye) {
+        const sisaMember = Math.max(0, totalMember - jids.length);
+        const customBye = getGroupConfig(id).customGoodbye;
+        if (customBye) {
+          const teksBye = customBye
+            .replaceAll('{user}', userLabel)
+            .replaceAll('{grup}', subject)
+            .replaceAll('{total}', String(sisaMember));
+          await kirim(subject, teksBye, pnList);
+        } else {
           await kirim(
             subject,
-            box('👑 Promote', [
-              `@${authorJid.split('@')[0]} promote @${number}`,
-              `jadi admin *${subject}*`,
+            box('👋 Goodbye', [
+              `${userLabel} sudah keluar`,
+              `👥 Sisa member: ${sisaMember}`,
             ]),
-            list,
+            pnList,
           );
-          break;
         }
-
-        case 'demote': {
-          if (senyap) break;
-          if (!authorJid) return;
-          const list = [authorJid, ...mentions];
-          await kirim(
-            subject,
-            box('🚫 Demote', [
-              `@${authorJid.split('@')[0]} demote @${number}`,
-            ]),
-            list,
-          );
-          break;
-        }
+      } else if (action === 'promote' && authorJid) {
+        await kirim(
+          subject,
+          box('👑 Promote', [
+            `${labelOf(authorJid)} promote ${userLabel}`,
+            `jadi admin *${subject}*`,
+          ]),
+          [authorJid, ...pnList],
+        );
+      } else if (action === 'demote' && authorJid) {
+        await kirim(
+          subject,
+          box('🚫 Demote', [
+            `${labelOf(authorJid)} demote ${userLabel}`,
+          ]),
+          [authorJid, ...pnList],
+        );
       }
     }
   } catch (e) {

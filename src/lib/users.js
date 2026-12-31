@@ -154,6 +154,10 @@ export function createUser(id) {
       checkinStreak: 0,
       checkinLast: null,
       gameWins: 0,
+      // Jam tenang per-user (M15 / Fase 02) — DM non-urgent (reminder
+      // langganan) ditunda selama window ini; WIB 0-23, null = OFF.
+      quietStart: null,
+      quietEnd: null,
     };
     saveDB();
   }
@@ -315,6 +319,40 @@ export function toggleMention(id) {
   user.mentionOff = !user.mentionOff;
   saveDB();
   return user.mentionOff;
+}
+
+/**
+ * Jam tenang per-user (M15). start/end WIB 0-23, boleh lewat tengah
+ * malam (22-6). null/null = OFF. Validasi longgar di sini — command
+ * yang memfilter format; nilai liar diabaikan (tetap OFF).
+ */
+export function setQuietUser(id, start, end) {
+  const user = createUser(id);
+  const valid =
+    Number.isInteger(start) && Number.isInteger(end) &&
+    start >= 0 && start <= 23 && end >= 0 && end <= 23 &&
+    start !== end;
+  user.quietStart = valid ? start : null;
+  user.quietEnd = valid ? end : null;
+  saveDB();
+  return { quietStart: user.quietStart, quietEnd: user.quietEnd };
+}
+
+/** True kalau user sedang di dalam jam tenangnya (WIB). User baru = false. */
+export function isUserQuietHours(id, now = Date.now()) {
+  const user = db[id];
+  const { quietStart, quietEnd } = user || {};
+  if (
+    quietStart == null || quietEnd == null ||
+    quietStart === quietEnd ||
+    quietStart < 0 || quietStart > 23 || quietEnd < 0 || quietEnd > 23
+  ) {
+    return false;
+  }
+  const hour = new Date(now + 7 * 3600_000).getUTCHours();
+  return quietStart < quietEnd
+    ? hour >= quietStart && hour < quietEnd
+    : hour >= quietStart || hour < quietEnd;
 }
 
 /** Kurangi limit user. Return false kalau limit tidak cukup.

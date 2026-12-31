@@ -77,6 +77,18 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — M15: Silent Group Experience (Fase 02)**:
+  - **Kartu batch anti-spam**: satu event participants dengan banyak
+    member (add massal / kick raid / promote ramai) kini terkirim
+    **satu kartu gabungan** dengan semua mention, bukan N kartu;
+    aturan grup ikut sekali per event. Member tunggal — format lama
+    tetap.
+  - **Jam tenang per-user** `.quietaku 22-6|off` (WIB, boleh lewat
+    tengah malam): reminder langganan (DM non-urgent) **ditunda** ke
+    sweep berikutnya — tidak ditandai terkirim, tidak dibuang. Perintah
+    bot tetap jalan; kartu grup sudah tunduk jam tenang grup.
+  - Sisa Fase 02: welcome adaptif (sengaja ditahan — ranah AI,
+    keputusan owner: jangan buru-buru).
 - **SHIRO Group Control — M14: Admin Activity Audit**:
   - **`.audit [1-90 hari]`**: agregasi insiden per actor manusia dalam
     window — total aksi, top 3 type, aktivitas terakhir; aksi otomatis

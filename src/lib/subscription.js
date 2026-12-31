@@ -445,11 +445,20 @@ export function claimGroupTrial({ subjectType, subjectId, actorId, planId = 'gro
  * dan langsung ditandai terkirim (pengirim gagal = reminder hilang;
  * reminder threshold berikutnya tetap jalan — cukup, bukan data uang).
  * Lib tetap bebas sock: pemanggil (index.js) yang mengirim.
+ *
+ * M15: `opts.isQuiet(subjectId, now)` — predicate jam tenang per-user
+ * (injeksi, bukan import — users.js sudah bergantung modul ini).
+ * Subject yang sedang quiet TIDAK ditandai terkirim: reminder diulang
+ * sweep berikutnya, bukan dibuang.
+ *
+ * @param {number} [now]
+ * @param {{ isQuiet?: (subjectId: string, now: number) => boolean }} [opts]
  */
-export function checkReminders(now = Date.now()) {
+export function checkReminders(now = Date.now(), opts = {}) {
   const terkirim = [];
   for (const sub of Object.values(db)) {
     if (sub.status !== 'active' && sub.status !== 'grace') continue;
+    if (typeof opts.isQuiet === 'function' && opts.isQuiet(sub.subjectId, now)) continue;
     sub.notified ??= {};
     const plan = getPlan(sub.planId);
     const nama = plan?.name || sub.planId;
