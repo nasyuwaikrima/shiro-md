@@ -302,10 +302,10 @@ keamanan dahulu, fitur & monetisasi menyusul di fondasi yang sama.
 | --- | --- | --- | --- |
 | 01 Guardian Security | keamanan proaktif & pemulihan otomatis | 100% | — (anti-spam pola selesai di M18) |
 | 02 Silent Group Experience | pengalaman grup tidak mengganggu | 85% | welcome adaptif (ranah AI — ditahan keputusan owner) |
-| 03 Multi-Group Management | penguatan fondasi | 100% | statistik per grup (M10), template config antargrup (M9), audit aktivitas admin (M14), role granular (Phase 5) |
+| 03 Multi-Group Management | penguatan fondasi | 100% | — (M9–M14 + role granular selesai) |
 | 04 Owner Control Center | pengembangan besar | 70% | dashboard read-only (M16) + command proxy opt-in (M17); sisa: monitoring real-time (push) |
-| 05 Subscription Engine | monetisasi | 30% | fondasi SHIRO Coin jalan; lanjut M1–M7 (§11) |
-| 06 Intelligence & Automation | ekspansi | 0% | AI moderator, workflow engine, rekomendasi keamanan |
+| 05 Subscription Engine | monetisasi | 95% | M1–M7 selesai (§11); sisa: payment gateway (sengaja terakhir — tinggal tambah order source `gateway`) |
+| 06 Intelligence & Automation | ekspansi | 5% | AI moderator, workflow engine, rekomendasi keamanan |
 
 **Urutan pengerjaan yang dipegang**: Guardian → Silent → Production
 Hardening → Subscription Engine → Owner Center → AI & Automation.
@@ -314,13 +314,13 @@ Hardening → Subscription Engine → Owner Center → AI & Automation.
 
 | Fitur | Fungsi | Catatan |
 | --- | --- | --- |
-| Group Health Monitor | pantau kesehatan tiap grup | butuh stats per grup |
-| Smart Anti-Spam | deteksi pola spam | fase 06 |
-| Security Recovery | pulihkan proteksi terganggu | fase 01 sisa |
-| Auto Moderation | bantu admin tangani pelanggaran | setelah incident log matang |
-| Workflow Engine | otomatisasi trigger→action | fase 06 |
-| Subscription Manager | kelola masa aktif pelanggan | §11 |
-| Audit Trail | catat aktivitas administrator | incident log = fondasinya |
+| ~~Group Health Monitor~~ | pantau kesehatan tiap grup | ✅ selesai — `.grouphealth` (M13) |
+| ~~Smart Anti-Spam~~ | deteksi pola spam | ✅ selesai — M18 (ring + pola ekstrem) |
+| ~~Security Recovery~~ | pulihkan proteksi terganggu | ✅ selesai — M12 (DM owner + `.leavegc`) |
+| ~~Auto Moderation~~ | bantu admin tangani pelanggaran | ✅ selesai — M11 (risk engine + eskalasi) |
+| Workflow Engine | otomatisasi trigger→action | fase 06 — fondasi: `lib/automation.js` |
+| ~~Subscription Manager~~ | kelola masa aktif pelanggan | ✅ selesai — M1–M7 (§11) |
+| ~~Audit Trail~~ | catat aktivitas administrator | ✅ selesai — M14 (`.audit`) |
 | Plugin Marketplace | ekosistem plugin | **jangan dulu** — butuh fondasi permission, versi, isolasi |
 
 ## 10. Target arsitektur jangka panjang
@@ -435,6 +435,11 @@ lintas-file).
 - **Fail-closed**: jumlah bukan integer positif → ditolak; coin kurang →
   ditolak tanpa efek samping.
 
+**Alur ke Subscription Engine** (M1–M7): coin adalah unit yang nanti
+dibeli lewat order/gateway; premium entitlement dibeli pakai coin atau
+langsung gateway; konversi ke saldo tetap satu pintu yang sama. Tidak ada
+jalur coin → premium yang melompati ledger.
+
 ## 13. Standar kualitas wajib & Definition of Done
 
 Setiap fitur baru wajib lolos semua ini sebelum dianggap selesai:
@@ -463,31 +468,3 @@ scheduler aman restart & duplikasi; tidak ada regresi fitur lama.
 5. `typecheck` + `npm test` hijau sebelum commit; tanpa abstraksi yang
    dipakai < 3 tempat (pragmatic, skill 18).
 6. Kejar kualitas sistem, bukan jumlah command.
-
-## 10. Monetisasi — SHIRO Coin (fondasi Subscription Engine)
-
-**SHIRO Coin** = unit pra-bayar komunitas. Kontrak:
-
-```
-[grant: .coinadd owner / reward / nanti: gateway] → LEDGER coins.json
-                                                          │
-.convert (user, satu arah)                                 ▼
-                                            saldo (users.json) ──▶ dipakai fitur
-```
-
-- **Ledger = sumber kebenaran** — setiap pergerakan coin tercatat
-  (`type`, `amount`, `source`, `note`), cap 50 tx/user, atomic write.
-- **Konversi satu arah** coin → saldo via `users.addBalance` (pemilik
-  saldo tetap users.js). Kurs `COIN_TO_SALDO = 100` — satu konstanta
-  kebijakan harga.
-- **Payment gateway sengaja TERAKHIR**: sumber coin hari ini = grant
-  manual owner (`.coinadd`, source `manual-owner`, wajib incident log).
-  Nanti gateway hanya menambah `source: 'gateway'` + order/payment
-  (M5 roadmap Subscription) — ledger, konversi, dan command tidak berubah.
-- **Fail-closed**: jumlah bukan integer positif → ditolak; coin kurang →
-  ditolak tanpa efek samping.
-
-**Alur ke Subscription Engine** (M1–M7): coin adalah unit yang nanti
-dibeli lewat order/gateway; premium entitlement dibeli pakai coin atau
-langsung gateway; konversi ke saldo tetap satu pintu yang sama. Tidak ada
-jalur coin → premium yang melompati ledger.
