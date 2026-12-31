@@ -90,6 +90,9 @@ export const nvidiaModel = 'z-ai/glm-5.3-flash';
 export const ownerCenterToken = process.env.OWNER_CENTER_TOKEN || '';
 export const ownerCenterHost = process.env.OWNER_CENTER_HOST || '127.0.0.1';
 export const ownerCenterPort = Number(process.env.OWNER_CENTER_PORT || 8787);
+/** Command proxy (M17) — jalur tulis POST /api/command. Opt-in ketat:
+ *  hanya '1'/'true' yang mengaktifkan; selain itu endpoint menolak 403. */
+export const ownerCenterProxy = (process.env.OWNER_CENTER_PROXY || '').toLowerCase();
 
 /** Pesan error standar. */
 export const mess = {

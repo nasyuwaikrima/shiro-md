@@ -59,6 +59,16 @@ export function buildDashboard() {
 <main>
   <div id="err"></div>
   <section><h2>Status Bot</h2><div id="status" class="muted">—</div></section>
+  <section id="proxySec" hidden><h2>Jalankan Command <span class="sub" style="text-transform:none">— jalur tulis, ter-audit</span></h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="cmdText" placeholder=".command argumen…" autocomplete="off" spellcheck="false"
+        style="flex:2;min-width:220px;background:#0f1115;border:1px solid #30363d;border-radius:6px;color:#e6e6e6;padding:6px 10px;font:inherit">
+      <input id="cmdGroup" placeholder="grup (opsional) 1203639…@g.us" autocomplete="off" spellcheck="false"
+        style="flex:1;min-width:180px;background:#0f1115;border:1px solid #30363d;border-radius:6px;color:#e6e6e6;padding:6px 10px;font:inherit">
+      <button id="cmdRun" type="button">Eksekusi</button>
+    </div>
+    <div id="cmdOut" class="muted" style="margin-top:8px;white-space:pre-wrap"></div>
+  </section>
   <section><h2>Grup</h2><div id="groups" class="muted">—</div></section>
   <section><h2>Langganan &amp; Order</h2><div id="subs" class="muted">—</div></section>
   <section><h2>Insiden Terbaru</h2><div id="inc" class="muted">—</div></section>
@@ -119,6 +129,7 @@ export function buildDashboard() {
       var st = res[0], gr = res[1], su = res[2], ic = res[3], an = res[4];
       el('meta').textContent = 'v' + (st.version || '?') + ' · node ' + (st.node || '?') +
         ' · up ' + Math.floor(st.uptimeSec / 3600) + 'j ' + Math.floor((st.uptimeSec % 3600) / 60) + 'm';
+      el('proxySec').hidden = !(st.proxy && st.proxy.enabled);
       var conn = st.connection || {};
       el('status').innerHTML =
         'Koneksi: ' + pill(conn.state === 'online' ? 'ok' : 'bad', conn.state || '?') +
@@ -174,6 +185,25 @@ export function buildDashboard() {
     });
   }
   el('refresh').addEventListener('click', muat);
+  el('cmdRun').addEventListener('click', function () {
+    var text = el('cmdText').value.trim();
+    var group = el('cmdGroup').value.trim();
+    var out = el('cmdOut');
+    if (!text) { out.textContent = 'Command kosong.'; return; }
+    out.textContent = 'menjalankan…';
+    fetch('/api/command', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+      body: JSON.stringify({ text: text, group: group }),
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+        out.textContent = data.replies && data.replies.length
+          ? '✓ dieksekusi (result juga terkirim ke WhatsApp):\n' + data.replies.join('\n---\n')
+          : '✓ dieksekusi — hasil terkirim ke WhatsApp.';
+      });
+    }).catch(function (e) { out.textContent = 'Gagal: ' + e.message; });
+  });
   muat();
   setInterval(muat, 30000);
 })();

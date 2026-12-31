@@ -41,9 +41,10 @@ import { installProcessGuards, markRunning, onShutdown, shutdown, runtime } from
 import { createLogger } from './infrastructure/logger/logger.js';
 import { classifyError } from './errors/index.js';
 import {
-  botName, ownerCenterToken, ownerCenterHost, ownerCenterPort,
+  botName, ownerCenterToken, ownerCenterHost, ownerCenterPort, ownerCenterProxy,
 } from './config.js';
 import { createOwnerCenter } from './center/server.js';
+import { runProxyCommand } from './center/proxy.js';
 
 const log = createLogger('main');
 
@@ -64,20 +65,26 @@ log.info('socket siap — event terpasang', { state: runtime.state });
 // Antrean preview desain pesan → WhatsApp owner (data/previews/*.json).
 startPreviewQueue(sock);
 
-// ---- Owner Center read-only (M16) ----
+// ---- Owner Center (M16 read-only + M17 command proxy) ----
 // Matang TOTAL tanpa OWNER_CENTER_TOKEN (fail-closed) — tidak ada default
 // token. Default bind loopback; ekspos ke jaringan hanya lewat
-// OWNER_CENTER_HOST eksplisit. Hanya GET — tidak ada jalur tulis.
+// OWNER_CENTER_HOST eksplisit. Jalur tulis POST /api/command opt-in
+// via OWNER_CENTER_PROXY=1 (trust model: pemegang token = setara owner).
 if (ownerCenterToken) {
+  const proxyOn = ownerCenterProxy === '1' || ownerCenterProxy === 'true';
   const center = createOwnerCenter({
     token: ownerCenterToken,
     host: ownerCenterHost,
     port: ownerCenterPort,
+    proxy: proxyOn
+      ? { enabled: true, execute: (payload) => runProxyCommand(sock, payload) }
+      : { enabled: false },
   });
   center
     .start()
     .catch((e) => log.error('Owner Center gagal start — bot tetap jalan', { error: e }));
   onShutdown(() => center.close(), 'owner-center');
+  log.info('Owner Center dimuat', { proxy: proxyOn ? 'aktif' : 'nonaktif (read-only)' });
 } else {
   log.info('Owner Center nonaktif — set OWNER_CENTER_TOKEN untuk aktivasi');
 }

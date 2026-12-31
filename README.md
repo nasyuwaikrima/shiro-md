@@ -74,12 +74,16 @@ Data user/ban/grup ada di `data/*.json` (LID-aware, atomic write).
 Key AI via env `NVIDIA_API_KEY` (fallback `src/config.js`);
 lokasi data di-override `SHIRO_DATA_DIR` (dipakai test).
 
-Owner Center read-only (M16) via env `OWNER_CENTER_TOKEN` (wajib, min 8
+Owner Center (M16/M17) via env `OWNER_CENTER_TOKEN` (wajib, min 8
 karakter — tanpa token fitur mati/fail-closed), opsional
-`OWNER_CENTER_HOST` (default `127.0.0.1` — loopback only) dan
-`OWNER_CENTER_PORT` (default `8787`). Buka `http://host:port/?token=...`;
-API `/api/*` pakai header `Authorization: Bearer <token>`. Hanya method
-GET — dashboard tidak pernah menulis data.
+`OWNER_CENTER_HOST` (default `127.0.0.1` — loopback only),
+`OWNER_CENTER_PORT` (default `8787`), dan `OWNER_CENTER_PROXY=1`.
+Buka `http://host:port/?token=...`; API `/api/*` pakai header
+`Authorization: Bearer <token>`. Semua data hanya GET; satu-satunya
+jalur tulis adalah `POST /api/command` (command proxy, M17) — opt-in
+via `OWNER_CENTER_PROXY=1`, rate-limited 30/menit, satu konkurensi,
+tiap eksekusi ter-audit ke incident log (`type: center`). Trust model:
+pemegang token = setara owner bot.
 
 ```bash
 npm test         # node --test — fondasi ekonomi/ban/grup/game/registry
