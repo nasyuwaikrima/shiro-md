@@ -23,6 +23,7 @@ import { sweepBans } from './lib/bans.js';
 import { sweepGroups } from './lib/groups.js';
 import { sweepGuardian, guardianActive } from './lib/guardian.js';
 import { handleJoinRequest, sweepEntrySecurity } from './lib/entry-security.js';
+import { sweepAnalytics } from './lib/analytics-store.js';
 import { runDue as runDueAutomations } from './lib/automation.js';
 import { sweepIdempotency } from './lib/idempotency.js';
 import {
@@ -165,6 +166,7 @@ const sweeper = setInterval(() => {
   sweepGroups();
   sweepGuardian();
   sweepEntrySecurity();
+  sweepAnalytics();
   sweepIdempotency();
   sweepSubscriptions();
   for (const [jid, text] of checkReminders()) {

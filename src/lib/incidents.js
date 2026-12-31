@@ -12,6 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import { INCIDENTS_DB } from '../paths.js';
 import { JsonStore } from '../infrastructure/storage/json-store.js';
+import { recordIncidentMetric } from './analytics-store.js';
 
 const MAX_INCIDENTS = 500;
 
@@ -54,6 +55,7 @@ export function recordIncident({ type, chat, actor, target, detail, result } = {
   }
 
   save();
+  recordIncidentMetric(chat, type);
   return id;
 }
 

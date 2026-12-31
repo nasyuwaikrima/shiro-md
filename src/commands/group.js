@@ -67,7 +67,12 @@ import {
   warningLeaderboard,
 } from '../lib/guardian.js';
 import { recordIncident, incidentsByTarget, incidentsByChat } from '../lib/incidents.js';
-import { securityReport, memberReport } from '../lib/analytics.js';
+import {
+  securityReport,
+  memberReport,
+  analyticsOverview,
+  analyticsTrend,
+} from '../lib/analytics.js';
 import {
   PERMISSIONS,
   roleMatrix,
@@ -1175,6 +1180,82 @@ export async function handle(ctx) {
     }
 
     // ================= ANALYTICS & MONITORING (Phase 7) =================
+    case 'analytics':
+    case 'insight': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat) && !ctx.organization) {
+        return tolakGrupFree(alert, 'Analytics lanjutan');
+      }
+      const parseDays = (token) => {
+        const mDays = String(token || '7d').toLowerCase().match(/^(\d{1,3})d?$/);
+        if (!mDays) return null;
+        const n = Number(mDays[1]);
+        return n >= 1 && n <= 90 ? n : null;
+      };
+
+      if ((args[0] || '').toLowerCase() === 'trend') {
+        const days = parseDays(args[1] || '14d');
+        if (!days) return reply('Format: .analytics trend [1-90 hari] (contoh: .analytics trend 14d)');
+        const trends = analyticsTrend(m.chat, { days });
+        if (!trends.series.length) {
+          return reply('Belum ada data analitik tercatat untuk grup ini. Pencatatan dimulai sejak fitur aktif dipakai.');
+        }
+        const lines = trends.series.map(
+          (d) =>
+            `• ${d.date} · ${d.messages} pesan · ${d.commands} cmd · +${d.joins}/-${d.leaves} · ${d.incidents} insiden`,
+        );
+        return reply(
+          `📈 *Tren ${days} Hari* (sejak ${trends.trackingSince})\n${lines.join('\n')}\n\n` +
+            'Data agregat, tanpa isi pesan/identitas member.',
+        );
+      }
+
+      const days = parseDays(args[0] || '7d');
+      if (!days) return reply('Format: .analytics [7d|30d|90d] atau .analytics trend [14d]');
+      const r = analyticsOverview(m.chat, { days, now: Date.now() });
+      if (!r.trackingSince) {
+        return reply(
+          '📊 *Analytics Lanjutan*\nBelum ada data tercatat untuk grup ini.\n' +
+            'Pencatatan mulai berjalan sejak bot aktif — tidak ada data historis yang direkayasa.',
+        );
+      }
+      const delta = (v) => (v == null ? '—' : `${v > 0 ? '+' : ''}${v}%`);
+      const insiden = Object.entries(r.moderationByType).length
+        ? Object.entries(r.moderationByType)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 5)
+            .map(([t, n]) => `${t} ${n}`)
+            .join(', ')
+        : '—';
+      const jam = r.peakHours.length
+        ? r.peakHours.map((h) => `${String(h.hour).padStart(2, '0')}:00`).join(', ')
+        : '—';
+      const risiko = r.riskMembers.length
+        ? r.riskMembers
+            .map((x) => `@${x.jid.split('@')[0]} (${x.warnings} warn, risiko ${x.risk})`)
+            .join('\n')
+        : '—';
+      const lines = [
+        `📊 *Analytics Lanjutan — ${days} hari*`,
+        `◉ Periode: ${r.from} s/d ${r.to} (sejak ${r.trackingSince})`,
+        `◉ Pesan: ${r.messages} · command: ${r.commands} · hari aktif: ${r.activeDays}/${days}`,
+        `◉ Member: +${r.joins} join / -${r.leaves} keluar · net ${r.netMembers >= 0 ? '+' : ''}${r.netMembers}`,
+        `◉ Insiden moderasi: ${r.moderationIncidents}${r.ratePer100 != null ? ` (${r.ratePer100}/100 pesan)` : ''}${r.moderationIncidents ? ` — ${insiden}` : ''}`,
+        `◉ Jam sibuk WIB: ${jam}`,
+        r.deltas
+          ? `◉ vs ${days} hari sebelumnya: pesan ${delta(r.deltas.messages)} · command ${delta(r.deltas.commands)} · join ${delta(r.deltas.joins)} · insiden ${delta(r.deltas.incidents)}`
+          : `◉ Pembanding: belum tersedia (pencatatan mulai ${r.trackingSince})`,
+        '',
+        '*Risiko member tertinggi:*',
+        risiko,
+        '',
+        `Data agregat ${r.retentionDays} hari, tanpa isi pesan/identitas member.`,
+        'Tren harian: .analytics trend 14d',
+      ];
+      return reply(lines.join('\n'));
+    }
+
     case 'groupstats':
     case 'securityreport':
     case 'weeklyreport':

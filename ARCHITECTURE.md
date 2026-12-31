@@ -54,6 +54,7 @@ Tidak ada database eksternal.
 | `incidents.json` | jejak audit keamanan: antilink, ban/unban, kick otomatis, join/verifikasi/policy (cap FIFO 500, field `result`) | `lib/incidents.js` | `.incidents`, `.security`, eskalasi antilink | ❌ ignored (nomor terlibat) |
 | `entry.json` | entry security: member per chat (verified, joinedAt, flags, leftAt), joinLog retensi 7 hari, pending join request | `lib/entry-security.js` | participants, handler, command entry security | ❌ ignored (nomor member) |
 | `policies.json` | riwayat versi policy per scope (cap 20) — policy itu sendiri tetap di config grup/org | `lib/policy.js` | `.policy history/rollback` | ❌ ignored |
+| `analytics.json` | agregat harian grup: pesan, command, join/leave, insiden per tipe, histogram jam WIB (retensi 90 hari) — tanpa isi pesan/identitas member | `lib/analytics-store.js` | `.analytics`, `.analytics trend` | ❌ ignored |
 | `coins.json` | SHIRO Coin per user: balance + ledger tx (cap 50) | `lib/coins.js` | `.coin`, `.convert`, `.coinadd` | ❌ ignored (data finansial) |
 | `subscriptions.json` | langganan: subject, plan, status, startsAt/expiresAt, cancelAtPeriodEnd | `lib/subscription.js` | entitlement resolver, command M4 | ❌ ignored (data finansial) |
 | `bans.json` | ban user: reason, by, until (permanen/berwaktu) | `lib/bans.js` | handler (gate), `.banlist` | ❌ ignored (nomor) |
@@ -194,6 +195,15 @@ JSONL), `.incidents` (audit kronologis), `.security` (ringkasan 24 jam +
 ban aktif), metrics counter in-memory, sampler eksternal read-only
 (`scripts/metrics-sampler.js`), soak harness sintetis
 (`scripts/soak-harness.js`).
+
+**Analytics lanjutan (M10)**: `lib/analytics-store.js` menyimpan agregat
+harian per grup aktif (angka saja — tanpa isi pesan/nomor/ID member),
+retensi 90 hari, tanpa backfill. `.analytics` merangkum window 1–90 hari
++ pembanding periode sebelumnya (null bila belum tercakup), `.analytics
+trend` menampilkan deret harian sejak pencatatan pertama. Insiden
+informasional (join/verify/policy/config) dipisahkan dari insiden
+moderasi. Sumber: handler (pesan/command), participants (join/leave),
+`recordIncident` (angka + tipe).
 
 ## 9. Rencana pengembangan — enam fase
 

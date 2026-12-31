@@ -12,6 +12,11 @@ import {
   warningLeaderboard,
   warningCount,
 } from './guardian.js';
+import {
+  analyticsSummary,
+  dailySeries,
+  ANALYTICS_RETENTION_DAYS,
+} from './analytics-store.js';
 
 const DAY = 86_400_000;
 
@@ -70,4 +75,74 @@ export function memberReport(chat, target, now = Date.now()) {
     warnings: activeWarnings,
     risk: riskScore(activeWarnings),
   };
+}
+
+function percentChange(cur, prev) {
+  if (prev == null) return null;
+  if (prev === 0) return cur === 0 ? 0 : null;
+  return Math.round(((cur - prev) / prev) * 100);
+}
+
+// Tipe insiden informasional/administratif — bukan aksi penegakan.
+const INFO_INCIDENTS = new Set([
+  'join', 'join_request', 'join_approve', 'join_reject', 'join_approval',
+  'verify', 'unverify', 'policy', 'config', 'automation',
+  'join_cooldown', 'unwarn', 'gunban',
+]);
+
+function moderationTotals(byType) {
+  let total = 0;
+  const types = {};
+  for (const [type, count] of Object.entries(byType || {})) {
+    if (INFO_INCIDENTS.has(type)) continue;
+    total += count;
+    types[type] = count;
+  }
+  return { total, types };
+}
+
+/**
+ * Insight analitik lanjutan — dari agregat harian M10 (bukan data insiden
+ * yang terpotong cap FIFO) + daftar risiko dari guardian. `previous` dan
+ * `deltas` null bila periode pembanding belum pernah tercatat.
+ */
+export function analyticsOverview(chat, { days = 7, now = Date.now() } = {}) {
+  const sum = analyticsSummary(chat, { days, now });
+  const warnings = warningLeaderboard(chat, now, 5);
+  const peakHours = Object.entries(sum.hours)
+    .map(([h, count]) => ({ hour: Number(h), count }))
+    .filter((x) => x.count > 0)
+    .sort((a, b) => b.count - a.count || a.hour - b.hour)
+    .slice(0, 3);
+  const mod = moderationTotals(sum.byType);
+  const prevMod = sum.previous ? moderationTotals(sum.previous.byType) : null;
+  return {
+    ...sum,
+    active: guardianActive(chat),
+    retentionDays: ANALYTICS_RETENTION_DAYS,
+    moderationIncidents: mod.total,
+    moderationByType: mod.types,
+    ratePer100: sum.messages > 0
+      ? Math.round((mod.total / sum.messages) * 10000) / 100
+      : null,
+    peakHours,
+    riskMembers: warnings.map((w) => ({
+      jid: w.jid,
+      warnings: w.count,
+      risk: riskScore(w.count),
+    })),
+    deltas: sum.previous
+      ? {
+          messages: percentChange(sum.messages, sum.previous.messages),
+          commands: percentChange(sum.commands, sum.previous.commands),
+          joins: percentChange(sum.joins, sum.previous.joins),
+          incidents: percentChange(mod.total, prevMod?.total ?? 0),
+        }
+      : null,
+  };
+}
+
+/** Deret harian untuk .analytics trend — hanya hari yang sudah tercatat. */
+export function analyticsTrend(chat, { days = 14, now = Date.now() } = {}) {
+  return dailySeries(chat, { days, now });
 }
