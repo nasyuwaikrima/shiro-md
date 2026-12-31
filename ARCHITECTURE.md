@@ -196,6 +196,16 @@ ban aktif), metrics counter in-memory, sampler eksternal read-only
 (`scripts/metrics-sampler.js`), soak harness sintetis
 (`scripts/soak-harness.js`).
 
+**Identitas SHIRO (M19)**: `lib/shiro-ids.js` — format/generasi ID
+ramah (`shiro-grb-*` grup, `shiro-us-*` user; penyimpanan di store
+masing-masing: `groups.json`/`users.json`). Pushname di-capture handler
+ke record user (`updateIdentity`) + PN resolve — sumber nama welcome/
+goodbye (participants me-resolve LID→PN untuk mention) dan kartu
+organisasi (`labelOrang`). Command `.id` (grup: ID grup; DM: ID diri).
+`.org` dari DM: subcommand grup menerima ref eksplisit (SHIRO ID/JID/
+nama terdaftar) via `resolveGrupRef`; di grup format lama utuh.
+`shiroId` identitas, bukan config — tidak ikut backup/restore.
+
 **Anti-Spam Pola (M18)**: deteksi deterministik di `guardian.evaluate`
 dengan gate policy `antispam` — (1) ring terkoordinasi: hash teks
 ternormalisasi dari ≥ 3 pengirim berbeda dalam 60 dtk →

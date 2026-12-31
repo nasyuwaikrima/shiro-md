@@ -77,6 +77,28 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **Identitas SHIRO — M19: Nama, ID Ramah & Org dari Private Chat**:
+  - **Nama, bukan JID mentah**: welcome/goodbye/promote/demote kini
+    menampilkan pushname (di-capture handler ke record user) — LID
+    di-resolve ke PN supaya mention WhatsApp bisa merender nama kontak.
+    Kartu organisasi menampilkan `Owner: *Nama* (@digits)` alih-alih
+    JID mentah. Nama belum dikenal → fallback `@digits` (perilaku lama).
+  - **SHIRO ID ramah**: `shiro-grb-xxxxxxxx` (grup) & `shiro-us-xxxxxxxx`
+    (user) — di-generate sekali, tersimpan permanen (groups.json /
+    users.json). Command `.id`: di grup = ID grup, di DM = ID diri.
+    Org/workspace pakai format lawas (`org-*`/`ws-*`) — tanpa migrasi
+    merusak. `shiroId` bukan bagian backup/restore (identitas, bukan
+    config).
+  - **`.org` dari private chat**: `grup/pindah/lepas/info/config/set`
+    menerima referensi grup eksplisit (SHIRO ID / JID / nama
+    terdaftar) saat di DM; `setws/setorg` DM menerima ref ws/org.
+    Di dalam grup — format lama utuh (target = grup ini).
+  - **Transfer owner** `.org owner <org> <nomor|shiro-us-id>` — ID user
+    di-resolve ke PN hasil resolve (bukan menebak digit LID yang bukan
+    nomor HP); tampilan owner ramah nama.
+  - Owner Center: `/api/groups` membawa `shiroId`; tabel dashboard
+    menampilkan ID ramah. Modul baru `lib/shiro-ids.js` (murni
+    format/generasi — penyimpanan tetap di store masing-masing).
 - **SHIRO Group Control — M18: Anti-Spam Pola (Fase 01 tuntas)**:
   - **Ring spam terkoordinasi**: teks ternormalisasi (case + spasi)
     identik dari ≥ 3 member berbeda dalam 60 dtk → `antispam_ring` —

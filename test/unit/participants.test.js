@@ -5,9 +5,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { importWithTestData } from '../helper.js';
 
-const { participants, config } = await importWithTestData([
+const { participants, config, users } = await importWithTestData([
   'src/lib/participants.js',
   'src/config.js',
+  'src/lib/users.js',
 ]);
 const organization = await import('../../src/lib/organization.js');
 
@@ -124,6 +125,47 @@ test('promote: mention author + target', async () => {
     '6299@s.whatsapp.net',
     '6281@s.whatsapp.net',
   ]);
+});
+
+test('M19: welcome tampil nama pushname + resolve LID→PN untuk mention', async () => {
+  users.updateIdentity('628555@s.whatsapp.net', {
+    name: 'Budi',
+    pn: '628555@s.whatsapp.net',
+  });
+  const conn = mockConn({
+    signalRepository: {
+      lidMapping: {
+        getPNForLID: async (lid) =>
+          String(lid).endsWith('999888@lid') ? '628555@s.whatsapp.net' : null,
+      },
+    },
+  });
+  await GroupParticipants(conn, {
+    id: '120370@g.us',
+    participants: ['999888@lid'],
+    action: 'add',
+  });
+
+  const kartu = conn.terkirim[0].content.interactive;
+  assert.match(kartu.body, /\*Budi\*/);
+  assert.match(kartu.body, /@628555/);
+  assert.doesNotMatch(kartu.body, /999888/);
+  assert.deepEqual(conn.terkirim[0].content.contextInfo.mentionedJid, [
+    '628555@s.whatsapp.net',
+  ]);
+});
+
+test('M19: nama tak dikenal → fallback @digits (perilaku lama)', async () => {
+  const conn = mockConn();
+  await GroupParticipants(conn, {
+    id: '120371@g.us',
+    participants: ['628777@s.whatsapp.net'],
+    action: 'add',
+  });
+  const kartu = conn.terkirim[0].content.interactive;
+  assert.match(kartu.body, /@628777 join/);
+  // bukan format `*Nama* (@digits)` — tanpa nama, label polos
+  assert.doesNotMatch(kartu.body, /\(@628777\)/);
 });
 
 test('M15 batch: 3 member add sekaligus → SATU kartu, mention semuanya', async () => {

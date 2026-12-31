@@ -13,6 +13,8 @@ import {
   listReminders,
   cancelReminder,
 } from '../lib/reminders.js';
+import { ensureShiroId } from '../lib/groups.js';
+import { ensureUserShiroId, findNameByJid } from '../lib/users.js';
 
 const USER_AGENT = 'ShiroMD/2.0 (+https://shirocloud.nasyuwaikrima.cv)';
 
@@ -106,6 +108,26 @@ export async function handle(ctx) {
   } = ctx;
 
   switch (command) {
+    // ================= SHIRO ID (M19) =================
+    case 'id': {
+      if (ctx.isGroup) {
+        const sid = ensureShiroId(ctx.m.chat);
+        return reply(
+          '🆔 *SHIRO ID*\n' +
+            `◉ Grup: \`${sid}\`\n` +
+            `◉ JID: \`${ctx.m.chat}\`\n\n` +
+            'Pakai ID grup ini di command `.org` — termasuk dari private chat.',
+        );
+      }
+      const uid = ensureUserShiroId(ctx.m.sender);
+      const nama = findNameByJid(ctx.m.sender);
+      return reply(
+        '🆔 *SHIRO ID*\n' +
+          `◉ Kamu: \`${uid}\`${nama ? ` (*${nama}*)` : ''}\n\n` +
+          'Pakai ID kamu di command owner (mis. `.org owner`).',
+      );
+    }
+
     // ================= KALKULATOR =================
     case 'kalk':
     case 'kalkulator':
