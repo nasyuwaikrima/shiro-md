@@ -47,6 +47,14 @@ import {
   setMemberRole,
   describePermissions,
 } from '../lib/permissions.js';
+import {
+  scheduleAnnouncement,
+  cancelAnnouncement,
+  listAnnouncements,
+  startLockdown,
+  endLockdown,
+  getLockdown,
+} from '../lib/automation.js';
 import fs from 'node:fs';
 import { getUser, toggleMention, pakaiKuotaMingguan } from '../lib/users.js';
 import { quotaOf } from '../lib/subscription.js';
@@ -760,6 +768,92 @@ export async function handle(ctx) {
       }
       setMediaControl(m.chat, key, mode);
       return reply(`✅ Kontrol ${key}: *${mode}*`);
+    }
+
+    // ================= AUTOMATION (Phase 6) =================
+    case 'announce': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ GROUP ADMIN ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Pengumuman terjadwal');
+
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'list') {
+        const list = listAnnouncements(m.chat);
+        if (!list.length) return reply('Belum ada pengumuman terjadwal di grup ini.');
+        const lines = list.map((a) => {
+          const sisa = Math.max(0, Math.ceil((a.nextAt - Date.now()) / 60000));
+          return `◉ ${a.id} · ${sisa} menit lagi${a.intervalMs ? ` (berulang)` : ''} · ${a.text.slice(0, 40)}`;
+        });
+        return reply(`📢 Pengumuman terjadwal:\n${lines.join('\n')}\n\nCancel: .announce cancel <id>`);
+      }
+      if (sub === 'cancel') {
+        const ok = cancelAnnouncement(m.chat, args[1] || '');
+        return reply(ok ? '✅ Pengumuman dibatalkan.' : 'ID tidak ditemukan.');
+      }
+
+      let recurring = false;
+      let rest = args;
+      if (sub === 'every') {
+        recurring = true;
+        rest = args.slice(1);
+      }
+      const durationToken = rest[0];
+      const durationMs = parseDuration(durationToken);
+      if (durationMs == null) {
+        return reply(
+          'Format: .announce <durasi> <teks> | .announce every <durasi> <teks>\n' +
+            'Contoh: .announce 1h Rapat mulai jam 20.00 WIB\n' +
+            'Durasi: 10m, 2h, 1d (minimal 1 menit untuk berulang).',
+        );
+      }
+      const isi = rest.slice(1).join(' ').trim();
+      if (!isi) return reply('Teks pengumumannya mana?');
+      const dur = Number(durationMs);
+      const rec = scheduleAnnouncement({
+        chat: m.chat,
+        text: isi,
+        durationMs: dur,
+        intervalMs: recurring ? dur : null,
+        by: ctx.senderPn || m.sender,
+      });
+      if (!rec) return reply('Gagal menjadwalkan pengumuman.');
+      recordIncident({ type: 'automation', chat: m.chat, actor: ctx.senderPn || m.sender, target: rec.id, detail: 'announce dijadwalkan' });
+      return reply(
+        `✅ Pengumuman dijadwalkan (${rec.id}) ${recurring ? 'berulang' : 'sekali'} dalam ${durationToken}.\nIsi: ${isi}`,
+      );
+    }
+
+    case 'lockdown': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ GROUP ADMIN ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Lockdown');
+
+      const arg = (args[0] || '').toLowerCase();
+      if (arg === 'off') {
+        const rec = endLockdown(m.chat);
+        if (!rec) return reply('Grup ini tidak sedang dalam lockdown.');
+        await sock.groupSettingUpdate(m.chat, 'not_announcement');
+        recordIncident({ type: 'automation', chat: m.chat, actor: ctx.senderPn || m.sender, target: 'lockdown', detail: 'lockdown dimatikan manual' });
+        return reply('🔓 Lockdown dimatikan — grup dibuka kembali.');
+      }
+      const current = getLockdown(m.chat);
+      if (!arg) {
+        return reply(
+          current
+            ? `🔒 Lockdown aktif sampai ${new Date(current.until).toLocaleString('id-ID')}.\nMatikan: .lockdown off`
+            : 'Format: .lockdown [durasi] | .lockdown off\nContoh: .lockdown 2h — grup ditutup sementara, terbuka otomatis.',
+        );
+      }
+      const durationMs = parseDuration(arg);
+      if (durationMs == null) return reply('Durasi tidak valid. Contoh: .lockdown 30m | .lockdown 2h');
+      const rec = startLockdown(m.chat, Number(durationMs), { by: ctx.senderPn || m.sender });
+      if (!rec) return reply('Gagal memulai lockdown.');
+      await sock.groupSettingUpdate(m.chat, 'announcement');
+      recordIncident({ type: 'automation', chat: m.chat, actor: ctx.senderPn || m.sender, target: 'lockdown', detail: `lockdown ${arg}` });
+      return reply(
+        `🔒 Lockdown aktif sampai ${new Date(rec.until).toLocaleString('id-ID')}.\nGrup ditutup; terbuka otomatis setelahnya.`,
+      );
     }
 
     // ================= PERMISSION SYSTEM (Phase 5) =================

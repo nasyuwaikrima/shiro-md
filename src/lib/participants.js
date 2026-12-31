@@ -67,24 +67,30 @@ export default async function GroupParticipants(conn, { id, participants, action
       switch (action) {
         case 'add': {
           if (senyap) break;
-          if (!state.welcome) return;
-          const custom = getGroupConfig(id).customWelcome;
-          if (custom) {
-            // Template custom owner/premium — teks apa adanya, tanpa kotak.
-            const teks = custom
-              .replaceAll('{user}', `@${number}`)
-              .replaceAll('{grup}', subject)
-              .replaceAll('{total}', String(sisaMember));
-            await kirim(subject, teks, mentions);
-          } else {
-            await kirim(
-              subject,
-              box('👋 Welcome', [
-                `@${number} join di *${subject}*`,
-                `👥 Member sekarang: ${sisaMember}`,
-              ]),
-              mentions,
-            );
+          const cfgJoin = getGroupConfig(id);
+          if (state.welcome) {
+            const custom = cfgJoin.customWelcome;
+            if (custom) {
+              // Template custom owner/premium — teks apa adanya, tanpa kotak.
+              const teks = custom
+                .replaceAll('{user}', `@${number}`)
+                .replaceAll('{grup}', subject)
+                .replaceAll('{total}', String(sisaMember));
+              await kirim(subject, teks, mentions);
+            } else {
+              await kirim(
+                subject,
+                box('👋 Welcome', [
+                  `@${number} join di *${subject}*`,
+                  `👥 Member sekarang: ${sisaMember}`,
+                ]),
+                mentions,
+              );
+            }
+          }
+          // Auto rules: peraturan grup ikut dikirim saat member baru masuk.
+          if (cfgJoin.rules) {
+            await kirim('📜 Peraturan Grup', cfgJoin.rules, mentions);
           }
           break;
         }

@@ -22,6 +22,7 @@ import handler from './handler.js';
 import { sweepBans } from './lib/bans.js';
 import { sweepGroups } from './lib/groups.js';
 import { sweepGuardian } from './lib/guardian.js';
+import { runDue as runDueAutomations } from './lib/automation.js';
 import { sweepIdempotency } from './lib/idempotency.js';
 import {
   sweepSubscriptions,
@@ -173,6 +174,28 @@ const sweeper = setInterval(() => {
 }, 3600_000);
 sweeper.unref?.();
 onShutdown(() => clearInterval(sweeper), 'sweeper');
+
+// ---- Tick automation (Phase 6) — 60 detik: pengumuman terjadwal +
+// auto unlock lockdown. Satu loop ringan, tidak membuat antrean baru. ----
+const automationTick = setInterval(async () => {
+  try {
+    const { announcements, unlocks } = runDueAutomations();
+    for (const a of announcements) {
+      sock.sendMessage(a.chat, { text: `📢 *Pengumuman*\n\n${a.text}` }).catch(() => {});
+    }
+    for (const chat of unlocks) {
+      await sock.groupSettingUpdate(chat, 'not_announcement').catch(() => {});
+      const meta = await sock.groupMetadata(chat).catch(() => null);
+      if (meta) {
+        sock.sendMessage(chat, { text: '🔓 Lockdown selesai — grup dibuka kembali.' }).catch(() => {});
+      }
+    }
+  } catch {
+    // gagal → dicoba lagi tick berikutnya
+  }
+}, 60_000);
+automationTick.unref?.();
+onShutdown(() => clearInterval(automationTick), 'automation-tick');
 
 // ---- Graceful shutdown: semua cleanup terdaftar di lifecycle (LIFO) ----
 for (const signal of ['SIGINT', 'SIGTERM']) {

@@ -77,6 +77,16 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — Phase 6: Automation**:
+  - `.announce <durasi> <teks>` (sekali) dan `.announce every <durasi>`
+    (berulang) + `.announce list` / `.announce cancel <id>` — jadwal
+    persisten di `automation.json`.
+  - `.lockdown [durasi]` / `.lockdown off`: tutup grup sementara, buka
+    otomatis saat durasi habis (tick 60 detik).
+  - Auto rules: peraturan grup (`.setrules`) otomatis dikirim kartu saat
+    member baru join, berdampingan dengan welcome.
+  - Satu tick scheduler 60 detik untuk pengumuman + auto unlock; semua
+    aksi tercatat insiden `automation`.
 - **SHIRO Group Control — Phase 5: Permission System**:
   - **Role internal** `.setrole <target> moderator|member` — role SHIRO
     tidak memberi hak admin WhatsApp; admin grup/owner tetap bypass.
