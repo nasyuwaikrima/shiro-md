@@ -55,6 +55,31 @@ export function getStoredMessage(key) {
   return messages.get(messageKey(key))?.message;
 }
 
+/**
+ * M20: pushName terakhir pengirim dari riwayat pesan — scan terbaru dulu
+ * (urutan sisip dibalik), cocok DIGIT sehingga domain JID berbeda (PN vs
+ * LID) tetap ketemu. Entri tanpa pushName dilewati — yang ditemukan
+ * pesan bernama terakhir, bukan pesan terbaru.
+ *
+ * Sumber nama fallback welcome/goodbye: riwayat mencakup pesan
+ * history-sync & yang ter-drop queue (disimpan sebelum dedupe/queue di
+ * index.js — tidak lewat handler). Best-effort: null = tanpa history.
+ *
+ * @param {string} jid
+ */
+export function findRecentPushName(jid) {
+  const digits = String(jid || '').replace(/\D/g, '');
+  if (!digits) return null;
+  const riwayat = [...messages.values()].reverse();
+  for (const msg of riwayat) {
+    if (!msg || msg.key?.fromMe) continue;
+    const pengirim = msg.key?.participant || msg.key?.remoteJid || '';
+    if (String(pengirim).replace(/\D/g, '') !== digits) continue;
+    if (msg.pushName) return String(msg.pushName);
+  }
+  return null;
+}
+
 /** Cari pesan berdasarkan jid + id — untuk quoted message (getQuotedObj). */
 export function loadMessage(jid, id) {
   const idx = `${jid}:${id}`;

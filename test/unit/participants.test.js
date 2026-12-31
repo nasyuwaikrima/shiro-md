@@ -5,10 +5,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { importWithTestData } from '../helper.js';
 
-const { participants, config, users } = await importWithTestData([
+const { participants, config, users, store } = await importWithTestData([
   'src/lib/participants.js',
   'src/config.js',
   'src/lib/users.js',
+  'src/core/store.js',
 ]);
 const organization = await import('../../src/lib/organization.js');
 
@@ -166,6 +167,31 @@ test('M19: nama tak dikenal → fallback @digits (perilaku lama)', async () => {
   assert.match(kartu.body, /@628777 join/);
   // bukan format `*Nama* (@digits)` — tanpa nama, label polos
   assert.doesNotMatch(kartu.body, /\(@628777\)/);
+});
+
+test('M20: welcome fallback pushname riwayat store + persisten', async () => {
+  // Tanpa record user — nama hanya ada di riwayat pesan (skenario:
+  // history-sync / pesan ter-drop queue / member lama pra-M19).
+  store.storeMessage({
+    key: {
+      remoteJid: 'g-lain-m20@g.us',
+      id: 'H1',
+      participant: '628666@s.whatsapp.net',
+      fromMe: false,
+    },
+    message: { conversation: 'hai' },
+    pushName: 'Sari',
+  });
+  const conn = mockConn();
+  await GroupParticipants(conn, {
+    id: '120372@g.us',
+    participants: ['628666@s.whatsapp.net'],
+    action: 'add',
+  });
+  const kartu = conn.terkirim[0].content.interactive;
+  assert.match(kartu.body, /\*Sari\*/);
+  // Hasil dipersist ke record user — lookup berikutnya instan
+  assert.equal(users.findNameByJid('628666@s.whatsapp.net'), 'Sari');
 });
 
 test('M15 batch: 3 member add sekaligus → SATU kartu, mention semuanya', async () => {
