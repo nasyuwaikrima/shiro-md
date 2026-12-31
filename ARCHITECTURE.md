@@ -196,6 +196,13 @@ ban aktif), metrics counter in-memory, sampler eksternal read-only
 (`scripts/metrics-sampler.js`), soak harness sintetis
 (`scripts/soak-harness.js`).
 
+**Anti-Spam Pola (M18)**: deteksi deterministik di `guardian.evaluate`
+dengan gate policy `antispam` — (1) ring terkoordinasi: hash teks
+ternormalisasi dari ≥ 3 pengirim berbeda dalam 60 dtk →
+`antispam_ring`; (2) pola ekstrem satu pesan: run huruf ≥ 50 / ≥ 30
+emoji → `antispam_pola` (pemisah & whitespace tidak dihitung). State
+in-memory per chat, hukuman lewat pipeline warning→mute→kick yang ada.
+
 **Owner Center read-only (M16)**: `src/center/` — server `node:http`
 tanpa dependency baru. Auth Bearer token (timing-safe via sha256),
 fail-closed tanpa `OWNER_CENTER_TOKEN`; default bind loopback, tanpa
@@ -268,7 +275,7 @@ keamanan dahulu, fitur & monetisasi menyusul di fondasi yang sama.
 
 | Fase | Fokus | Status | Sisa pekerjaan |
 | --- | --- | --- | --- |
-| 01 Guardian Security | keamanan proaktif & pemulihan otomatis | 99% | anti-spam pola |
+| 01 Guardian Security | keamanan proaktif & pemulihan otomatis | 100% | — (anti-spam pola selesai di M18) |
 | 02 Silent Group Experience | pengalaman grup tidak mengganggu | 85% | welcome adaptif (ranah AI — ditahan keputusan owner) |
 | 03 Multi-Group Management | penguatan fondasi | 100% | statistik per grup (M10), template config antargrup (M9), audit aktivitas admin (M14), role granular (Phase 5) |
 | 04 Owner Control Center | pengembangan besar | 70% | dashboard read-only (M16) + command proxy opt-in (M17); sisa: monitoring real-time (push) |
