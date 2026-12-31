@@ -108,6 +108,11 @@ import { botName, thumbnail } from '../config.js';
 import { box, styleContext } from '../lib/style.js';
 import { ALERT_THUMBS } from '../lib/alert.js';
 
+// Batas polling — konservatif supaya payload pasti diterima server WhatsApp.
+const POLL_QUESTION_MAX = 200;
+const POLL_OPTION_MAX = 50;
+const POLL_OPTION_MAX_COUNT = 12;
+
 /** Grup premium? Kalau bukan, kirim promosi upgrade — return true. */
 function tolakGrupFree(alert, namafitur) {
   alert.premiumAlert(
@@ -715,6 +720,41 @@ export async function handle(ctx) {
       }
 
       return reply(`Perintah tidak dikenal.\n${helpWordfilter}`);
+    }
+
+    case 'afk': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'AFK');
+
+      const sub = (args[0] || '').toLowerCase();
+
+      if (!sub || sub === 'status' || sub === 'bantuan' || sub === 'help') {
+        const afkStatus = getAfkStatus(m.chat);
+        if (afkStatus.isAfk) {
+          return reply(`🛌 Bot AFK — ${afkStatus.reason || 'Tidak ada alasan'}\nKetik .afk alasan <teks> untuk set alasan, .afk off untuk matikan.`);
+        }
+        return reply('✅ Bot tidak AFK. Akan merespon mention/tag jika ada.');
+      }
+
+      if (sub === 'on') {
+        // Prompt for reason
+        return reply('Ketik alasan AFK Anda (contoh: .afk sedang sibuk), atau .afk off untuk batal.');
+      }
+
+      if (sub === 'off') {
+        clearAfkStatus(m.chat);
+        return reply('✅ AFK dinonaktifkan.');
+      }
+
+      if (sub.startsWith('alasan ')) {
+        const reason = sub.substring('alasan '.length).trim();
+        if (!reason) return reply('Alasan tidak boleh kosong.');
+        setAfkStatus(m.chat, { isAfk: true, reason });
+        return reply(`🛌 Bot sekarang AFK: "${reason}". Akan merespon mention/tag.`);
+      }
+
+      return reply('Format:\n◉ .afk status — lihat status\n◉ .afk on — minta alasan\n◉ .afk off — matikan\n◉ .afk alasan <teks> — set alasan AFK');
     }
 
     // ================= PUNISHMENT ENGINE =================
@@ -1635,6 +1675,44 @@ export async function handle(ctx) {
       return reply(
         `🔒 Lockdown aktif sampai ${new Date(rec.until).toLocaleString('id-ID')}.\nGrup ditutup; terbuka otomatis setelahnya.`,
       );
+    }
+
+    // ================= POLLING =================
+    case 'poll':
+    case 'voting': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('tag')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+
+      const helpPoll =
+        'Format: .poll <pertanyaan> | <pilihan 1> | <pilihan 2> | ...\n' +
+        'Contoh: .poll Rapat Jumat? | Pagi | Sore\n' +
+        `2–12 pilihan · pertanyaan maks ${POLL_QUESTION_MAX} karakter · ` +
+        `tiap pilihan maks ${POLL_OPTION_MAX} karakter · vote satu pilihan.`;
+
+      const parts = text.split('|').map((s) => s.trim()).filter(Boolean);
+      const pertanyaan = parts[0] || '';
+      const pilihan = parts.slice(1);
+      if (!pilihan.length) return reply(helpPoll);
+      if (pertanyaan.length > POLL_QUESTION_MAX) {
+        return reply(`Pertanyaan maksimal ${POLL_QUESTION_MAX} karakter.`);
+      }
+      if (pilihan.length < 2) return reply('Minimal 2 pilihan.\n' + helpPoll);
+      if (pilihan.length > POLL_OPTION_MAX_COUNT) {
+        return reply(`Maksimal ${POLL_OPTION_MAX_COUNT} pilihan.`);
+      }
+      const kelewat = pilihan.find((p) => p.length > POLL_OPTION_MAX);
+      if (kelewat) return reply(`Pilihan "${kelewat.slice(0, 20)}…" melebihi ${POLL_OPTION_MAX} karakter.`);
+      const duplikat = pilihan.find((p, i) => pilihan.indexOf(p) !== i);
+      if (duplikat) return reply(`Pilihan "${duplikat}" ada dua — hapus salah satu.`);
+
+      try {
+        await sock.sendMessage(m.chat, {
+          poll: { name: pertanyaan, values: pilihan, selectableCount: 1 },
+        });
+      } catch {
+        return reply('Gagal membuat polling — pesan ditolak WhatsApp. Coba persingkat pertanyaan/pilihan.');
+      }
+      return reply(`✅ Polling "${pertanyaan}" dibuat (${pilihan.length} pilihan).`);
     }
 
     // ================= PERMISSION SYSTEM (Phase 5) =================

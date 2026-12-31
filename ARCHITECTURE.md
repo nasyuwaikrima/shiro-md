@@ -101,7 +101,7 @@ Banned user = dikeluarkan dari semua kecuali .owner
 | `.org setws` / `.setorg` | ✅ | org-nya | ❌ | ❌ | ❌ | ❌ |
 | `.org owner` (transfer) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `.antilink` `.welcomeset` `.goodbyeset` `.quietset` | ✅ | — | — | ✅ (grup premium) | — | ❌ |
-| `.tagall` `.hidetag` `.promote` `.kick` `.closegc` | ✅ | — | — | ✅ (bot harus admin) | — | ❌ |
+| `.tagall` `.hidetag` `.promote` `.kick` `.closegc` `.poll` | ✅ | — | — | ✅ (bot harus admin, kecuali `.poll`) | — | ❌ |
 | Fitur Ⓟ (download berat) | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
 | `.ban` `.unban` `.banlist` | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `.setgroupprem` `.cekpremgroup` | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |

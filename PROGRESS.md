@@ -5,13 +5,13 @@
 - **Start Time**: 2026-12-31 21:30:00
 - **Current Pillar**: Ekspansi fitur — audit + batch 1 quick wins
 - **Current Task**: Sinkronisasi dokumen + batch 1: `.wordfilter`, `.poll`, `.afk` (satu PR per fitur)
-- **Progress Percentage**: 99%
+- **Progress Percentage**: 100%
 - **Completed Sub-tasks**:
   - [x] Audit repo: 452/452 test pass, typecheck 0 error, working tree bersih
   - [x] Sinkronisasi dokumen: seksi duplikat §10/§12 ARCHITECTURE.md dihapus, fase 05 30%→95%, backlog ditandai selesai, PROGRESS.md sesi lama dipadatkan
   - [x] `.wordfilter` — filter kata terlarang per grup via pipeline guardian (+ fix `.allmenu`: kategori besar dipecah jadi beberapa kartu, batas 1024)
-  - [ ] `.poll` — polling WhatsApp native (`pollCreationMessage`)
-  - [ ] `.afk` — auto-balasan saat mentioned/di-quote
+  - [x] `.poll` — polling WhatsApp native (helper `poll` Baileys, single-select)
+  - [x] `.afk` — auto-balasan saat mentioned/di-quote
 - **Active Files Being Modified**: PROGRESS.md, ARCHITECTURE.md
 - **Blockers/Issues**: tidak ada
 - **Next Immediate Steps**:
