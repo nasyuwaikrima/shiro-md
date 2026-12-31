@@ -77,6 +77,26 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — Phase 1: Guardian Foundation**:
+  - **Guardian Engine** (`src/lib/guardian.js`): satu pintu evaluasi
+    antilink WA, antilink strict (semua URL), antispam (3x teks sama/30
+    detik), antiflood (8 pesan/10 detik) → warning → punishment →
+    insiden. Policy diwariskan Organization > Workspace > Group lewat
+    `getGroupConfig`; tiap grup terisolasi.
+  - **Punishment engine**: ambang warn/mute/kick (default 1/3/5) via
+    `.setpunishment warn:1 mute:3 kick:5`, warning aktif kedaluwarsa 7
+    hari, eskalasi otomatis.
+  - **Warning engine**: `.warn`, `.unwarn`, `.warnings` — riwayat per
+    member + waktu, tercatat di incidents (audit).
+  - **Mute internal** per member per grup (diabetes 1 jam saat ambang
+    mute): command member dibisukan, fail-closed saat Group Pro hangus,
+    pengumuman ber-cooldown 5 menit.
+  - **Command baru**: `.antispam`, `.antiflood`, `.setpunishment`,
+    `.guardian`, `.warn`, `.unwarn`, `.warnings`; `.antilink strict`
+    untuk blokir semua URL.
+  - **Fail-safe**: tanpa bot admin tidak ada tindakan (delete/kick);
+    admin & owner bebas; grup free tidak menjalankan Guardian otomatis.
+  - Sweep kedaluwarsa warning/mute terpasang di loop berkala index.js.
 - **Group Pro include premium untuk akun pembeli** (dipermudah sesuai
   arahan owner): saat langganan grup diaktifkan (order approve / trial
   klaim), akun pembeli/penklaim otomatis dapat **premium user-level**

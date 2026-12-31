@@ -30,6 +30,10 @@ export function getGroup(id) {
       tier: 'free',
       premiumUntil: null,
       antilink: false,
+      antilinkStrict: false,
+      antispam: false,
+      antiflood: false,
+      punishment: null,
       customWelcome: null,
       customGoodbye: null,
       quietStart: null,
@@ -84,8 +88,38 @@ export function unsetGroupPremium(id) {
 export function setAntilink(id, on) {
   const g = getGroup(id);
   g.antilink = !!on;
+  if (!on) g.antilinkStrict = false;
   save();
   return g.antilink;
+}
+
+export function setAntilinkStrict(id, on) {
+  const g = getGroup(id);
+  g.antilinkStrict = !!on;
+  if (on) g.antilink = true;
+  save();
+  return g.antilinkStrict;
+}
+
+export function setAntispam(id, on) {
+  const g = getGroup(id);
+  g.antispam = !!on;
+  save();
+  return g.antispam;
+}
+
+export function setAntiflood(id, on) {
+  const g = getGroup(id);
+  g.antiflood = !!on;
+  save();
+  return g.antiflood;
+}
+
+export function setPunishment(id, punishment) {
+  const g = getGroup(id);
+  g.punishment = punishment || null;
+  save();
+  return g.punishment;
 }
 
 export function setCustomWelcome(id, text) {

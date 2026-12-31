@@ -5,12 +5,25 @@ import {
   getGroup,
   isPremiumGroup,
   setAntilink,
+  setAntilinkStrict,
+  setAntispam,
+  setAntiflood,
+  setPunishment,
   setCustomWelcome,
   setCustomGoodbye,
   setQuiet,
   setBotMode,
   effectiveBotMode,
 } from '../lib/groups.js';
+import {
+  parsePunishment,
+  guardianStatus,
+  addWarning,
+  removeWarning,
+  listWarnings,
+  warningCount,
+  DEFAULT_PUNISHMENT,
+} from '../lib/guardian.js';
 import { getUser, toggleMention, pakaiKuotaMingguan } from '../lib/users.js';
 import { quotaOf } from '../lib/subscription.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
@@ -463,19 +476,151 @@ export async function handle(ctx) {
       if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Antilink');
 
-      const on = /on|aktif/i.test(text);
-      const off = /off|mati/i.test(text);
-      if (!on && !off) {
-        return reply(`Antilink saat ini: *${getGroup(m.chat).antilink ? 'ON' : 'OFF'}*\nContoh: .antilink on`);
+      const g = getGroup(m.chat);
+      const arg = (args[0] || '').toLowerCase();
+      if (!arg || arg === 'status') {
+        return reply(
+          `Antilink: *${g.antilink ? 'ON' : 'OFF'}*` +
+            (g.antilink ? ` (mode: ${g.antilinkStrict ? 'strict — semua URL' : 'WA — link grup saja'})` : '') +
+            '\nContoh: .antilink on | .antilink strict | .antilink off',
+        );
       }
+      if (arg === 'strict') {
+        setAntilinkStrict(m.chat, true);
+        return reply('✅ Antilink STRICT ON — semua tautan dari non-admin dihapus otomatis.');
+      }
+      if (arg === 'on' || arg === 'aktif' || arg === 'wa') {
+        if (arg === 'wa') setAntilinkStrict(m.chat, false);
+        setAntilink(m.chat, true);
+        return reply('✅ Antilink ON — link grup WhatsApp dari non-admin dihapus otomatis.');
+      }
+      if (arg === 'off' || arg === 'mati') {
+        setAntilink(m.chat, false);
+        return reply('❌ Antilink OFF.');
+      }
+      return reply('Format: .antilink on | .antilink strict | .antilink off');
+    }
 
-      setAntilink(m.chat, on);
-      reply(
-        on
-          ? '✅ Antilink ON — link grup dari non-admin akan dihapus otomatis.'
-          : '❌ Antilink OFF.',
+    // ================= ANTISPAM / ANTIFLOOD =================
+    case 'antispam': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Antispam');
+      const arg = (args[0] || '').toLowerCase();
+      if (!['on', 'off'].includes(arg)) {
+        return reply(
+          `Antispam: *${getGroup(m.chat).antispam ? 'ON' : 'OFF'}*\n` +
+            'Deteksi pesan berulang (3x sama dalam 30 detik).\nFormat: .antispam on | .antispam off',
+        );
+      }
+      setAntispam(m.chat, arg === 'on');
+      return reply(arg === 'on' ? '✅ Antispam ON.' : '❌ Antispam OFF.');
+    }
+
+    case 'antiflood': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Antiflood');
+      const arg = (args[0] || '').toLowerCase();
+      if (!['on', 'off'].includes(arg)) {
+        return reply(
+          `Antiflood: *${getGroup(m.chat).antiflood ? 'ON' : 'OFF'}*\n` +
+            'Batas 8 pesan per 10 detik per member.\nFormat: .antiflood on | .antiflood off',
+        );
+      }
+      setAntiflood(m.chat, arg === 'on');
+      return reply(arg === 'on' ? '✅ Antiflood ON.' : '❌ Antiflood OFF.');
+    }
+
+    // ================= PUNISHMENT ENGINE =================
+    case 'setpunishment': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Punishment engine');
+
+      const now = guardianStatus(m.chat).policy.punishment;
+      if (!text.trim() || /^status$/i.test(text.trim())) {
+        return reply(
+          `Ambang hukuman sekarang: *warn:${now.warn} mute:${now.mute} kick:${now.kick}*\n` +
+            `Default: warn:${DEFAULT_PUNISHMENT.warn} mute:${DEFAULT_PUNISHMENT.mute} kick:${DEFAULT_PUNISHMENT.kick}\n` +
+            'Format: .setpunishment warn:1 mute:3 kick:5',
+        );
+      }
+      if (/^(reset|default)$/i.test(text.trim())) {
+        setPunishment(m.chat, { ...DEFAULT_PUNISHMENT });
+        return reply('✅ Ambang hukuman kembali ke default (warn:1 mute:3 kick:5).');
+      }
+      const parsed = parsePunishment(text);
+      if (!parsed) {
+        return reply(
+          'Format salah. Harus urut warn ≤ mute ≤ kick.\nContoh: .setpunishment warn:1 mute:3 kick:5',
+        );
+      }
+      setPunishment(m.chat, parsed);
+      return reply(`✅ Ambang hukuman: warn:${parsed.warn} mute:${parsed.mute} kick:${parsed.kick}`);
+    }
+
+    // ================= GUARDIAN STATUS =================
+    case 'guardian': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      const s = guardianStatus(m.chat);
+      const p = s.policy;
+      return reply(
+        `🛡️ *SHIRO Guardian* — ${s.active ? 'AKTIF' : 'NONAKTIF (butuh Group Pro)'}\n\n` +
+          `◉ Antilink : ${p.antilink ? (p.antilinkStrict ? 'STRICT (semua URL)' : 'ON (link WA)') : 'OFF'}\n` +
+          `◉ Antispam : ${p.antispam ? 'ON' : 'OFF'}\n` +
+          `◉ Antiflood: ${p.antiflood ? 'ON' : 'OFF'}\n` +
+          `◉ Hukuman  : warn:${p.punishment.warn} mute:${p.punishment.mute} kick:${p.punishment.kick}\n` +
+          `◉ Member dibisukan: ${s.mutes}\n\n` +
+          'Atur: .antilink strict · .antispam on · .antiflood on · .setpunishment warn:1 mute:3 kick:5',
       );
-      return true;
+    }
+
+    // ================= WARNING ENGINE =================
+    case 'warn': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      const target = resolveTarget();
+      if (!target) return reply('Siapa yang mau di-warn? @tag, reply pesannya, atau tulis nomornya.');
+      if (target === botNumber) return reply('Aku nggak bisa warn diri sendiri 😅');
+      const reason = m.mentionedJid?.[0] || !m.quoted?.sender
+        ? args.slice(1).join(' ') || 'tanpa alasan'
+        : text || 'tanpa alasan';
+      const count = addWarning(m.chat, target, {
+        by: ctx.senderPn || m.sender,
+        reason,
+      });
+      return reply(
+        `⚠️ @${target.split('@')[0]} diberi peringatan (ke-${count}).\nAlasan: ${reason}`,
+      );
+    }
+
+    case 'unwarn': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      const target = resolveTarget();
+      if (!target) return reply('Siapa yang mau di-unwarn? @tag, reply pesannya, atau tulis nomornya.');
+      const sisa = removeWarning(m.chat, target);
+      if (sisa < 0) return reply('Member itu tidak punya warning aktif.');
+      return reply(`✅ Satu warning @${target.split('@')[0]} dicabut. Sisa: ${sisa}.`);
+    }
+
+    case 'warnings': {
+      if (!isGroup) return reply(mess.group);
+      const target = resolveTarget() || m.sender;
+      const list = listWarnings(m.chat, target);
+      if (!list.length) {
+        return reply(`✅ @${target.split('@')[0]} bersih — tidak ada warning aktif.`);
+      }
+      const lines = list.map((w, i) => {
+        const waktu = new Date(w.at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+        return `${i + 1}. [${w.type}] ${w.reason} — ${w.by.split('@')[0]} · ${waktu}`;
+      });
+      return reply(
+        `⚠️ Warning aktif @${target.split('@')[0]} (${warningCount(m.chat, target)}):\n` +
+          lines.join('\n'),
+      );
     }
 
     // ================= WELCOME CUSTOM (premium grup) =================
