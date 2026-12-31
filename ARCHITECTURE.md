@@ -49,7 +49,7 @@ Tidak ada database eksternal.
 | File | Isi | Ditulis oleh | Akses siapa | Git |
 | --- | --- | --- | --- | --- |
 | `users.json` | profil per-user: exp, level, saldo, limit, refCode, checkin streak, gameWins, `mentionOff` | `lib/users.js` | handler, command ekonomi, tagall/hidetag (preferensi senyap) | ❌ ignored |
-| `groups.json` | per grup: tier free/premium, antilink, wordFilter, customWelcome/Goodbye, quietStart/End | `lib/groups.js` | handler, participants, `.quietset` | ✅ tracked (hanya ID grup, tanpa nomor pribadi) |
+| `groups.json` | per grup: tier free/premium, antilink, wordFilter, faq, customWelcome/Goodbye, quietStart/End | `lib/groups.js` | handler, participants, `.quietset`, `.faq` | ✅ tracked (hanya ID grup, tanpa nomor pribadi) |
 | `organizations.json` | org → workspace → grup, `config` berjenjang (antilink, customWelcome/Goodbye, quietStart/End, antilinkKick, key bebas), peran (owner/admin) | `lib/organization.js` | handler, `.org`, participants | ❌ ignored (nomor owner/admin) |
 | `incidents.json` | jejak audit keamanan: antilink, ban/unban, kick otomatis, join/verifikasi/policy (cap FIFO 500, field `result`) | `lib/incidents.js` | `.incidents`, `.security`, eskalasi antilink | ❌ ignored (nomor terlibat) |
 | `entry.json` | entry security: member per chat (verified, joinedAt, flags, leftAt), joinLog retensi 7 hari, pending join request | `lib/entry-security.js` | participants, handler, command entry security | ❌ ignored (nomor member) |

@@ -1,34 +1,39 @@
 # SHIRO MD 3.x — Agent Progress Log
 
 ## Current Session
-- **Agent ID**: opencode-sesi-20261231
-- **Start Time**: 2026-12-31 21:30:00
-- **Current Pillar**: Ekspansi fitur — audit + batch 1 quick wins
-- **Current Task**: Sinkronisasi dokumen + batch 1: `.wordfilter`, `.poll`, `.afk` (satu PR per fitur)
-- **Progress Percentage**: 100%
+- **Agent ID**: opencode-sesi-20261231-premium
+- **Start Time**: 2026-12-31 20:30 UTC
+- **Current Pillar**: Fitur premium (checklist di `PREMIUM-CHECKLIST.md`)
+- **Current Task**: Rapikan test baseline + bangun gelombang pertama fitur premium
+- **Progress Percentage**: 100% untuk gelombang ini
 - **Completed Sub-tasks**:
-  - [x] Audit repo: 452/452 test pass, typecheck 0 error, working tree bersih
-  - [x] Sinkronisasi dokumen: seksi duplikat §10/§12 ARCHITECTURE.md dihapus, fase 05 30%→95%, backlog ditandai selesai, PROGRESS.md sesi lama dipadatkan
-  - [x] `.wordfilter` — filter kata terlarang per grup via pipeline guardian (+ fix `.allmenu`: kategori besar dipecah jadi beberapa kartu, batas 1024)
-  - [x] `.poll` — polling WhatsApp native (helper `poll` Baileys, single-select)
-  - [x] `.afk` — auto-balasan saat mentioned/di-quote
-- **Active Files Being Modified**: PROGRESS.md, ARCHITECTURE.md
+  - [x] Perbaiki 4 test gagal: `recordIncident` kini menerima `now`, test analytics/group-health memakai jam tetap (PR #135)
+  - [x] Masukkan test `.poll` yang tertunda + perbaiki tipe agar typecheck lolos (PR #136)
+  - [x] `.hitung zakat|cicilan|bmi|diskon` lokal via `src/lib/premium-calc.js`, gate premium user (PR #137)
+  - [x] `.faq` auto-reply kata kunci untuk grup premium, ikut backup/restore (PR #138)
+  - [x] Hapus `pnpm-lock.yaml` liar; repo memakai `package-lock.json`
+  - [x] Checklist fitur premium di `PREMIUM-CHECKLIST.md`; katalog `PREMIUM-FEATURES.md` masuk repo
+  - [x] Verifikasi akhir: 482/482 test lulus, typecheck 0 error
+- **Active Files Being Modified**: PREMIUM-CHECKLIST.md, PROGRESS.md, ARCHITECTURE.md
 - **Blockers/Issues**: tidak ada
 - **Next Immediate Steps**:
-  1. Batch 1: satu PR per fitur (wordfilter → poll → afk)
-  2. Batch 2 ekonomi (`.shop`, `.gacha`, `.reputation`) setelah batch 1 merge
+  1. Katalog produk & pemesanan via bot (#66)
+  2. Absensi event via kode (#62) dan pengumuman terjadwal (#65)
+  3. Fitur premium berbasis scrape/RSS masuk belakangan karena butuh cache dan fallback
 - **Knowledge Gaps**:
-  - Sinkronisasi in-memory vs file: pola `db = store.load()` memegang referensi yang sama — mutasi langsung + `save()`. JANGAN memanggil `store.load()` ulang di tengah operasi.
-  - Test command berbagi satu data-dir per file — gunakan nama org / JID grup unik per test, jangan asumsikan db kosong.
-  - `importWithTestData` ber-key basename — file command & lib bernama sama (organization) tidak bisa dua-duanya lewat helper; import lib langsung setelah helper.
-  - Tidak ada `.github/` (CI) — gerbangnya lokal: `pnpm typecheck` + `npm test` penuh sebelum commit.
-  - Baileys 7 tidak punya helper `sendPoll`; polling dikirim lewat `sendMessage` dengan konten `pollCreationMessage` (tipe proto tersedia via protococktail).
+  - Sinkronisasi in-memory vs file: pola `db = store.load()` memegang referensi yang sama, mutasi langsung + `save()`. Jangan panggil `store.load()` ulang di tengah operasi.
+  - Test command berbagi satu data-dir per file: pakai nama org / JID grup unik per test, jangan asumsikan db kosong.
+  - `importWithTestData` ber-key basename; file command & lib bernama sama (organization, group) tidak bisa dua-duanya lewat helper; import lib langsung setelah helper atau pakai nama key berbeda.
+  - Tidak ada `.github/` (CI): gerbangnya lokal, `npm run typecheck` dan `npm test` penuh sebelum commit.
+  - Baileys 7 tidak punya helper `sendPoll`; polling dikirim lewat `sendMessage` dengan konten `pollCreationMessage`.
+  - Test yang memakai tanggal tetap wajib menyuntik `now` ke semua fungsi ber-clock (`recordIncident`, `recordMessage`, dan sejenisnya); jangan andalkan `Date.now()`.
 - **Session Continuation Notes**:
-  - Jangan ubah `core/socket.js` sebelum desain entitlement engine (Pillar 05) selesai
-  - `data/organizations.json` dibuat otomatis oleh JsonStore saat fungsi pertama dipanggil — tidak perlu seed manual
-  - Konvensi GitHub repo: branch `feat/...`/`docs/...`/`fix/...`, commit `feat(scope): teks kecil tanpa titik`, PR + merge commit
+  - Jangan ubah `core/socket.js` sebelum desain entitlement engine (Pillar 05) selesai.
+  - `data/organizations.json` dibuat otomatis oleh JsonStore saat fungsi pertama dipanggil, tidak perlu seed manual.
+  - Konvensi GitHub repo: branch `feat/...`/`docs/...`/`fix/...`, commit `feat(scope): teks kecil tanpa titik`, PR lalu squash merge, hapus branch.
 
 ## Previous Sessions Log
+- **2026-12-31 (sesi premium 1)**: Gelombang pertama fitur premium dari katalog `PREMIUM-FEATURES.md`: `.hitung zakat|cicilan|bmi|diskon` (gate premium user) dan `.faq` auto-reply grup premium. Test deterministik diperbaiki dengan opsi `now` di `recordIncident`; test `.poll` masuk repo. Suite 467 → 482, typecheck 0 error. PR #135–#138.
 - **2026-12-30 (sesi 1)**: Pillar 03 naik 45% → 55%. Data layer selesai + test + integrasi ctx.
 - **2026-12-30 (sesi 2)**: Lapisan TypeScript dipasang sebagai *checker* (`tsc --noEmit` + `checkJs`, tanpa build step — runtime tetap JS murni agar `engines >= 22.13` aman). 1024 temuan strict penuh → 0 error dengan konfigurasi inkremental: `strict: true` dikurangi `noImplicitAny`, `useUnknownInCatchVariables`, `noUncheckedIndexedAccess`. 189/189 test pass. Perbaikan bug nyata yang ditemukan typecheck:
   - `lib/participants.js` — catch mereferensi variabel `update` yang tidak ada (ReferenceError menelan error asli) → pakai `id`.
@@ -41,10 +46,11 @@
 - **2026-12-30 (sesi 4, M8–M21)**: Group Control tuntas — Pillar 03 100%, Fase 01 Guardian 100%. Rincian lengkap di CHANGELOG.md: entry security & anti-raid (M8), policy management (M9), analytics lanjutan (M10), smart moderation (M11), guardian recovery (M12), group health score (M13), admin activity audit (M14), silent group experience (M15), owner center read-only + command proxy (M16–M17), anti-spam pola (M18), identitas SHIRO + nama dari riwayat pesan (M19–M20), bantuan nilai & registry config (M21). Suite saat itu 214/214 (kini 452/452). Observasi terbuka: test games flaky saat suite penuh (timing-sensitive) — pantau.
 
 ## Skill Aktif Saat ini
-- codebase-memory: graph project `home-ubuntu-shiro-md` (2006 nodes, 6630 edges) — verifikasi struktur sebelum klaim
-- github-engineering (konvensi repo): branch `<jenis>/<nama>`, conventional commits, PR + merge commit, typecheck+test sebelum commit
-- clean-code (03): semua fungsi < 44 baris, nama English, komentar menjelaskan "kenapa"
-- pragmatic-programming (18): tanpa abstraksi baru; fitur baru menumpang pola yang sudah ada (guardian pipeline, JsonStore, `boleh()` gate)
+- codebase-memory: graph project `home-ubuntu-shiro-md` — verifikasi struktur sebelum klaim
+- github-engineering (konvensi repo): branch `<jenis>/<nama>`, conventional commits, PR + squash merge, typecheck+test sebelum commit
+- clean-code (03): fungsi pendek, nama English, komentar menjelaskan "kenapa"
+- pragmatic-programming (18): fitur baru menumpang pola yang sudah ada (groups.json, JsonStore, `boleh()` gate, `premiumAlert`)
+- humanizer: copy command dan dokumen fitur premium ditulis singkat, tanpa kata klise atau janji berlebihan
 
 ## 📋 SKILL USAGE LOG (Archive Record)
 *Catatan ini mencatat kemampuan AI Agent dalam menerapkan SHIRO MD Engineering Skill Stack selama proses development. Bagian ini dientry setiap perubahan besar atau completion milestone.*
@@ -76,7 +82,7 @@
 | 02 — Silent Group Experience | 85% | Pacing, welcome/goodbye, jam tenang grup+user (M15), kartu batch anti-spam, preferensi .senyap jalan. Sisa: welcome adaptif (ranah AI — ditahan). |
 | 03 — Multi-Group Management | 100% | Data layer org→ws→grup, command `.org` lengkap, config berjenjang, template policy (M9), statistik per grup (M10), audit aktivitas admin (M14), role granular (Phase 5). |
 | 04 — Owner Control Center | 70% | Dashboard read-only (M16) + command proxy opt-in (M17): node:http tanpa dependency, auth Bearer timing-safe, jalur tulis ter-audit. Sisa: monitoring real-time (push). |
-| 05 — Premium & Subscription Engine | 95% | **M1–M7 jalan**: katalog, core, enforcement, command pelanggan, billing manual, automation, migrasi legacy (`.submigrate`). Sisa: payment gateway (sengaja terakhir, tinggal tambah order source `gateway`). |
+| 05 — Premium & Subscription Engine | 95% | **M1–M7 jalan**: katalog, core, enforcement, command pelanggan, billing manual, automation, migrasi legacy (`.submigrate`). Fitur berbayar gelombang 1 sudah ada: kalkulator premium dan FAQ grup (lihat `PREMIUM-CHECKLIST.md`). Sisa: payment gateway (sengaja terakhir, tinggal tambah order source `gateway`) dan antrean fitur premium berikutnya. |
 | 06 — Community Intelligence | 5% | Konseptual. Butuh metrics & reporting. |
 | 07 — Automation Center | 0% | Konseptual. |
 | 08 — AI Assistant | 10% | AI mention jalan. Butuh premium quota & model selection. |
