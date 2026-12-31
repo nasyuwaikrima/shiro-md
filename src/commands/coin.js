@@ -86,12 +86,15 @@ async function grantOwner(ctx) {
 
 export async function handle(ctx) {
   switch (ctx.command) {
-    case 'coin':
+    case 'coin': {
       return statusCoin(ctx);
-    case 'convert':
+    }
+    case 'convert': {
       return konversi(ctx);
-    case 'coinadd':
+    }
+    case 'coinadd': {
       return grantOwner(ctx);
+    }
     default:
       return false;
   }

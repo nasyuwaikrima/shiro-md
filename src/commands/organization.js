@@ -449,21 +449,26 @@ async function route(ctx, sub) {
 }
 
 export async function handle(ctx) {
-  const { command, args } = ctx;
-  if (command !== 'org' && command !== 'organisasi') return false;
-
-  // Gate premium (kebijakan akses): fitur org khusus pelanggan SHIRO
-  // aktif — free dibekukan (entitlement fail-closed saat langganan
-  // habis). Owner bot bypass.
-  if (
-    !ctx.isOwner &&
-    !hasEntitlement(ctx.senderPn || ctx.m.sender, 'orgAccess')
-  ) {
-    await ctx.alert.premiumAlert(
-      'Fitur *organisasi* khusus pelanggan SHIRO aktif 💎\n' +
-        'Ambil Trial 3 hari gratis: .claim',
-    );
-    return true;
+  // Switch case blok — registry menu membaca command dari pola `case 'x': {`.
+  switch (ctx.command) {
+    case 'org':
+    case 'organisasi': {
+      // Gate premium (kebijakan akses): fitur org khusus pelanggan SHIRO
+      // aktif — free dibekukan (entitlement fail-closed saat langganan
+      // habis). Owner bot bypass.
+      if (
+        !ctx.isOwner &&
+        !hasEntitlement(ctx.senderPn || ctx.m.sender, 'orgAccess')
+      ) {
+        await ctx.alert.premiumAlert(
+          'Fitur *organisasi* khusus pelanggan SHIRO aktif 💎\n' +
+            'Ambil Trial 3 hari gratis: .claim',
+        );
+        return true;
+      }
+      return route(ctx, ctx.args[0]);
+    }
+    default:
+      return false;
   }
-  return route(ctx, args[0]);
 }
