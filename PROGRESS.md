@@ -1,49 +1,32 @@
 # SHIRO MD 3.x — Agent Progress Log
 
 ## Current Session
-- **Agent ID**: opencode-sesi-20261230
-- **Start Time**: 2026-12-30 11:15:00
-- **Current Pillar**: Pillar 03 — Multi-Group Management
-- **Current Task**: M8–M21 selesai — Group Control tuntas, Fase 01 Guardian 100%, Owner Center (read-only + proxy), identitas SHIRO (nama dari record + riwayat pesan, ID ramah, org dari DM), bantuan nilai sadar-dokumentasi untuk semua command config; sisa roadmap: payment gateway (terakhir) & AI (ditahan)
+- **Agent ID**: opencode-sesi-20261231
+- **Start Time**: 2026-12-31 21:30:00
+- **Current Pillar**: Ekspansi fitur — audit + batch 1 quick wins
+- **Current Task**: Sinkronisasi dokumen + batch 1: `.wordfilter`, `.poll`, `.afk` (satu PR per fitur)
 - **Progress Percentage**: 99%
 - **Completed Sub-tasks**:
-  - [x] **M8 Entry Security & Anti-Raid** — join approval, verifikasi member, anti-raid, join cooldown, new member restriction, audit `data/entry.json`, event `group.join-request`
-  - [x] **M9 Policy Management** — 6 template, preview/apply multi-grup, import/export JSON, versioning & rollback, policy org/workspace, merge config nested (`mergeConfigLayers`)
-  - [x] **M10 Advanced Analytics** — agregat harian 90 hari tanpa PII/isi pesan, `.analytics` + `.analytics trend`, pembanding periode, insiden otomatis dari `recordIncident`
-  - [x] **M11 Smart Moderation** — risk analysis 0–100, sinyal AI advisory (opt-in, bukan eksekutor), eskalasi hukuman via policy engine, flag audit `risk_flag`, `.smartmod`
-  - [x] **M12 Guardian Recovery** — deteksi bot dicabut admin/dikeluarkan → DM owner, `.leavegc` redam alarm sekali pakai, insiden `bot_*`, cooldown anti replay
-  - [x] **M13 Group Health Score** — `.grouphealth` skor 0–100 (proteksi/stabilitas/moderasi/risiko) + saran; sumber agregat M10, tanpa data baru
-  - [x] **M14 Admin Activity Audit** — `.audit [hari]` agregasi insiden per admin + aksi sistem terpisah; sumber `incidents.json`, tanpa store baru
-  - [x] **M15 Silent Group Experience (Fase 02)** — kartu batch per event participants (anti-spam bot), jam tenang per-user `.quietaku` + reminder ditunda (bukan dibuang); sisa: welcome adaptif (AI)
-  - [x] **M16 Owner Center Read-Only (Fase 04 tahap 1)** — `src/center/` node:http tanpa dependency, auth Bearer timing-safe, fail-closed tanpa token, GET-only + CSP, endpoint status/groups/subscriptions/incidents/analytics + dashboard self-contained
-  - [x] **M17 Command Proxy (Fase 04 tahap 2)** — `POST /api/command` opt-in (`OWNER_CENTER_PROXY=1`), eksekusi via handler asli (smsg→handler), rate limit 30/menit + konkurensi 409 + body cap 4KB, audit insiden `center`, panel command di dashboard
-  - [x] **M18 Anti-Spam Pola (Fase 01 tuntas)** — ring spam terkoordinasi (≥3 pengirim, teks identik, 60 dtk) + pola ekstrem satu pesan (run huruf ≥50 / emoji ≥30); gate `antispam`, deterministik tanpa AI
-  - [x] **M19 Identitas SHIRO** — nama pushname (welcome/kartu org, bukan JID mentah), SHIRO ID ramah `shiro-grb-*`/`shiro-us-*` + `.id`, `.org` dari private chat via ref eksplisit, transfer owner terima shiro-us-id
-  - [x] **M20 Nama dari Riwayat Pesan** — fallback scan pushName store (history-sync & drop-queue tercakup), hasil dipersist ke record user; batas: nama kontak device tidak disinkronkan WhatsApp
-  - [x] **M21 Bantuan Nilai & Validasi Config** — registry `CONFIG_DOC` untuk `.org set` (bantuan key + nilai + arti + contoh, key asing ditolak, `-` = hapus, punishment ter-parse) + sweep ±25 pesan bantuan nilai di group/owner/utility + `.ban` tolak durasi invalid
-  - [x] Data layer organization.js — CRUD + lookup + removeGroup + config berjenjang (org → ws → grup)
-  - [x] `ctx.organization` di handler
-  - [x] Command `.org`: daftar/buat/ws/grup/lepas/info/config/set/setws/setorg
-  - [x] Antilink terpusat dieksekusi handler via `getGroupConfig()` + peringatan tanpa quote (pelanggar ditag via mention PN)
-  - [x] **Peran & akses**: owner bot > owner organisasi > admin workspace > tanpa peran (fail-closed) — self-service `.org buat` (cap 3/nomor), transfer owner `.org owner <org> <nomor>`
-  - [x] **Fix LID**: `ctx.senderPn` (resolve LID→PN dari handler) — role/owner org kini tersimpan & dikenali sebagai nomor asli; data lama ber-LID fail-closed, diperbaiki via `.org owner`
-  - [x] **Config overlay dieksekusi**: antilink (handler) + `customWelcome` + `customGoodbye` (participants) — pola `getGroupConfig()` ditiru antar modul; `.goodbyeset` per grup premium
-  - [x] `.org dashboard` — pohon org → ws → grup + badge fitur aktif, filter per peran
-  - [x] Test: lib 17 + command 15 + peran 7 + participants 6; suite 214/214; typecheck 0 error
-  - [ ] Observasi: test games flaky saat suite penuh (timing-sensitive) — tidak tersentuh perubahan; pantau
-- **Active Files Being Modified**: tidak ada (sesi selesai bersih)
+  - [x] Audit repo: 452/452 test pass, typecheck 0 error, working tree bersih
+  - [x] Sinkronisasi dokumen: seksi duplikat §10/§12 ARCHITECTURE.md dihapus, fase 05 30%→95%, backlog ditandai selesai, PROGRESS.md sesi lama dipadatkan
+  - [ ] `.wordfilter` — filter kata terlarang per grup via pipeline guardian
+  - [ ] `.poll` — polling WhatsApp native (`pollCreationMessage`)
+  - [ ] `.afk` — auto-balasan saat mentioned/di-quote
+- **Active Files Being Modified**: PROGRESS.md, ARCHITECTURE.md
 - **Blockers/Issues**: tidak ada
-- **Next Immediate Steps** (sisa 10% — future, bukan blocker):
-  1. Dokumentasi arsitektur lengkap (data, peran, alur, roadmap) — **selesai: ARCHITECTURE.md**
-  2. Dashboard web / Owner Center integration (Pillar 04) — kontrak read-only, lihat ARCHITECTURE.md §9
-  3. Audit peran lintas org (satu nomor admin di banyak org) — bila dibutuhkan
+- **Next Immediate Steps**:
+  1. Batch 1: satu PR per fitur (wordfilter → poll → afk)
+  2. Batch 2 ekonomi (`.shop`, `.gacha`, `.reputation`) setelah batch 1 merge
 - **Knowledge Gaps**:
   - Sinkronisasi in-memory vs file: pola `db = store.load()` memegang referensi yang sama — mutasi langsung + `save()`. JANGAN memanggil `store.load()` ulang di tengah operasi.
   - Test command berbagi satu data-dir per file — gunakan nama org / JID grup unik per test, jangan asumsikan db kosong.
   - `importWithTestData` ber-key basename — file command & lib bernama sama (organization) tidak bisa dua-duanya lewat helper; import lib langsung setelah helper.
+  - Tidak ada `.github/` (CI) — gerbangnya lokal: `pnpm typecheck` + `npm test` penuh sebelum commit.
+  - Baileys 7 tidak punya helper `sendPoll`; polling dikirim lewat `sendMessage` dengan konten `pollCreationMessage` (tipe proto tersedia via protococktail).
 - **Session Continuation Notes**:
   - Jangan ubah `core/socket.js` sebelum desain entitlement engine (Pillar 05) selesai
   - `data/organizations.json` dibuat otomatis oleh JsonStore saat fungsi pertama dipanggil — tidak perlu seed manual
+  - Konvensi GitHub repo: branch `feat/...`/`docs/...`/`fix/...`, commit `feat(scope): teks kecil tanpa titik`, PR + merge commit
 
 ## Previous Sessions Log
 - **2026-12-30 (sesi 1)**: Pillar 03 naik 45% → 55%. Data layer selesai + test + integrasi ctx.
@@ -55,13 +38,13 @@
   - Quirk tsc: em-dash `—` di baris tag JSDoc (`@param`) memicu TS1127 — hindari di baris tag.
 - **Knowledge gap terbuka (typecheck)**: `noImplicitAny` & `noUncheckedIndexedAccess` masih nonaktif (±658 temuan implicit-any). Ketatkan bertahap per direktori saat modul sudah ber-JSDoc penuh — jangan sekali jalan.
 - **2026-12-30 (sesi 3)**: Pillar 03 naik 55% → 65%. Command `.org` (owner) lengkap dengan lookup id/nama; config overlay kini DIEKSEKUSI handler — antilink terpusat per organisasi. Suite 201/201, typecheck 0 error. Tanpa library baru: kebutuhan fitur terpenuhi modul bawaan (JsonStore, style box) — dependensi eksternal hanya masuk kalau ada nilai nyata.
+- **2026-12-30 (sesi 4, M8–M21)**: Group Control tuntas — Pillar 03 100%, Fase 01 Guardian 100%. Rincian lengkap di CHANGELOG.md: entry security & anti-raid (M8), policy management (M9), analytics lanjutan (M10), smart moderation (M11), guardian recovery (M12), group health score (M13), admin activity audit (M14), silent group experience (M15), owner center read-only + command proxy (M16–M17), anti-spam pola (M18), identitas SHIRO + nama dari riwayat pesan (M19–M20), bantuan nilai & registry config (M21). Suite saat itu 214/214 (kini 452/452). Observasi terbuka: test games flaky saat suite penuh (timing-sensitive) — pantau.
 
 ## Skill Aktif Saat ini
-- codebase-exploration (01): selesai — pola JsonStore & ctx handler terpetakan
-- software-architecture (04): skema org→ws→group disetujui (flat, tanpa factory)
-- database-engineering (12): skema mengikuti pola baca/mutasi/save modul lain
-- pragmatic-programming (18): tidak ada abstraksi baru; helper internal hanya `findGroupLocation` (dipakai 4 fungsi)
+- codebase-memory: graph project `home-ubuntu-shiro-md` (2006 nodes, 6630 edges) — verifikasi struktur sebelum klaim
+- github-engineering (konvensi repo): branch `<jenis>/<nama>`, conventional commits, PR + merge commit, typecheck+test sebelum commit
 - clean-code (03): semua fungsi < 44 baris, nama English, komentar menjelaskan "kenapa"
+- pragmatic-programming (18): tanpa abstraksi baru; fitur baru menumpang pola yang sudah ada (guardian pipeline, JsonStore, `boleh()` gate)
 
 ## 📋 SKILL USAGE LOG (Archive Record)
 *Catatan ini mencatat kemampuan AI Agent dalam menerapkan SHIRO MD Engineering Skill Stack selama proses development. Bagian ini dientry setiap perubahan besar atau completion milestone.*
