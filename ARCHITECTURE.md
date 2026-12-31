@@ -51,7 +51,9 @@ Tidak ada database eksternal.
 | `users.json` | profil per-user: exp, level, saldo, limit, refCode, checkin streak, gameWins, `mentionOff` | `lib/users.js` | handler, command ekonomi, tagall/hidetag (preferensi senyap) | ❌ ignored |
 | `groups.json` | per grup: tier free/premium, antilink, customWelcome/Goodbye, quietStart/End | `lib/groups.js` | handler, participants, `.quietset` | ✅ tracked (hanya ID grup, tanpa nomor pribadi) |
 | `organizations.json` | org → workspace → grup, `config` berjenjang (antilink, customWelcome/Goodbye, quietStart/End, antilinkKick, key bebas), peran (owner/admin) | `lib/organization.js` | handler, `.org`, participants | ❌ ignored (nomor owner/admin) |
-| `incidents.json` | jejak audit keamanan: antilink, ban/unban, kick otomatis (cap FIFO 500) | `lib/incidents.js` | `.incidents`, `.security`, eskalasi antilink | ❌ ignored (nomor terlibat) |
+| `incidents.json` | jejak audit keamanan: antilink, ban/unban, kick otomatis, join/verifikasi/policy (cap FIFO 500, field `result`) | `lib/incidents.js` | `.incidents`, `.security`, eskalasi antilink | ❌ ignored (nomor terlibat) |
+| `entry.json` | entry security: member per chat (verified, joinedAt, flags, leftAt), joinLog retensi 7 hari, pending join request | `lib/entry-security.js` | participants, handler, command entry security | ❌ ignored (nomor member) |
+| `policies.json` | riwayat versi policy per scope (cap 20) — policy itu sendiri tetap di config grup/org | `lib/policy.js` | `.policy history/rollback` | ❌ ignored |
 | `coins.json` | SHIRO Coin per user: balance + ledger tx (cap 50) | `lib/coins.js` | `.coin`, `.convert`, `.coinadd` | ❌ ignored (data finansial) |
 | `subscriptions.json` | langganan: subject, plan, status, startsAt/expiresAt, cancelAtPeriodEnd | `lib/subscription.js` | entitlement resolver, command M4 | ❌ ignored (data finansial) |
 | `bans.json` | ban user: reason, by, until (permanen/berwaktu) | `lib/bans.js` | handler (gate), `.banlist` | ❌ ignored (nomor) |
@@ -132,6 +134,14 @@ grup (.org set)  >  workspace (.org setws)  >  organisasi (.org setorg)
 - Dibaca lewat `getGroupConfig(groupId)` — grup di luar organisasi murni
   `groups.json` (fitur lama tak tersentuh).
 - Mengosongkan value di satu tingkat = hapus key → turun ke tingkat atas.
+- Objek nested (`mediaControl`, `punishment`, `entrySecurity`) di-merge
+  per key (`mergeConfigLayers`) — overlay parsial tidak menghapus key
+  sibling dari lapisan bawah.
+- **Policy Management (M9)**: template/preview/apply multi-grup,
+  import/export JSON, versioning + rollback (`lib/policy.js`,
+  `data/policies.json`). Apply ke grup dalam organisasi menulis overlay
+  grup (menang atas org/workspace); apply ke org/workspace menulis config
+  tingkat itu. Tidak ada store policy terpisah.
 - **Titik eksekusi**: `antilink` (handler), `customWelcome`/`customGoodbye`
   (participants), `quietStart`/`quietEnd` (participants + handler),
   `antilinkKick` (handler eskalasi). Key bebas lain tersimpan & tampil di
@@ -152,6 +162,12 @@ grup (.org set)  >  workspace (.org setws)  >  organisasi (.org setorg)
   tetap jalan.
 - **Ban** — permanen/berwaktu, kedaluwursa lazy-expire, owner bot kebal,
   jalur lapor `.owner` tetap terbuka.
+- **Entry security (M8)** — join approval (API `groupJoinApprovalMode`,
+  `groupRequestParticipantsList/Update`), verifikasi member, anti-raid
+  (threshold/window, aksi `alert|kick`), join cooldown, new member
+  restriction, flag suspicious join. Fail-closed: hanya aktif untuk grup
+  premium/organisasi; aksi kick butuh bot admin dan kegagalan API dicatat
+  sebagai insiden `result: failed`.
 - **Incident log** — cap FIFO 500, tie-break `seq`, `.incidents` kronologis,
   `.security` ringkasan 24 jam.
 

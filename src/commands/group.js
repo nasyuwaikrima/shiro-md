@@ -22,7 +22,23 @@ import {
   setBotMode,
   effectiveBotMode,
   setEntrySecurity,
+  listPremiumGroups,
 } from '../lib/groups.js';
+import { listOrganizationGroupIds } from '../lib/organization.js';
+import {
+  listTemplates,
+  getTemplate,
+  policyOf,
+  applyPolicy,
+  applyPolicyMany,
+  applyOrgPolicy,
+  applyWorkspacePolicy,
+  rollbackPolicy,
+  previewPolicy,
+  exportPolicy,
+  importPolicy,
+  listVersions,
+} from '../lib/policy.js';
 import {
   entryPolicy,
   entryStatus,
@@ -781,6 +797,182 @@ export async function handle(ctx) {
       }
       setMediaControl(m.chat, key, mode);
       return reply(`✅ Kontrol ${key}: *${mode}*`);
+    }
+
+    // ================= POLICY MANAGEMENT (M9) =================
+    case 'policy': {
+      if (!isGroup) return reply(mess.group);
+      const sub = (args[0] || '').toLowerCase();
+      const actor = ctx.senderPn || m.sender;
+      const butuhAdmin = () =>
+        !boleh('config') ? alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner') : null;
+      const butuhPremium = () =>
+        !isPremiumGroup(m.chat) ? tolakGrupFree(alert, 'Policy management') : null;
+
+      if (!sub || sub === 'help') {
+        if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+        return reply(
+          '📦 *Policy Management*\n' +
+            '◉ .policy templates — daftar template\n' +
+            '◉ .policy show <template|current> — lihat policy\n' +
+            '◉ .policy preview <template|json> — simulasi perubahan\n' +
+            '◉ .policy apply <template> [grup...|all] — terapkan (all/multi khusus owner)\n' +
+            '◉ .policy export — ekspor policy efektif (JSON)\n' +
+            '◉ .policy import <json> — impor policy tervalidasi\n' +
+            '◉ .policy history — riwayat versi\n' +
+            '◉ .policy rollback <v> — kembalikan versi\n' +
+            '◉ .policy org <orgId> <template> — policy organisasi (owner)\n' +
+            '◉ .policy ws <wsId> <template> — policy workspace (owner)',
+        );
+      }
+
+      if (sub === 'templates') {
+        if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+        const list = listTemplates();
+        const lines = list.map((t) => `• *${t.id}* — ${t.name}\n  ${t.description}`);
+        return reply(`📦 *Policy Templates (${list.length})*\n${lines.join('\n')}`);
+      }
+
+      if (sub === 'show') {
+        if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+        const key = (args[1] || 'current').toLowerCase();
+        if (key === 'current') {
+          const p = policyOf(m.chat);
+          return reply(
+            `📦 *Policy Efektif Grup*\n` +
+              `◉ antilink=${p.antilink ? 'on' : 'off'} strict=${p.antilinkStrict ? 'on' : 'off'} antispam=${p.antispam ? 'on' : 'off'} antiflood=${p.antiflood ? 'on' : 'off'}\n` +
+              `◉ punishment=${p.punishment ? `${p.punishment.warn}/${p.punishment.mute}/${p.punishment.kick}` : 'default'}\n` +
+              `◉ mediaControl=${JSON.stringify(p.mediaControl)}\n` +
+              `◉ quiet=${p.quietStart ?? '-'}–${p.quietEnd ?? '-'} · botMode=${p.botMode} · locked=${p.locked ? 'on' : 'off'}\n` +
+              `◉ verifikasi=${p.entrySecurity.verification ? 'on' : 'off'} joinApproval=${p.entrySecurity.joinApproval ? 'on' : 'off'} antiraid=${p.entrySecurity.antiRaid.enabled ? `${p.entrySecurity.antiRaid.threshold}/${p.entrySecurity.antiRaid.action}` : 'off'}`,
+          );
+        }
+        const tpl = getTemplate(key);
+        if (!tpl) return reply('Template tidak ditemukan. Lihat: .policy templates');
+        return reply(
+          `📦 *${tpl.name}* (${tpl.id})\n${tpl.description}\n\n` +
+            `◉ antilink=${tpl.policy.antilink ? 'on' : 'off'} strict=${tpl.policy.antilinkStrict ? 'on' : 'off'} antispam=${tpl.policy.antispam ? 'on' : 'off'} antiflood=${tpl.policy.antiflood ? 'on' : 'off'}\n` +
+            `◉ punishment=${tpl.policy.punishment ? `${tpl.policy.punishment.warn}/${tpl.policy.punishment.mute}/${tpl.policy.punishment.kick}` : 'default'}\n` +
+            `◉ mediaControl=${JSON.stringify(tpl.policy.mediaControl)}\n` +
+            `◉ botMode=${tpl.policy.botMode} · locked=${tpl.policy.locked ? 'on' : 'off'} · verifikasi=${tpl.policy.entrySecurity.verification ? 'on' : 'off'}`,
+        );
+      }
+
+      if (sub === 'preview') {
+        const denied = butuhAdmin();
+        if (denied) return denied;
+        const raw = args.slice(1).join(' ');
+        if (!raw) return reply('Format: .policy preview <template|json>');
+        const res = previewPolicy(m.chat, raw);
+        if (!res) return reply('Template/JSON tidak valid.');
+        if (!res.changes.length) return reply('✅ Tidak ada perubahan — policy sudah sama.');
+        const lines = res.changes.map((c) => {
+          const fmt = (v) => (typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v));
+          return `• ${c.key}: ${fmt(c.from)} → ${fmt(c.to)}`;
+        });
+        return reply(`🔎 *Preview Perubahan (${res.changes.length})*\n${lines.join('\n')}`);
+      }
+
+      if (sub === 'export') {
+        if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+        return reply(`📦 *Policy Export*\n\`\`\`json\n${JSON.stringify(exportPolicy(m.chat))}\n\`\`\``);
+      }
+
+      if (sub === 'apply') {
+        const denied = butuhAdmin() || butuhPremium();
+        if (denied) return denied;
+        const tplId = (args[1] || '').toLowerCase();
+        const tpl = getTemplate(tplId);
+        if (!tpl) return reply('Template tidak ditemukan. Lihat: .policy templates');
+        const rest = args.slice(2).map((a) => a.trim()).filter(Boolean);
+        let targets = [];
+        if (rest.length) {
+          if (!isOwner) return alert.ownerAccesAlert(mess.owner);
+          if (rest.length === 1 && rest[0].toLowerCase() === 'all') {
+            targets = [
+              ...new Set([
+                ...listPremiumGroups().map((g) => g.id),
+                ...listOrganizationGroupIds(),
+                m.chat,
+              ]),
+            ];
+          } else {
+            targets = rest;
+          }
+        } else {
+          targets = [m.chat];
+        }
+        const invalid = targets.filter((t) => !t.endsWith('@g.us'));
+        if (invalid.length) return reply('Target grup harus JID @g.us yang valid.');
+        const results = applyPolicyMany(targets, tplId, { by: actor, source: `template:${tplId}` });
+        const applied = results.filter((r) => r.ok);
+        return reply(
+          `✅ Policy *${tplId}* diterapkan ke ${applied.length} grup.` +
+            (applied.length === 1 ? ` (versi v${applied[0].version})` : ''),
+        );
+      }
+
+      if (sub === 'org' || sub === 'ws') {
+        if (!isOwner) return alert.ownerAccesAlert(mess.owner);
+        const id = args[1] || '';
+        const rawTpl = (args[2] || '').toLowerCase();
+        if (!id || !getTemplate(rawTpl)) {
+          return reply(`Format: .policy ${sub} ${sub === 'org' ? '<orgId>' : '<wsId>'} <template>`);
+        }
+        const res = sub === 'org'
+          ? applyOrgPolicy(id, rawTpl, { by: actor, source: `template:${rawTpl}` })
+          : applyWorkspacePolicy(id, rawTpl, { by: actor, source: `template:${rawTpl}` });
+        if (!res) return reply(`❌ ${sub === 'org' ? 'Organisasi' : 'Workspace'} tidak ditemukan.`);
+        return reply(`✅ Policy *${rawTpl}* diterapkan di ${sub} ${id} (versi v${res.version.v}).`);
+      }
+
+      if (sub === 'import') {
+        const denied = butuhAdmin() || butuhPremium();
+        if (denied) return denied;
+        const raw = args.slice(1).join(' ').trim();
+        if (!raw) return reply('Format: .policy import {json}');
+        const res = importPolicy(m.chat, raw, { by: actor });
+        if (!res) return reply('❌ JSON policy tidak valid.');
+        return reply(`✅ Policy diimpor (versi v${res.version.v}). Cek: .policy show current`);
+      }
+
+      if (sub === 'history') {
+        if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+        let scope = m.chat;
+        const argScope = args[1] || '';
+        if (argScope.startsWith('org:') || argScope.startsWith('ws:')) {
+          if (!isOwner) return alert.ownerAccesAlert(mess.owner);
+          scope = argScope;
+        }
+        const list = listVersions(scope);
+        if (!list.length) return reply('Belum ada riwayat policy untuk scope ini.');
+        const lines = list.slice(-10).reverse().map((v) => {
+          const w = new Date(v.at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+          return `• v${v.v} · ${v.source} · ${v.by.split('@')[0]} · ${w}`;
+        });
+        return reply(`🕘 *Policy History* (${scope})\n${lines.join('\n')}\n\nRollback: .policy rollback <v>`);
+      }
+
+      if (sub === 'rollback') {
+        const denied = butuhAdmin() || butuhPremium();
+        if (denied) return denied;
+        let scope = m.chat;
+        let verArg = args[1];
+        if ((args[1] || '').startsWith('org:') || (args[1] || '').startsWith('ws:')) {
+          if (!isOwner) return alert.ownerAccesAlert(mess.owner);
+          scope = args[1];
+          verArg = args[2];
+        }
+        const v = Number(verArg);
+        if (!Number.isInteger(v) || v < 1) {
+          return reply('Format: .policy rollback <versi>');
+        }
+        const res = rollbackPolicy(scope, v, { by: actor });
+        if (!res) return reply('Versi atau scope tidak ditemukan. Lihat: .policy history');
+        return reply(`✅ Rollback ke v${v} selesai (tercatat v${res.version.v}).`);
+      }
+
+      return reply('Subcommand tidak dikenal. Ketik .policy untuk bantuan.');
     }
 
     // ================= ENTRY SECURITY (M8) =================

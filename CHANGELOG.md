@@ -77,6 +77,27 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — M9: Policy Management**:
+  - **Template kebijakan** `.policy templates` / `.policy show`:
+    6 template tervalidasi (community-standard, gaming-community,
+    marketplace, education, strict-security, announcement-only).
+  - **Preview & apply** `.policy preview`, `.policy apply <template>`
+    (multi-grup / `all` khusus owner); cakupan semua key Group Control
+    termasuk entrySecurity. Grup di dalam organisasi ditulis ke overlay
+    grup sehingga policy menang atas config org/workspace.
+  - **Import/export JSON** `.policy export` / `.policy import <json>` —
+    validasi ketat, key tak dikenal & nilai liar diabaikan; isolasi
+    penuh (tidak ada store policy kedua, data tetap di groups.json /
+    organizations.json).
+  - **Versioning & rollback** `.policy history` / `.policy rollback <v>`
+    — 20 versi terakhir per scope (grup / `org:` / `ws:`), rollback
+    tercatat sebagai versi baru; setiap penerapan tercatat insiden
+    `policy`.
+  - **Policy org/workspace** `.policy org <orgId> <template>` dan
+    `.policy ws <wsId> <template>` diwarisi ke grup turunan.
+  - **Merge config nested** — `getGroupConfig` kini merge objek
+    `mediaControl`, `punishment`, `entrySecurity` sehingga overlay
+    parsial tidak menghapus key sibling dari lapisan di bawahnya.
 - **SHIRO Group Control — M8: Entry Security & Anti-Raid**:
   - **Join approval** `.joinapproval on|off`, `.joinrequests`,
     `.joinapprove` / `.joinreject` — memakai API Baileys

@@ -19,7 +19,7 @@
 import { randomUUID } from 'node:crypto';
 import { ORG_DB } from '../paths.js';
 import { JsonStore } from '../infrastructure/storage/json-store.js';
-import { getGroup as getBaseGroup } from './groups.js';
+import { getGroup as getBaseGroup, mergeConfigLayers } from './groups.js';
 
 // JsonStore: atomic write, recovery dari .bak saat korup, snapshot migrasi.
 const store = new JsonStore({ file: ORG_DB });
@@ -122,12 +122,14 @@ export function getGroupConfig(groupId) {
   if (!groupId) return {};
   const base = getBaseGroup(groupId) || {};
   const loc = findGroupLocation(groupId);
-  return {
-    ...base,
-    ...(loc?.org.config || {}),
-    ...(loc?.ws.config || {}),
-    ...(loc?.entry.config || {}),
-  };
+  // Merge nested (mediaControl, entrySecurity, punishment) supaya overlay
+  // parsial tidak menghapus key lain — objek primitive tetap ditimpa utuh.
+  return mergeConfigLayers(
+    base,
+    loc?.org.config || {},
+    loc?.ws.config || {},
+    loc?.entry.config || {},
+  );
 }
 
 /**
@@ -165,6 +167,17 @@ export function resolveGroupOrg(groupId) {
 /** Semua organisasi urut waktu dibuat — untuk .org daftar. */
 export function listOrganizations() {
   return Object.values(db).sort((a, b) => a.createdAt - b.createdAt);
+}
+
+/** Semua JID grup yang terdaftar di workspace organisasi mana pun. */
+export function listOrganizationGroupIds() {
+  const ids = [];
+  for (const org of Object.values(db)) {
+    for (const ws of Object.values(org.workspaces || {})) {
+      ids.push(...Object.keys(ws.groups || {}));
+    }
+  }
+  return [...new Set(ids)];
 }
 
 /**
