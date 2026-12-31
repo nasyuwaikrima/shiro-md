@@ -110,6 +110,7 @@ test('insiden otomatis terhitung ke agregat tanpa membocorkan detail ke analytic
     actor: 'rahasia-actor@s.whatsapp.net',
     target: 'rahasia-target@s.whatsapp.net',
     detail: 'isi pesan rahasia link',
+    now: NOW,
   });
   const s = store.analyticsSummary(chat, { now: NOW });
   assert.equal(s.incidents, 1);
