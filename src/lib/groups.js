@@ -35,6 +35,8 @@ export function getGroup(id) {
       antiflood: false,
       punishment: null,
       mediaControl: {},
+      rules: null,
+      locked: false,
       customWelcome: null,
       customGoodbye: null,
       quietStart: null,
@@ -128,6 +130,80 @@ export const MEDIA_CONTROL_KEYS = [
   'location', 'contact', 'poll', 'forward', 'mention',
 ];
 export const MEDIA_CONTROL_MODES = ['all', 'admin', 'off'];
+
+export function setRules(id, text) {
+  const g = getGroup(id);
+  g.rules = text ? String(text).slice(0, 1500) : null;
+  save();
+  return g.rules;
+}
+
+export function setLocked(id, on) {
+  const g = getGroup(id);
+  g.locked = !!on;
+  save();
+  return g.locked;
+}
+
+export const BACKUP_KEYS = [
+  'antilink', 'antilinkStrict', 'antispam', 'antiflood', 'punishment',
+  'mediaControl', 'customWelcome', 'customGoodbye', 'quietStart',
+  'quietEnd', 'botMode', 'rules', 'locked',
+];
+
+/** Backup konfigurasi SHIRO grup (JSON-safe) untuk restore/migrasi. */
+export function exportGroupBackup(id) {
+  const g = getGroup(id);
+  const config = {};
+  for (const k of BACKUP_KEYS) config[k] = g[k] ?? null;
+  return { v: 1, at: Date.now(), config };
+}
+
+/** Restore konfigurasi dari backup — hanya key dikenal, tipe divalidasi. */
+export function importGroupBackup(id, backup) {
+  const src = backup?.config;
+  if (!src || typeof src !== 'object' || Array.isArray(src)) return null;
+  const g = getGroup(id);
+  for (const k of BACKUP_KEYS) {
+    if (!(k in src)) continue;
+    const v = src[k];
+    if (k === 'mediaControl') {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        g.mediaControl ??= {};
+        for (const [mk, mv] of Object.entries(v)) {
+          if (MEDIA_CONTROL_KEYS.includes(mk) && (mv === 'admin' || mv === 'off')) {
+            g.mediaControl[mk] = mv;
+          }
+        }
+      }
+    } else if (k === 'punishment') {
+      if (v && typeof v === 'object') {
+        const p = parsePunishmentLocal(v);
+        if (p) g.punishment = p;
+      } else g.punishment = null;
+    } else if (k === 'botMode') {
+      if (v === 'all' || v === 'admin') g.botMode = v;
+    } else if (k === 'quietStart' || k === 'quietEnd') {
+      g[k] = Number.isInteger(v) && v >= 0 && v <= 23 ? v : null;
+    } else if (k === 'locked' || k === 'antilink' || k === 'antilinkStrict' ||
+      k === 'antispam' || k === 'antiflood') {
+      g[k] = Boolean(v);
+    } else if (k === 'rules' || k === 'customWelcome' || k === 'customGoodbye') {
+      g[k] = v ? String(v).slice(0, 1500) : null;
+    }
+  }
+  save();
+  return getGroup(id);
+}
+
+function parsePunishmentLocal(v) {
+  const warn = Number(v.warn);
+  const mute = Number(v.mute);
+  const kick = Number(v.kick);
+  if (![warn, mute, kick].every((n) => Number.isInteger(n) && n >= 1)) return null;
+  if (warn > mute || mute > kick) return null;
+  return { warn, mute, kick };
+}
 
 /** Atur kontrol konten per jenis (all = bebas, admin = hanya admin, off = dilarang). */
 export function setMediaControl(id, key, mode) {

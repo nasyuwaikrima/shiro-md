@@ -12,6 +12,10 @@ import {
   setMediaControl,
   MEDIA_CONTROL_KEYS,
   MEDIA_CONTROL_MODES,
+  setRules,
+  setLocked,
+  exportGroupBackup,
+  importGroupBackup,
   setCustomWelcome,
   setCustomGoodbye,
   setQuiet,
@@ -35,6 +39,7 @@ import {
   resetMember,
 } from '../lib/guardian.js';
 import { recordIncident, incidentsByTarget } from '../lib/incidents.js';
+import fs from 'node:fs';
 import { getUser, toggleMention, pakaiKuotaMingguan } from '../lib/users.js';
 import { quotaOf } from '../lib/subscription.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
@@ -90,6 +95,7 @@ export async function handle(ctx) {
     mess,
     quoted,
     q,
+    mime,
     botNumber,
   } = ctx;
 
@@ -583,6 +589,139 @@ export async function handle(ctx) {
       }
       setPunishment(m.chat, parsed);
       return reply(`✅ Ambang hukuman: warn:${parsed.warn} mute:${parsed.mute} kick:${parsed.kick}`);
+    }
+
+    // ================= GROUP ADMINISTRATION (Phase 4) =================
+    case 'setname': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Ubah nama grup');
+      if (getGroup(m.chat).locked && !isOwner) return reply('🔒 Konfigurasi grup terkunci (.grouplock off).');
+      if (!text.trim()) return reply('Nama barunya mana? Contoh: .setname Klub Jual Beli');
+      await sock.groupUpdateSubject(m.chat, text.trim().slice(0, 100));
+      recordIncident({ type: 'config', chat: m.chat, actor: ctx.senderPn || m.sender, target: 'setname', detail: text.trim().slice(0, 100) });
+      return reply(`✅ Nama grup diubah ke *${text.trim().slice(0, 100)}*`);
+    }
+
+    case 'setdesc': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Ubah deskripsi grup');
+      if (getGroup(m.chat).locked && !isOwner) return reply('🔒 Konfigurasi grup terkunci (.grouplock off).');
+      if (!text.trim()) return reply('Deskripsi barunya mana? Contoh: .setdesc Grup jual beli resmi');
+      await sock.groupUpdateDescription(m.chat, text.trim().slice(0, 500));
+      recordIncident({ type: 'config', chat: m.chat, actor: ctx.senderPn || m.sender, target: 'setdesc', detail: 'deskripsi diubah' });
+      return reply('✅ Deskripsi grup diubah.');
+    }
+
+    case 'setppgc': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Ubah foto grup');
+      if (getGroup(m.chat).locked && !isOwner) return reply('🔒 Konfigurasi grup terkunci (.grouplock off).');
+      if (!/image/.test(mime) || /webp/.test(mime)) {
+        return reply('Kirim/kutip gambar (bukan sticker) dengan caption .setppgc');
+      }
+      let media;
+      try {
+        media = await sock.downloadAndSaveMediaMessage(quoted);
+        await sock.updateProfilePicture(m.chat, { url: media });
+        recordIncident({ type: 'config', chat: m.chat, actor: ctx.senderPn || m.sender, target: 'setppgc', detail: 'foto grup diubah' });
+        reply('✅ Foto grup diubah.');
+      } catch (err) {
+        reply(`❌ Gagal ganti foto grup: ${err.message}`);
+      } finally {
+        if (media) fs.promises.unlink(media).catch(() => {});
+      }
+      return true;
+    }
+
+    case 'add': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
+      if (!(await gateKelola(ctx))) return true;
+      const target = resolveTarget();
+      if (!target) return reply('Siapa yang mau ditambahkan? Tulis nomornya (628xxx) atau tag.');
+      try {
+        await sock.groupParticipantsUpdate(m.chat, [target], 'add');
+        recordIncident({ type: 'add', chat: m.chat, actor: ctx.senderPn || m.sender, target, detail: 'add manual oleh admin' });
+        return reply(`✅ @${target.split('@')[0]} ditambahkan ke grup.`);
+      } catch (err) {
+        return reply(`❌ Gagal menambahkan: ${err.message}`);
+      }
+    }
+
+    case 'setrules': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Atur peraturan grup');
+      if (getGroup(m.chat).locked && !isOwner) return reply('🔒 Konfigurasi grup terkunci (.grouplock off).');
+      if (!text.trim()) return reply('Teks peraturannya mana? Contoh: .setrules 1. Dilarang spam\n2. Dilarang link');
+      if (/^(hapus|reset)$/i.test(text.trim())) {
+        setRules(m.chat, null);
+        return reply('✅ Peraturan grup dihapus.');
+      }
+      setRules(m.chat, text);
+      recordIncident({ type: 'config', chat: m.chat, actor: ctx.senderPn || m.sender, target: 'setrules', detail: 'peraturan diubah' });
+      return reply('✅ Peraturan grup tersimpan. Lihat: .rules');
+    }
+
+    case 'rules': {
+      if (!isGroup) return reply(mess.group);
+      const rules = getGroup(m.chat).rules;
+      if (!rules) return reply('Belum ada peraturan grup. Admin bisa atur: .setrules <teks>');
+      return reply(`📜 *Peraturan ${groupName || 'Grup'}*\n\n${rules}`);
+    }
+
+    case 'grouplock': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Kunci konfigurasi');
+      const arg = (args[0] || '').toLowerCase();
+      if (!['on', 'off'].includes(arg)) {
+        return reply(`Status kunci: *${getGroup(m.chat).locked ? 'ON' : 'OFF'}*\nFormat: .grouplock on | .grouplock off`);
+      }
+      setLocked(m.chat, arg === 'on');
+      recordIncident({ type: 'config', chat: m.chat, actor: ctx.senderPn || m.sender, target: 'grouplock', detail: arg });
+      return reply(
+        arg === 'on'
+          ? '🔒 Konfigurasi grup dikunci — hanya owner bot yang bisa ubah.'
+          : '🔓 Konfigurasi grup dibuka.',
+      );
+    }
+
+    case 'groupbackup': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Backup konfigurasi');
+      const backup = exportGroupBackup(m.chat);
+      recordIncident({ type: 'config', chat: m.chat, actor: ctx.senderPn || m.sender, target: 'groupbackup', detail: 'backup konfigurasi' });
+      return reply(
+        `🗄️ *Backup Konfigurasi Grup*\nSalin JSON di bawah untuk restore:\n\n` +
+          '```json\n' + JSON.stringify(backup) + '\n```',
+      );
+    }
+
+    case 'grouprestore': {
+      if (!isGroup) return reply(mess.group);
+      if (!isAdmins && !isOwner) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Restore konfigurasi');
+      if (getGroup(m.chat).locked && !isOwner) return reply('🔒 Konfigurasi grup terkunci (.grouplock off).');
+      const raw = text.trim() || (m.quoted?.text || '').trim();
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        return reply('JSON tidak valid. Kirim hasil .groupbackup setelah .grouprestore.');
+      }
+      const result = importGroupBackup(m.chat, parsed);
+      if (!result) return reply('Format backup tidak dikenali.');
+      recordIncident({ type: 'config', chat: m.chat, actor: ctx.senderPn || m.sender, target: 'grouprestore', detail: 'restore konfigurasi' });
+      return reply('✅ Konfigurasi grup direstore dari backup.');
     }
 
     // ================= MEDIA / CONTENT CONTROL (Phase 3) =================

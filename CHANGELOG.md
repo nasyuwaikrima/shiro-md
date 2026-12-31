@@ -77,6 +77,19 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — Phase 4: Group Administration**:
+  - Konfigurasi grup via bot (Group Pro): `.setname`, `.setdesc`,
+    `.setppgc` (kutip/kirim gambar), `.setrules` + `.rules` (peraturan
+    tampil kapan saja).
+  - **Member management**: `.add` (tambah nomor ke grup, pakai kuota
+    kelola grup + bot wajib admin).
+  - **Kunci konfigurasi** `.grouplock on|off`: membekukan perubahan
+    konfigurasi grup (setname/setdesc/setppgc/setrules/restore) kecuali
+    owner bot.
+  - **Backup & restore** `.groupbackup` (JSON siap salin) dan
+    `.grouprestore` — whitelist key + validasi tipe; input liar
+    diabaikan, bukan crash; semua perubahan config tercatat insiden
+    `config`.
 - **SHIRO Group Control — Phase 3: Content Control**:
   - `.mediacontrol <jenis> <all|admin|off>` per grup untuk 11 jenis:
     text, image, video, audio, document, sticker, location, contact,

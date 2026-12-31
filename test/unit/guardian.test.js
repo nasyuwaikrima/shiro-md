@@ -304,6 +304,45 @@ test('phase 3: text, forward, mention restriction', () => {
   assert.match(mention.reason, /mention hanya boleh admin/);
 });
 
+test('phase 4: rules, grouplock, backup & restore konfigurasi dengan validasi', () => {
+  const chat = 'g-backup@g.us';
+  const other = 'g-backup-lain@g.us';
+  groups.setRules(chat, '1. Dilarang spam\n2. Dilarang link');
+  groups.setLocked(chat, true);
+  groups.setAntispam(chat, true);
+  groups.setPunishment(chat, { warn: 2, mute: 4, kick: 6 });
+  groups.setMediaControl(chat, 'image', 'admin');
+
+  const backup = groups.exportGroupBackup(chat);
+  assert.equal(backup.v, 1);
+  assert.equal(backup.config.rules, '1. Dilarang spam\n2. Dilarang link');
+  assert.equal(backup.config.locked, true);
+  assert.equal(backup.config.mediaControl.image, 'admin');
+
+  // restore ke grup lain — policy ikut pindah, grup asal tak tersentuh
+  const restored = groups.importGroupBackup(other, backup);
+  assert.ok(restored);
+  assert.equal(restored.rules, backup.config.rules);
+  assert.equal(restored.locked, true);
+  assert.equal(restored.antispam, true);
+  assert.deepEqual(restored.punishment, { warn: 2, mute: 4, kick: 6 });
+  assert.equal(restored.mediaControl.image, 'admin');
+
+  // input liar diabaikan, bukan crash
+  const kotor = groups.importGroupBackup(other, {
+    config: {
+      punishment: { warn: 9, mute: 1, kick: 2 }, // urutan salah
+      mediaControl: { image: 'hacked', video: 'off' },
+      locked: 'ya',
+    },
+  });
+  assert.ok(kotor);
+  assert.deepEqual(kotor.punishment, { warn: 2, mute: 4, kick: 6 }); // tetap nilai sah sebelumnya
+  assert.equal(kotor.mediaControl.image, 'admin');
+  assert.equal(kotor.mediaControl.video, 'off');
+  assert.equal(groups.importGroupBackup(other, null), null);
+});
+
 test('guardianStatus & sweep aman', () => {
   const chat = 'g-status@g.us';
   aktifkanGrup(chat);
