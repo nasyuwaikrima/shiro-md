@@ -77,6 +77,26 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — M8: Entry Security & Anti-Raid**:
+  - **Join approval** `.joinapproval on|off`, `.joinrequests`,
+    `.joinapprove` / `.joinreject` — memakai API Baileys
+    `groupJoinApprovalMode`, `groupRequestParticipantsList/Update`;
+    kegagalan API dikembalikan jelas dan dicatat `result: failed`.
+  - **Verifikasi member** `.verify` / `.unverify` + policy
+    `.entrysecurity verification on|off`; member baru dibatasi memakai
+    command sampai verified/grace habis (fail-closed).
+  - **Anti-raid** ambang join per window (`.entrysecurity antiraid`,
+    `threshold`, `window`, aksi `alert|kick`), **join cooldown**
+    (keluar→masuk ulang), flag suspicious join (non-admin add, LID-only,
+    method join).
+  - **Audit join** lengkap di `data/entry.json` (retensi 7 hari) +
+    insiden `join`, `join_request`, `join_approve`, `join_reject`,
+    `join_raid`, `join_cooldown`, `verify`, `unverify`; outcome API
+    tercatat di field `result`.
+  - Event `group.join-request` terpasang di `index.js`; hook join/leave
+    di `participants.js`; tick automation kini fail-closed saat Group Pro
+    hangus; actor insiden Guardian/`unwarn`/`gunban` diperbaiki;
+    parser punishment disatukan di `groups.js`.
 - **SHIRO Group Control — Phase 7: Intelligence & Analytics**:
   - `.groupstats` / `.securityreport` / `.weeklyreport` / `.activity`:
     laporan keamanan 7 hari — status proteksi, insiden per tipe, pesan

@@ -11,6 +11,7 @@
 import { thumbnail } from '../config.js';
 import { state } from '../state.js';
 import { getGroupConfig, isQuietHours } from './organization.js';
+import { processJoinEvent, jidOf } from './entry-security.js';
 import { AlertMessage } from './alert.js';
 import { box } from './style.js';
 import { createLogger } from '../infrastructure/logger/logger.js';
@@ -37,6 +38,36 @@ export default async function GroupParticipants(conn, { id, participants, action
       header = (await conn.profilePictureUrl(id, 'image')) || thumbnail;
     } catch {
       // grup tanpa foto / API menolak — pakai banner bot
+    }
+
+    // Entry Security (M8): audit join/leave + anti-raid/cooldown/verifikasi.
+    // Dijalankan di luar loop kartu supaya kegagalan API tidak mematikan welcome.
+    try {
+      const norm = (j) => String(j).replace(/:\d+@/, '@');
+      const botIds = [conn.user?.id, conn.user?.lid].filter(Boolean).map(norm);
+      const sameUser = (p) => {
+        const ids = [p.id, p.pn, p.lid].filter(Boolean).map(norm);
+        return ids.some((x) => botIds.includes(x));
+      };
+      const isAdminEntry = (p) => p?.admin === 'admin' || p?.admin === 'superadmin';
+      const botIsAdmin = meta.participants.some((p) => sameUser(p) && isAdminEntry(p));
+      const authorJid = author ? jidOf(author) : null;
+      const authorEntry = authorJid
+        ? meta.participants.find((p) => [p.id, p.pn, p.lid].map(String).includes(authorJid))
+        : null;
+      const addedByNonAdmin = Boolean(
+        action === 'add' && authorJid && !isAdminEntry(authorEntry),
+      );
+      await processJoinEvent(conn, {
+        chat: id,
+        jids,
+        action,
+        author: authorJid,
+        botIsAdmin,
+        addedByNonAdmin,
+      });
+    } catch (e) {
+      log.error('Entry security error', { error: e, jid: id });
     }
 
     const card = new AlertMessage(conn, { chat: id });

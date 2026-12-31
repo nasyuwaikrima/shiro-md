@@ -21,7 +21,8 @@ import GroupParticipants from './lib/participants.js';
 import handler from './handler.js';
 import { sweepBans } from './lib/bans.js';
 import { sweepGroups } from './lib/groups.js';
-import { sweepGuardian } from './lib/guardian.js';
+import { sweepGuardian, guardianActive } from './lib/guardian.js';
+import { handleJoinRequest, sweepEntrySecurity } from './lib/entry-security.js';
 import { runDue as runDueAutomations } from './lib/automation.js';
 import { sweepIdempotency } from './lib/idempotency.js';
 import {
@@ -142,6 +143,15 @@ sock.ev.on('group-participants.update', async (update) => {
   await GroupParticipants(sock, update);
 });
 
+// Join approval request (M8) — event Baileys untuk permintaan join.
+sock.ev.on('group.join-request', async (event) => {
+  try {
+    handleJoinRequest(event);
+  } catch (e) {
+    log.error('Group join-request error', { error: e });
+  }
+});
+
 sock.ev.on('groups.update', async (updates) => {
   for (const { id } of updates || []) await refreshGroupMetadata(id);
 });
@@ -154,6 +164,7 @@ const sweeper = setInterval(() => {
   sweepBans();
   sweepGroups();
   sweepGuardian();
+  sweepEntrySecurity();
   sweepIdempotency();
   sweepSubscriptions();
   for (const [jid, text] of checkReminders()) {
@@ -181,6 +192,9 @@ const automationTick = setInterval(async () => {
   try {
     const { announcements, unlocks } = runDueAutomations();
     for (const a of announcements) {
+      // Fail-closed: pengumuman fitur Group Pro tidak dikirim bila
+      // entitlement grup sudah hangus.
+      if (!guardianActive(a.chat)) continue;
       sock.sendMessage(a.chat, { text: `📢 *Pengumuman*\n\n${a.text}` }).catch(() => {});
     }
     for (const chat of unlocks) {

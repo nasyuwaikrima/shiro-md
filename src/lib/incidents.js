@@ -30,9 +30,10 @@ function save() {
  * Catat satu insiden. Field bebas string — pembentukan pesan user ada di
  * command, di sini murni data. Return id insiden.
  *
- * @param {{ type?: string, chat?: string, actor?: string, target?: string, detail?: string }} [opts]
+ * @param {{ type?: string, chat?: string, actor?: string, target?: string,
+ *   detail?: string, result?: string }} [opts]
  */
-export function recordIncident({ type, chat, actor, target, detail } = {}) {
+export function recordIncident({ type, chat, actor, target, detail, result } = {}) {
   if (!type) return null;
   const id = `inc-${Date.now().toString(36)}-${randomUUID().slice(0, 4)}`;
   db[id] = {
@@ -43,6 +44,7 @@ export function recordIncident({ type, chat, actor, target, detail } = {}) {
     actor: String(actor || '-').slice(0, 64),
     target: String(target || '-').slice(0, 64),
     detail: String(detail || '').slice(0, 200),
+    ...(result ? { result: String(result).slice(0, 16) } : {}),
   };
 
   // Cap FIFO: buang entri terlama (urutan sisip) bila lewat batas.
