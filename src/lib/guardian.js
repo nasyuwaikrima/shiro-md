@@ -34,6 +34,7 @@ const store = new JsonStore({ file: GUARDIAN_DB });
 const db = store.load();
 if (!db.warnings) db.warnings = {};
 if (!db.mutes) db.mutes = {};
+if (!db.bans) db.bans = {};
 
 function save() {
   store.write(db);
@@ -219,6 +220,74 @@ export function bolehNotifMute(chat, target, now = Date.now()) {
   return true;
 }
 
+// ---- Ban internal grup (per grup, beda dari ban global owner) ----
+// Member yang dibanned di grup ini tidak bisa memakai command SHIRO di
+// grup tersebut — tidak dikeluarkan dari WhatsApp. Gagal-closed saat
+// guardian tidak aktif (handler cek guardianActive).
+
+export function banMember(chat, target, { by = 'admin', reason = '-', now = Date.now() } = {}) {
+  const jid = targetKey(target);
+  db.bans[chat] ??= {};
+  const record = {
+    at: now,
+    by: String(by).slice(0, 64),
+    reason: String(reason || '-').slice(0, 200),
+  };
+  db.bans[chat][jid] = record;
+  save();
+  recordIncident({
+    type: 'gbanned',
+    chat,
+    actor: key(by),
+    target: jid,
+    detail: `ban internal grup: ${record.reason}`,
+  });
+  return record;
+}
+
+export function unbanMember(chat, target) {
+  const jid = targetKey(target);
+  if (!db.bans[chat]?.[jid]) return false;
+  delete db.bans[chat][jid];
+  if (!Object.keys(db.bans[chat]).length) delete db.bans[chat];
+  save();
+  recordIncident({ type: 'gunban', chat, target: jid, detail: 'ban internal dicabut' });
+  return true;
+}
+
+export function getGroupBan(chat, target) {
+  return db.bans[chat]?.[targetKey(target)] || null;
+}
+
+export function listGroupBans(chat) {
+  return Object.entries(db.bans[chat] || {}).map(([jid, v]) => ({ jid, ...v }));
+}
+
+/** Reset seluruh data moderasi member di satu grup (warning, mute, ban). */
+export function resetMember(chat, target, { by = 'admin', now = Date.now() } = {}) {
+  const jid = targetKey(target);
+  const before = {
+    warnings: purgeWarnings(chat, jid, now).length,
+    mute: Boolean(db.mutes[chat]?.[jid]),
+    ban: Boolean(db.bans[chat]?.[jid]),
+  };
+  delete db.warnings[chat]?.[jid];
+  if (db.warnings[chat] && !Object.keys(db.warnings[chat]).length) delete db.warnings[chat];
+  delete db.mutes[chat]?.[jid];
+  if (db.mutes[chat] && !Object.keys(db.mutes[chat]).length) delete db.mutes[chat];
+  delete db.bans[chat]?.[jid];
+  if (db.bans[chat] && !Object.keys(db.bans[chat]).length) delete db.bans[chat];
+  save();
+  recordIncident({
+    type: 'resetmember',
+    chat,
+    actor: key(by),
+    target: jid,
+    detail: `reset moderasi (warning ${before.warnings}, mute ${before.mute}, ban ${before.ban})`,
+  });
+  return before;
+}
+
 // ---- Detection engine (state memori — pola perilaku, bukan data permanen) ----
 
 const recent = new Map();
@@ -346,6 +415,7 @@ export function guardianStatus(chat, now = Date.now()) {
     active: guardianActive(chat),
     policy,
     mutes: listMutes(chat, now).length,
+    bans: listGroupBans(chat).length,
   };
 }
 

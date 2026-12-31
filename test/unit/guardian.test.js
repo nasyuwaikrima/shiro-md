@@ -209,6 +209,36 @@ test('policy terisolasi per grup & bisa diwariskan dari organisasi', async () =>
   assert.equal(guardian.guardianPolicy('g-warisan@g.us').antiflood, false);
 });
 
+test('phase 2: ban internal grup, unban, isolasi per grup, audit', () => {
+  const chat = 'g-ban@g.us';
+  const other = 'g-ban-lain@g.us';
+  const target = 'banned@s.whatsapp.net';
+  const rec = guardian.banMember(chat, target, { by: 'admin@s.whatsapp.net', reason: 'spam' });
+  assert.equal(rec.reason, 'spam');
+  assert.ok(guardian.getGroupBan(chat, target));
+  assert.equal(guardian.getGroupBan(other, target), null); // isolasi grup
+  assert.equal(incidents.listIncidents(10).some((i) => i.type === 'gbanned' && i.target === target), true);
+  assert.equal(guardian.unbanMember(chat, target), true);
+  assert.equal(guardian.unbanMember(chat, target), false);
+  assert.equal(guardian.getGroupBan(chat, target), null);
+});
+
+test('phase 2: resetMember membersihkan warning, mute, ban sekaligus', () => {
+  const chat = 'g-reset@g.us';
+  const target = 'kotor@s.whatsapp.net';
+  const now = Date.now();
+  guardian.addWarning(chat, target, { by: 'admin@s.whatsapp.net', reason: 'a', now });
+  guardian.muteMember(chat, target, 60_000, { by: 'admin@s.whatsapp.net', now });
+  guardian.banMember(chat, target, { by: 'admin@s.whatsapp.net', reason: 'b', now });
+  const before = guardian.resetMember(chat, target, { by: 'admin@s.whatsapp.net', now });
+  assert.deepEqual(before, { warnings: 1, mute: true, ban: true });
+  assert.equal(guardian.warningCount(chat, target, now), 0);
+  assert.equal(guardian.isMuted(chat, target, now), false);
+  assert.equal(guardian.getGroupBan(chat, target), null);
+  // riwayat insiden tetap ada (audit tidak ikut terhapus)
+  assert.ok(incidents.incidentsByTarget(chat, target, 10).some((i) => i.type === 'resetmember'));
+});
+
 test('guardianStatus & sweep aman', () => {
   const chat = 'g-status@g.us';
   aktifkanGrup(chat);
