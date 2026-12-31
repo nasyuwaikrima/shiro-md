@@ -196,6 +196,13 @@ ban aktif), metrics counter in-memory, sampler eksternal read-only
 (`scripts/metrics-sampler.js`), soak harness sintetis
 (`scripts/soak-harness.js`).
 
+**Guardian Recovery (M12)**: `lib/recovery.js` — saat bot dicabut admin
+atau dikeluarkan dari grup aktif, owner dikabari via DM (proteksi grup
+itu mati); dipromosikan lagi → kabar pulih. `.leavegc` menandai keluar
+sengaja sekali pakai (TTL 60 dtk) agar event `remove` menyusul tidak
+alarm. Insiden `bot_demoted`/`bot_removed`/`bot_promoted`, cooldown 10
+menit per (grup, jenis), DM fail-soft per tujuan. State in-memory saja.
+
 **Smart Moderation (M11)**: `lib/smart-moderation.js` — analisis risiko
 0–100 (pelanggaran + sinyal teks + riwayat warning + AI advisory opsional
 `aiRisk`), policy engine `decideAction` menaikkan hukuman berdasarkan
@@ -224,7 +231,7 @@ keamanan dahulu, fitur & monetisasi menyusul di fondasi yang sama.
 
 | Fase | Fokus | Status | Sisa pekerjaan |
 | --- | --- | --- | --- |
-| 01 Guardian Security | keamanan proaktif & pemulihan otomatis | 98% | deteksi bot dicabut admin + notif owner, health score grup, anti-spam pola |
+| 01 Guardian Security | keamanan proaktif & pemulihan otomatis | 99% | health score grup, anti-spam pola |
 | 02 Silent Group Experience | pengalaman grup tidak mengganggu | 65% | quiet hours per-user, dedup notifikasi, welcome adaptif, anti-spam dari bot sendiri |
 | 03 Multi-Group Management | penguatan fondasi | 92% | statistik per grup, template config antargrup, audit aktivitas admin, role granular |
 | 04 Owner Control Center | pengembangan besar | 10% | dashboard web read-only, monitoring real-time, command proxy |

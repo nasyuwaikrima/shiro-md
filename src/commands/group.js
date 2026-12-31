@@ -70,6 +70,7 @@ import {
   warningLeaderboard,
 } from '../lib/guardian.js';
 import { recordIncident, incidentsByTarget, incidentsByChat } from '../lib/incidents.js';
+import { markIntentionalLeave, clearIntentionalLeave } from '../lib/recovery.js';
 import {
   securityReport,
   memberReport,
@@ -435,8 +436,12 @@ export async function handle(ctx) {
             ],
           })
           .catch(() => {});
+        // Tandai dulu: event remove yang menyusul tidak boleh alarm owner
+        // ("bot dikeluarkan") — ini keluar atas permintaan sendiri.
+        markIntentionalLeave(m.chat);
         await sock.groupLeave(m.chat);
       } catch (err) {
+        clearIntentionalLeave(m.chat);
         await reply(`❌ Gagal keluar dari grup: ${err.message}`);
       }
       return true;

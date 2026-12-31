@@ -77,6 +77,19 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — M12: Guardian Recovery**:
+  - **Deteksi bot dicabut admin / dikeluarkan**: event participants di
+    grup aktif (Group Pro/organisasi) → DM owner: proteksi grup itu mati
+    (antilink/antispam/antiflood berhenti) beserta ID grup. Bot
+    dipromosikan lagi → kabar *proteksi pulih*.
+  - **`.leavegc` tidak alarm**: keluar atas permintaan owner ditandai
+    sekali pakai (TTL 60 dtk) — event `remove` yang menyusul redam;
+    `remove` nyata berikutnya tetap alarm. Gagal keluar → tanda dibuang.
+  - **Insiden** `bot_demoted` / `bot_removed` / `bot_promoted` (aktor =
+    yang mencabut/mempromosikan) + cooldown notifikasi 10 menit per
+    (grup, jenis) anti replay. DM owner fail-soft per tujuan; insiden
+    tetap tercatat walau notifikasi gagal. Modul `lib/recovery.js`,
+    state in-memory saja (tanpa store JSON baru).
 - **SHIRO Group Control — M11: Smart Moderation**:
   - **Risk Analysis** (`lib/smart-moderation.js`): skor risiko 0–100 per
     pesan dari pelanggaran terdeteksi + sinyal teks (minta OTP, judi

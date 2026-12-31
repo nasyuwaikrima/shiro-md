@@ -4,13 +4,14 @@
 - **Agent ID**: opencode-sesi-20261230
 - **Start Time**: 2026-12-30 11:15:00
 - **Current Pillar**: Pillar 03 — Multi-Group Management
-- **Current Task**: SHIRO Group Control Post Phase 7 — M8–M11 selesai; Post Phase 7 tuntas, siap eksekusi roadmap berikutnya (fase 8 AI/monetisasi)
+- **Current Task**: SHIRO Group Control Post Phase 7 — M8–M12 selesai; Fase 01 Guardian tinggal health score & anti-spam pola
 - **Progress Percentage**: 98%
 - **Completed Sub-tasks**:
   - [x] **M8 Entry Security & Anti-Raid** — join approval, verifikasi member, anti-raid, join cooldown, new member restriction, audit `data/entry.json`, event `group.join-request`
   - [x] **M9 Policy Management** — 6 template, preview/apply multi-grup, import/export JSON, versioning & rollback, policy org/workspace, merge config nested (`mergeConfigLayers`)
   - [x] **M10 Advanced Analytics** — agregat harian 90 hari tanpa PII/isi pesan, `.analytics` + `.analytics trend`, pembanding periode, insiden otomatis dari `recordIncident`
   - [x] **M11 Smart Moderation** — risk analysis 0–100, sinyal AI advisory (opt-in, bukan eksekutor), eskalasi hukuman via policy engine, flag audit `risk_flag`, `.smartmod`
+  - [x] **M12 Guardian Recovery** — deteksi bot dicabut admin/dikeluarkan → DM owner, `.leavegc` redam alarm sekali pakai, insiden `bot_*`, cooldown anti replay
   - [x] Data layer organization.js — CRUD + lookup + removeGroup + config berjenjang (org → ws → grup)
   - [x] `ctx.organization` di handler
   - [x] Command `.org`: daftar/buat/ws/grup/lepas/info/config/set/setws/setorg
@@ -56,7 +57,7 @@
 ## Progress per Pillar (0-100%)
 | Pillar | Progress | Catatan |
 |--------|----------|---------|
-| 01 — Guardian Security System | 98% | Antilink + eskalasi, incident log, security overview jalan. Sisa: recovery otomatis lanjutan. |
+| 01 — Guardian Security System | 99% | Antilink + eskalasi, incident log, security overview, recovery (M12: deteksi bot dicabut admin + notif owner). Sisa: health score grup, anti-spam pola. |
 | 02 — Silent Group Experience | 65% | Pacing, welcome/goodbye, jam tenang, preferensi .senyap jalan. Sisa: quiet hours per-user & dedup lanjutan. |
 | 03 — Multi-Group Management | 55% | Data layer organization→workspace→groups selesai + test. Butuh command UI & config profile. |
 | 04 — Owner Control Center | 10% | Desain UI konsep. Butuh database & API. |
