@@ -196,6 +196,12 @@ ban aktif), metrics counter in-memory, sampler eksternal read-only
 (`scripts/metrics-sampler.js`), soak harness sintetis
 (`scripts/soak-harness.js`).
 
+**Group Health Score (M13)**: `healthScore()` di `lib/analytics.js` —
+skor 0–100 terbobot (proteksi 30, stabilitas member 25, beban moderasi
+25, konsentrasi risiko 20) dari agregat M10 + guardian; level sehat/
+perlu perhatian/kritis + saran per faktor lemah (`.grouphealth`).
+Null bila belum ada data — tidak mengarang historis.
+
 **Guardian Recovery (M12)**: `lib/recovery.js` — saat bot dicabut admin
 atau dikeluarkan dari grup aktif, owner dikabari via DM (proteksi grup
 itu mati); dipromosikan lagi → kabar pulih. `.leavegc` menandai keluar
@@ -231,7 +237,7 @@ keamanan dahulu, fitur & monetisasi menyusul di fondasi yang sama.
 
 | Fase | Fokus | Status | Sisa pekerjaan |
 | --- | --- | --- | --- |
-| 01 Guardian Security | keamanan proaktif & pemulihan otomatis | 99% | health score grup, anti-spam pola |
+| 01 Guardian Security | keamanan proaktif & pemulihan otomatis | 99% | anti-spam pola |
 | 02 Silent Group Experience | pengalaman grup tidak mengganggu | 65% | quiet hours per-user, dedup notifikasi, welcome adaptif, anti-spam dari bot sendiri |
 | 03 Multi-Group Management | penguatan fondasi | 92% | statistik per grup, template config antargrup, audit aktivitas admin, role granular |
 | 04 Owner Control Center | pengembangan besar | 10% | dashboard web read-only, monitoring real-time, command proxy |
