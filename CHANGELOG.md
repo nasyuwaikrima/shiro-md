@@ -77,6 +77,14 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — M14: Admin Activity Audit**:
+  - **`.audit [1-90 hari]`**: agregasi insiden per actor manusia dalam
+    window — total aksi, top 3 type, aktivitas terakhir; aksi otomatis
+    (guardian/risk_engine/system) dihitung terpisah. Gate admin grup
+    (data yang sama dengan `.modlog`, tidak ada gate premium baru).
+  - Sumber: `incidents.json` yang sudah ada — **tanpa store/data baru**;
+    actor `-`/bot tidak dianggap admin. `lib/analytics.js`:
+    `adminAudit()`; urutan top-type deterministik.
 - **SHIRO Group Control — M13: Group Health Score**:
   - **`.grouphealth`** (admin + Group Pro/organisasi): skor kesehatan
     grup 0–100 dari 4 faktor terbobot — proteksi (30: antilink/antispam/

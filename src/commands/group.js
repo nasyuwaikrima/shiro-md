@@ -78,6 +78,7 @@ import {
   analyticsTrend,
   healthScore,
   healthSuggestions,
+  adminAudit,
 } from '../lib/analytics.js';
 import {
   PERMISSIONS,
@@ -1348,6 +1349,34 @@ export async function handle(ctx) {
         return `• [${inc.type}] ${inc.detail} — ${inc.target.split('@')[0]} · ${w}`;
       });
       return reply(`📋 *Riwayat Insiden & Moderasi*\n\n${lines.join('\n')}`);
+    }
+
+    // ================= AUDIT AKTIVITAS ADMIN (M14) =================
+    case 'audit': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      const days = Number(String(args[0] || '7').replace(/d?$/i, ''));
+      if (!Number.isInteger(days) || days < 1 || days > 90) {
+        return reply('Format: .audit [1-90 hari] (contoh: .audit 30)');
+      }
+      const a = adminAudit(m.chat, { days });
+      if (!a.admins.length && !a.systemActions) {
+        return reply(`Belum ada aktivitas tercatat di grup ini (${days} hari terakhir).`);
+      }
+      const lines = [`🔍 *Audit Aktivitas Admin — ${days} hari*`];
+      if (a.systemActions) {
+        lines.push(`◉ Aksi otomatis (guardian/bot): ${a.systemActions}`);
+      }
+      a.admins.forEach((row, i) => {
+        const w = new Date(row.lastAt).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+        const label = row.actor.includes('@') ? `@${row.actor.split('@')[0]}` : row.actor;
+        lines.push(
+          `${i + 1}. ${label} — ${row.total} aksi\n` +
+            `   ${row.topTypes.map((t) => `${t.type} ${t.count}`).join(' · ') || '—'} · terakhir: ${w}`,
+        );
+      });
+      lines.push('', 'Sumber: incident log — semua aksi tercatat otomatis.');
+      return reply(lines.join('\n'));
     }
 
     // ================= AUTOMATION (Phase 6) =================

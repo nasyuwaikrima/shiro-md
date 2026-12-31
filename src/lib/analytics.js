@@ -148,6 +148,55 @@ export function analyticsTrend(chat, { days = 14, now = Date.now() } = {}) {
   return dailySeries(chat, { days, now });
 }
 
+// ---- Admin Activity Audit (M14) ----
+
+// Actor sistem/bot/tanpa identitas — bukan admin manusia, dipisah dari audit.
+const SYSTEM_ACTORS = new Set(['guardian', 'risk_engine', 'system', '-']);
+
+/**
+ * Audit aktivitas admin: agregasi insiden per actor manusia dalam
+ * window hari. Actor sistem (guardian/risk_engine/system) dihitung
+ * terpisah sebagai aksi otomatis. Sumber: incidents.json — tidak ada
+ * data baru.
+ *
+ * @param {string} chat
+ * @param {{ days?: number, now?: number, limit?: number }} [opts]
+ */
+export function adminAudit(chat, { days = 7, now = Date.now(), limit = 10 } = {}) {
+  const n = Math.min(Math.max(1, Math.floor(Number(days) || 7)), 90);
+  const since = now - n * DAY;
+  const list = incidentsByChat(chat, { since, limit: 500 });
+  const byActor = new Map();
+  let systemActions = 0;
+  for (const inc of list) {
+    if (SYSTEM_ACTORS.has(inc.actor)) {
+      systemActions++;
+      continue;
+    }
+    let row = byActor.get(inc.actor);
+    if (!row) {
+      row = { actor: inc.actor, total: 0, types: {}, lastAt: 0 };
+      byActor.set(inc.actor, row);
+    }
+    row.total++;
+    row.types[inc.type] = (row.types[inc.type] || 0) + 1;
+    if (inc.at > row.lastAt) row.lastAt = inc.at;
+  }
+  const admins = [...byActor.values()]
+    .sort((a, b) => b.total - a.total || b.lastAt - a.lastAt)
+    .slice(0, Math.min(Math.max(1, Number(limit) || 10), 50))
+    .map((row) => ({
+      ...row,
+      topTypes: Object.entries(row.types)
+        // deterministik: skor turun, lalu nama type naik (urutan insert
+        // insiden bisa terbalik karena list newest-first).
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 3)
+        .map(([type, count]) => ({ type, count })),
+    }));
+  return { windowDays: n, since, admins, systemActions };
+}
+
 // ---- Group Health Score (M13) ----
 
 const HEALTH_WEIGHT = { proteksi: 30, stabilitas: 25, moderasi: 25, risiko: 20 };

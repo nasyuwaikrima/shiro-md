@@ -196,6 +196,11 @@ ban aktif), metrics counter in-memory, sampler eksternal read-only
 (`scripts/metrics-sampler.js`), soak harness sintetis
 (`scripts/soak-harness.js`).
 
+**Admin Activity Audit (M14)**: `adminAudit()` di `lib/analytics.js` —
+agregasi insiden per actor manusia (`.audit [hari]`); actor sistem
+(guardian/risk_engine/`-`) dihitung terpisah. Tanpa store baru — sumber
+`incidents.json`.
+
 **Group Health Score (M13)**: `healthScore()` di `lib/analytics.js` —
 skor 0–100 terbobot (proteksi 30, stabilitas member 25, beban moderasi
 25, konsentrasi risiko 20) dari agregat M10 + guardian; level sehat/
@@ -239,7 +244,7 @@ keamanan dahulu, fitur & monetisasi menyusul di fondasi yang sama.
 | --- | --- | --- | --- |
 | 01 Guardian Security | keamanan proaktif & pemulihan otomatis | 99% | anti-spam pola |
 | 02 Silent Group Experience | pengalaman grup tidak mengganggu | 65% | quiet hours per-user, dedup notifikasi, welcome adaptif, anti-spam dari bot sendiri |
-| 03 Multi-Group Management | penguatan fondasi | 92% | statistik per grup, template config antargrup, audit aktivitas admin, role granular |
+| 03 Multi-Group Management | penguatan fondasi | 100% | statistik per grup (M10), template config antargrup (M9), audit aktivitas admin (M14), role granular (Phase 5) |
 | 04 Owner Control Center | pengembangan besar | 10% | dashboard web read-only, monitoring real-time, command proxy |
 | 05 Subscription Engine | monetisasi | 30% | fondasi SHIRO Coin jalan; lanjut M1–M7 (§11) |
 | 06 Intelligence & Automation | ekspansi | 0% | AI moderator, workflow engine, rekomendasi keamanan |
