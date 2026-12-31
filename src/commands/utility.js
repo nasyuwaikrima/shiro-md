@@ -342,7 +342,10 @@ export async function handle(ctx) {
       const target = (args[0] || '').toLowerCase();
       const isi = args.slice(1).join(' ');
       if (!/^[a-z]{2,3}(-[a-z]{2,4})?$/.test(target) || !isi) {
-        return reply('Contoh: .tr en selamat pagi dunia');
+        return reply(
+          'Format: .tr <kode bahasa> <teks>\n' +
+            'Kode bahasa 2-3 huruf — contoh: .tr en selamat pagi dunia · .tr id good morning',
+        );
       }
       try {
         const res = await translateText(isi, target);

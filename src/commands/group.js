@@ -334,7 +334,10 @@ export async function handle(ctx) {
         return reply(`Status mute: *${status()}*\nFormat: *.mutebot on* | *.mutebot off*`);
       }
       if (!['on', 'off'].includes(args[0])) {
-        return reply('Format: *.mutebot on* | *.mutebot off*');
+        return reply(
+          'Format: *.mutebot on* | *.mutebot off*\n' +
+            'on = bot hanya menuruti admin & owner bot (member di-mute) · off = semua member bisa pakai bot',
+        );
       }
       const mode = setBotMode(m.chat, args[0] === 'on' ? 'admin' : 'all');
       await reply(
@@ -592,7 +595,10 @@ export async function handle(ctx) {
         setAntilink(m.chat, false);
         return reply('❌ Antilink OFF.');
       }
-      return reply('Format: .antilink on | .antilink strict | .antilink off');
+      return reply(
+        'Format: .antilink on | .antilink strict | .antilink off\n' +
+          'on = hapus link grup WhatsApp · strict = hapus semua tautan · off = matikan',
+      );
     }
 
     // ================= ANTISPAM / ANTIFLOOD =================
@@ -647,7 +653,9 @@ export async function handle(ctx) {
       const parsed = parsePunishment(text);
       if (!parsed) {
         return reply(
-          'Format salah. Harus urut warn ≤ mute ≤ kick.\nContoh: .setpunishment warn:1 mute:3 kick:5',
+          'Format salah. Harus urut warn ≤ mute ≤ kick.\n' +
+            'mute:N = mute saat warning ke-N · kick:N = kick saat warning ke-N\n' +
+            'Contoh: .setpunishment warn:1 mute:3 kick:5',
         );
       }
       setPunishment(m.chat, parsed);
@@ -746,7 +754,11 @@ export async function handle(ctx) {
       if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Kunci konfigurasi');
       const arg = (args[0] || '').toLowerCase();
       if (!['on', 'off'].includes(arg)) {
-        return reply(`Status kunci: *${getGroup(m.chat).locked ? 'ON' : 'OFF'}*\nFormat: .grouplock on | .grouplock off`);
+        return reply(
+          `Status kunci: *${getGroup(m.chat).locked ? 'ON' : 'OFF'}*\n` +
+            'Format: .grouplock on | .grouplock off\n' +
+            'on = kunci config grup (hanya owner bot yang bisa ubah) · off = buka lagi',
+        );
       }
       setLocked(m.chat, arg === 'on');
       recordIncident({ type: 'config', chat: m.chat, actor: ctx.senderPn || m.sender, target: 'grouplock', detail: arg });
@@ -878,9 +890,20 @@ export async function handle(ctx) {
         const denied = butuhAdmin();
         if (denied) return denied;
         const raw = args.slice(1).join(' ');
-        if (!raw) return reply('Format: .policy preview <template|json>');
+        if (!raw) {
+          return reply(
+            'Format: .policy preview <template|json>\n' +
+              'Simulasi perubahan tanpa disimpan — contoh: .policy preview community-standard\n' +
+              'Lihat template: .policy templates',
+          );
+        }
         const res = previewPolicy(m.chat, raw);
-        if (!res) return reply('Template/JSON tidak valid.');
+        if (!res) {
+          return reply(
+            'Template/JSON tidak valid.\n' +
+              'Cek nama template: .policy templates · JSON: hasil .policy export',
+          );
+        }
         if (!res.changes.length) return reply('✅ Tidak ada perubahan — policy sudah sama.');
         const lines = res.changes.map((c) => {
           const fmt = (v) => (typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v));
@@ -933,7 +956,11 @@ export async function handle(ctx) {
         const id = args[1] || '';
         const rawTpl = (args[2] || '').toLowerCase();
         if (!id || !getTemplate(rawTpl)) {
-          return reply(`Format: .policy ${sub} ${sub === 'org' ? '<orgId>' : '<wsId>'} <template>`);
+          return reply(
+            `Format: .policy ${sub} ${sub === 'org' ? '<orgId>' : '<wsId>'} <template>\n` +
+              `Contoh: .policy ${sub} ${sub === 'org' ? 'org-xxxx' : 'ws-xxxx'} community-standard\n` +
+              'Template: .policy templates · ID: .org daftar',
+          );
         }
         const res = sub === 'org'
           ? applyOrgPolicy(id, rawTpl, { by: actor, source: `template:${rawTpl}` })
@@ -946,9 +973,19 @@ export async function handle(ctx) {
         const denied = butuhAdmin() || butuhPremium();
         if (denied) return denied;
         const raw = args.slice(1).join(' ').trim();
-        if (!raw) return reply('Format: .policy import {json}');
+        if (!raw) {
+          return reply(
+            'Format: .policy import {json}\n' +
+              'Tempel JSON hasil .policy export — contoh: .policy import {"antilink":true,...}',
+          );
+        }
         const res = importPolicy(m.chat, raw, { by: actor });
-        if (!res) return reply('❌ JSON policy tidak valid.');
+        if (!res) {
+          return reply(
+            '❌ JSON policy tidak valid.\n' +
+              'Ambil JSON utuh dari .policy export (grup sumber) — jangan dipotong/diubah.',
+          );
+        }
         return reply(`✅ Policy diimpor (versi v${res.version.v}). Cek: .policy show current`);
       }
 
@@ -981,7 +1018,10 @@ export async function handle(ctx) {
         }
         const v = Number(verArg);
         if (!Number.isInteger(v) || v < 1) {
-          return reply('Format: .policy rollback <versi>');
+          return reply(
+            'Format: .policy rollback <versi>\n' +
+              'Nomor versi dari .policy history — contoh: .policy rollback 3',
+          );
         }
         const res = rollbackPolicy(scope, v, { by: actor });
         if (!res) return reply('Versi atau scope tidak ditemukan. Lihat: .policy history');
@@ -1007,7 +1047,12 @@ export async function handle(ctx) {
             'Saat ON, siapa pun yang minta join harus disetujui admin lewat .joinrequests.',
         );
       }
-      if (!['on', 'off'].includes(arg)) return reply('Format: .joinapproval on|off');
+      if (!['on', 'off'].includes(arg)) {
+        return reply(
+          'Format: .joinapproval on|off\n' +
+            'on = permintaan join harus disetujui admin (.joinrequests) · off = bebas masuk',
+        );
+      }
       const res = await setJoinApprovalMode(sock, m.chat, arg === 'on', {
         by: ctx.senderPn || m.sender,
       });
@@ -1137,13 +1182,23 @@ export async function handle(ctx) {
         return reply(`✅ ${text}`);
       };
       if (sub === 'verification') {
-        if (!['on', 'off'].includes(arg2)) return reply('Format: .entrysecurity verification on|off');
+        if (!['on', 'off'].includes(arg2)) {
+          return reply(
+            'Format: .entrysecurity verification on|off\n' +
+              'on = member baru wajib diverifikasi admin (.verify) dalam masa grace (default 24 jam)',
+          );
+        }
         return setAndReply({ verification: arg2 === 'on' }, `Verifikasi member: ${arg2.toUpperCase()}`);
       }
       if (sub === 'restrict') {
         if (arg2 === 'off') return setAndReply({ newMemberRestrictMs: 0 }, 'Restrict member baru: OFF');
         const ms = parseDuration(arg2);
-        if (ms == null) return reply('Format: .entrysecurity restrict <durasi|off> (contoh: 1h)');
+        if (ms == null) {
+          return reply(
+            'Format: .entrysecurity restrict <durasi|off> (contoh: 1h)\n' +
+              'Member baru dibatasi selama durasi setelah join — off = tanpa batas',
+          );
+        }
         return setAndReply(
           { newMemberRestrictMs: Number(ms) },
           `Restrict member baru: ${Math.round(Number(ms) / 60000)} menit`,
@@ -1155,7 +1210,13 @@ export async function handle(ctx) {
           return setAndReply({ cooldownAction: arg2 }, `Aksi join cooldown: ${arg2}`);
         }
         const ms = parseDuration(arg2);
-        if (ms == null) return reply('Format: .entrysecurity cooldown <durasi|flag|kick|off>');
+        if (ms == null) {
+          return reply(
+            'Format: .entrysecurity cooldown <durasi|flag|kick|off>\n' +
+              'durasi = jeda minimum antar join member · flag/kick = aksi pelanggar · off = matikan\n' +
+              'Contoh: .entrysecurity cooldown 10m',
+          );
+        }
         return setAndReply(
           { joinCooldownMs: Number(ms) },
           `Join cooldown: ${Math.round(Number(ms) / 60000)} menit`,
@@ -1167,26 +1228,39 @@ export async function handle(ctx) {
         if (arg2 === 'alert' || arg2 === 'kick') {
           return setAndReply({ antiRaid: { action: arg2 } }, `Aksi anti-raid: ${arg2}`);
         }
-        return reply('Format: .entrysecurity antiraid on|off|alert|kick');
+        return reply(
+          'Format: .entrysecurity antiraid on|off|alert|kick\n' +
+            'alert = kabari owner saat lonjakan join · kick = keluarkan terduga raid',
+        );
       }
       if (sub === 'threshold') {
         const n = Number(arg2);
         if (!Number.isInteger(n) || n < 2 || n > 100) {
-          return reply('Format: .entrysecurity threshold <2-100>');
+          return reply(
+            'Format: .entrysecurity threshold <2-100>\n' +
+              'Jumlah join dalam window yang dianggap raid — contoh: .entrysecurity threshold 5',
+          );
         }
         return setAndReply({ antiRaid: { threshold: n } }, `Threshold anti-raid: ${n} join`);
       }
       if (sub === 'window') {
         const ms = parseDuration(arg2);
-        if (ms == null) return reply('Format: .entrysecurity window <durasi> (contoh: 1m)');
+        if (ms == null) {
+          return reply(
+            'Format: .entrysecurity window <durasi> (contoh: 1m)\n' +
+              'Rentang waktu pengamatan lonjakan join anti-raid',
+          );
+        }
         return setAndReply(
           { antiRaid: { windowMs: Number(ms) } },
           `Window anti-raid: ${Math.round(Number(ms) / 1000)} detik`,
         );
       }
       return reply(
-        `Policy saat ini: joinApproval=${p.joinApproval ? 'on' : 'off'} verification=${p.verification ? 'on' : 'off'} ` +
-          `restrict=${p.newMemberRestrictMs}ms cooldown=${p.joinCooldownMs}ms antiraid=${p.antiRaid.enabled ? 'on' : 'off'}`,
+        'Subcommand tidak dikenal.\n' +
+          'Atur: .entrysecurity verification on|off · restrict <durasi|off> · cooldown <durasi|flag|kick|off> ·\n' +
+          'antiraid on|off|alert|kick · threshold <2-100> · window <durasi>\n' +
+          'Status lengkap: .entrysecurity',
       );
     }
 
@@ -1207,7 +1281,12 @@ export async function handle(ctx) {
 
       if ((args[0] || '').toLowerCase() === 'trend') {
         const days = parseDays(args[1] || '14d');
-        if (!days) return reply('Format: .analytics trend [1-90 hari] (contoh: .analytics trend 14d)');
+        if (!days) {
+          return reply(
+            'Format: .analytics trend [1-90 hari] (contoh: .analytics trend 14d)\n' +
+              'Tren harian: pesan, command, join/keluar, insiden — 1–90 hari',
+          );
+        }
         const trends = analyticsTrend(m.chat, { days });
         if (!trends.series.length) {
           return reply('Belum ada data analitik tercatat untuk grup ini. Pencatatan dimulai sejak fitur aktif dipakai.');
@@ -1223,7 +1302,12 @@ export async function handle(ctx) {
       }
 
       const days = parseDays(args[0] || '7d');
-      if (!days) return reply('Format: .analytics [7d|30d|90d] atau .analytics trend [14d]');
+      if (!days) {
+        return reply(
+          'Format: .analytics [7d|30d|90d] atau .analytics trend [14d]\n' +
+            'Ringkasan aktivitas grup N hari terakhir (default 7d) — angka 1–90',
+        );
+      }
       const r = analyticsOverview(m.chat, { days, now: Date.now() });
       if (!r.trackingSince) {
         return reply(
@@ -1357,7 +1441,10 @@ export async function handle(ctx) {
       if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       const days = Number(String(args[0] || '7').replace(/d?$/i, ''));
       if (!Number.isInteger(days) || days < 1 || days > 90) {
-        return reply('Format: .audit [1-90 hari] (contoh: .audit 30)');
+        return reply(
+          'Format: .audit [1-90 hari] (contoh: .audit 30)\n' +
+            'Agregasi aksi admin & aksi otomatis (guardian/bot) per periode',
+        );
       }
       const a = adminAudit(m.chat, { days });
       if (!a.admins.length && !a.systemActions) {
@@ -1397,7 +1484,7 @@ export async function handle(ctx) {
       }
       if (sub === 'cancel') {
         const ok = cancelAnnouncement(m.chat, args[1] || '');
-        return reply(ok ? '✅ Pengumuman dibatalkan.' : 'ID tidak ditemukan.');
+        return reply(ok ? '✅ Pengumuman dibatalkan.' : 'ID tidak ditemukan.\nLihat daftar: .announce list');
       }
 
       let recurring = false;
@@ -1486,7 +1573,9 @@ export async function handle(ctx) {
         const mode = (args[2] || '').toLowerCase();
         if (!PERMISSIONS.includes(perm) || !['on', 'off'].includes(mode)) {
           return reply(
-            `Format: .permission moderator <perm> on|off\nPerm: ${PERMISSIONS.join(', ')}`,
+            `Format: .permission moderator <perm> on|off\n` +
+              `Perm: ${PERMISSIONS.join(', ')}\n` +
+              'Contoh: .permission moderator warn on — izinkan/larang moderator memberi warning',
           );
         }
         setRolePermission(m.chat, perm, mode === 'on', { by: ctx.senderPn || m.sender });
@@ -1498,7 +1587,11 @@ export async function handle(ctx) {
         const cleanPerm = PERMISSIONS.find((p) => args.includes(p));
         const cleanMode = args.includes('on') ? 'on' : args.includes('off') ? 'off' : '';
         if (!cleanPerm || !cleanMode) {
-          return reply('Format: .permission member <target> <perm> on|off');
+          return reply(
+            `Format: .permission member <target> <perm> on|off\n` +
+              `Perm: ${PERMISSIONS.join(', ')}\n` +
+              'Contoh: .permission member @tag warn off — override permission moderator untuk satu member',
+          );
         }
         setMemberPermission(m.chat, target, cleanPerm, cleanMode === 'on', {
           by: ctx.senderPn || m.sender,
@@ -1536,7 +1629,7 @@ export async function handle(ctx) {
         : 'Belum ada role internal.';
       return reply(
         `🛡️ *Permission Matrix*\nModerator: ${mat}\n\nRole member:\n${list}\n\n` +
-          'Atur: .setrole <target> moderator · .permission moderator warning on',
+          'Atur: .setrole <target> moderator · .permission moderator warn on',
       );
     }
 
@@ -1585,7 +1678,12 @@ export async function handle(ctx) {
 
       if (sub === 'test') {
         const sample = args.slice(1).join(' ') || quoted?.text || '';
-        if (!sample.trim()) return reply('Format: .smartmod test <teks>');
+        if (!sample.trim()) {
+          return reply(
+            'Format: .smartmod test <teks>\n' +
+              'Simulasi skor risiko sebuah pesan tanpa eksekusi — contoh: .smartmod test klik link di sini',
+          );
+        }
         const s = cfg();
         const risk = analyzeRisk({ text: sample });
         return reply(
@@ -1610,7 +1708,14 @@ export async function handle(ctx) {
       }
       if (sub === 'ai' || sub === 'escalate') {
         const val = toggle(args[1]);
-        if (val == null) return reply(`Format: .smartmod ${sub} on|off`);
+        if (val == null) {
+          return reply(
+            `Format: .smartmod ${sub} on|off\n` +
+              (sub === 'ai'
+                ? 'on = sinyal AI advisory menambah skor risiko (butuh NVIDIA_API_KEY di bot)'
+                : 'on = skor risiko tinggi langsung dieskalasi policy engine (mute/kick)'),
+          );
+        }
         setSmartModeration(
           m.chat,
           sub === 'ai' ? { ai: val } : { autoEscalate: val },
@@ -1630,7 +1735,11 @@ export async function handle(ctx) {
         const kickAt = Number(args[2]);
         if (!Number.isInteger(muteAt) || !Number.isInteger(kickAt) ||
           muteAt < 1 || kickAt > 100 || muteAt >= kickAt) {
-          return reply('Format: .smartmod threshold <mute 1-99> <kick mute+1..100>');
+          return reply(
+            'Format: .smartmod threshold <mute 1-99> <kick mute+1..100>\n' +
+              'Skor risiko 0–100: mute saat skor ≥ ambang mute, kick saat ≥ ambang kick\n' +
+              'Contoh: .smartmod threshold 40 70',
+          );
         }
         setSmartModeration(m.chat, { muteAt, kickAt });
         recordIncident({
@@ -1868,11 +1977,16 @@ export async function handle(ctx) {
       }
 
       const cocok = text.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/);
-      if (!cocok) return reply('Format: .quietset 22-6 atau .quietset off');
+      if (!cocok) {
+        return reply(
+          'Format: .quietset 22-6 atau .quietset off\n' +
+            '22-6 = jam 22.00 sampai 06.00 WIB — boleh lewat tengah malam',
+        );
+      }
       const mulai = Number(cocok[1]);
       const selesai = Number(cocok[2]);
       if (mulai > 23 || selesai > 23 || mulai === selesai) {
-        return reply('Jam harus 0-23 dan mulai ≠ selesai.');
+        return reply('Jam harus 0-23 dan mulai ≠ selesai.\nContoh yang valid: .quietset 22-6');
       }
 
       setQuiet(m.chat, mulai, selesai);
@@ -1910,11 +2024,16 @@ export async function handle(ctx) {
         return reply('✅ Jam tenang dimatikan — reminder bisa masuk lagi.');
       }
       const cocok = text.trim().match(/^(\d{1,2})\s*-\s*(\d{1,2})$/);
-      if (!cocok) return reply('Format: .quietaku 22-6 atau .quietaku off');
+      if (!cocok) {
+        return reply(
+          'Format: .quietaku 22-6 atau .quietaku off\n' +
+            '22-6 = jam 22.00 sampai 06.00 WIB — boleh lewat tengah malam',
+        );
+      }
       const mulai = Number(cocok[1]);
       const selesai = Number(cocok[2]);
       if (mulai > 23 || selesai > 23 || mulai === selesai) {
-        return reply('Jam harus 0-23 dan mulai ≠ selesai.');
+        return reply('Jam harus 0-23 dan mulai ≠ selesai.\nContoh yang valid: .quietaku 22-6');
       }
       setQuietUser(m.sender, mulai, selesai);
       return reply(

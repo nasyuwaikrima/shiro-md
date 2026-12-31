@@ -213,6 +213,14 @@ digit) saat record user belum bernama; hasil dipersist via
 lewat handler. Nama kontak device owner tidak tersedia (tidak
 disinkronkan WhatsApp) — best-effort = notify/pushname.
 
+**Bantuan Nilai & Registry Config (M21)**: `.org set` punya registry
+`CONFIG_DOC` — satu sumber bantuan & validasi: key tak dikenal ditolak
+(fail-closed), key bersarang/basis-only diarahkan ke command khusus,
+`-` = hapus key, punishment string di-parse jadi objek. Pesan bantuan
+value command group/owner/utility memuat nilai valid + arti + contoh
+saat value kosong/invalid — dokumentasi hidup di tempat pengguna
+butuh, bukan di wiki.
+
 **Anti-Spam Pola (M18)**: deteksi deterministik di `guardian.evaluate`
 dengan gate policy `antispam` — (1) ring terkoordinasi: hash teks
 ternormalisasi dari ≥ 3 pengirim berbeda dalam 60 dtk →

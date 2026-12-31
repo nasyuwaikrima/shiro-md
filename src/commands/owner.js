@@ -214,6 +214,14 @@ export async function handle(ctx) {
       let durationMs = null;
       if (rest.length) {
         const d = parseDuration(rest[0]);
+        // Token mirip durasi tapi tidak valid (7dx, 7 jam) jangan diam-diam
+        // jadi alasan + ban permanen — tolak dengan format yang benar.
+        if (d === undefined && /^\d+\S*$/.test(rest[0])) {
+          return reply(
+            'Durasi tidak valid. Format: <angka>m|h|d|j atau perm\n' +
+              'Contoh: .ban 628xxx 7d spam · .ban 628xxx perm',
+          );
+        }
         if (d !== undefined) {
           durationMs = d;
           rest = rest.slice(1);
@@ -306,7 +314,7 @@ export async function handle(ctx) {
       const raw = m.quoted ? m.quoted.sender.split('@')[0] : text;
       let number = raw.replace(/\D/g, '');
       if (number.startsWith('0')) number = `62${number.slice(1)}`;
-      if (number.length < 6) return reply('Nomor tidak valid!');
+      if (number.length < 6) return reply('Nomor tidak valid!\nContoh: .addowner 6285xxxx (minimal 6 digit)');
 
       const jid = `${number}@s.whatsapp.net`;
       const list = readOwnerList();
