@@ -8,6 +8,7 @@
 import { USERS_DB } from '../paths.js';
 import { JsonStore } from '../infrastructure/storage/json-store.js';
 import { getEntitlements } from './subscription.js';
+import { US_PREFIX, newShiroId, isShiroUserId } from './shiro-ids.js';
 
 // JsonStore: atomic write, recovery dari .bak saat korup, snapshot migrasi.
 const store = new JsonStore({ file: USERS_DB });
@@ -158,10 +159,83 @@ export function createUser(id) {
       // langganan) ditunda selama window ini; WIB 0-23, null = OFF.
       quietStart: null,
       quietEnd: null,
+      // Identitas SHIRO (M19): ID ramah + pushname/PN hasil resolve —
+      // dipakai tampilan nama di welcome & kartu organisasi.
+      shiroId: newShiroId(US_PREFIX),
+      name: null,
+      pn: null,
     };
     saveDB();
   }
   return db[id];
+}
+
+/**
+ * Simpan identitas user (M19): pushname + PN hasil resolve LID dari
+ * handler. Hemat tulis — save hanya saat ada nilai baru.
+ *
+ * @param {string} id
+ * @param {{ name?: string | null, pn?: string | null }} [ident]
+ */
+export function updateIdentity(id, { name, pn } = {}) {
+  /** @type {any} */
+  const user = db[id] ?? createUser(id);
+  let changed = false;
+  if (name && user.name !== String(name)) {
+    user.name = String(name).slice(0, 100);
+    changed = true;
+  }
+  if (pn && user.pn !== pn) {
+    user.pn = pn;
+    changed = true;
+  }
+  if (changed) saveDB();
+  return user;
+}
+
+/** SHIRO ID user — generate lazy untuk user lawas (pra-M19). */
+export function ensureUserShiroId(id) {
+  /** @type {any} */
+  const user = db[id] ?? createUser(id);
+  if (!user.shiroId) {
+    const taken = new Set(Object.values(db).map((u) => u.shiroId).filter(Boolean));
+    let candidate = newShiroId(US_PREFIX);
+    for (let i = 0; i < 5 && taken.has(candidate); i++) {
+      candidate = newShiroId(US_PREFIX);
+    }
+    user.shiroId = candidate;
+    saveDB();
+  }
+  return user.shiroId;
+}
+
+/**
+ * Cari nama (pushname) user dari JID apa pun — key record, PN tersimpan,
+ * atau cocok digit (era LID: key @lid vs owner @s.whatsapp.net domain
+ * berbeda tapi digit sama). Null kalau belum pernah terlihat.
+ */
+export function findNameByJid(jid) {
+  if (!jid) return null;
+  const digits = String(jid).replace(/\D/g, '');
+  for (const u of Object.values(db)) {
+    if (!u.name) continue;
+    if (u.id === jid || (u.pn && u.pn === jid)) return u.name;
+    if (digits.length >= 6) {
+      if (String(u.id).replace(/\D/g, '') === digits) return u.name;
+      if (u.pn && String(u.pn).replace(/\D/g, '') === digits) return u.name;
+    }
+  }
+  return null;
+}
+
+/** shiro-us-* atau JID → record user. Null kalau tidak dikenal. */
+export function findUserByRef(ref) {
+  const r = String(ref || '').trim();
+  if (!r) return null;
+  if (isShiroUserId(r)) {
+    return Object.values(db).find((u) => u.shiroId === r) || null;
+  }
+  return db[r] || null;
 }
 
 /**

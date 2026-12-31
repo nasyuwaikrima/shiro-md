@@ -20,11 +20,38 @@ import { processJoinEvent, jidOf } from './entry-security.js';
 import { guardianActive } from './guardian.js';
 import { recordMembership } from './analytics-store.js';
 import { handleBotRoleChange } from './recovery.js';
+import { findNameByJid } from './users.js';
 import { AlertMessage } from './alert.js';
 import { box } from './style.js';
 import { createLogger } from '../infrastructure/logger/logger.js';
 
 const log = createLogger('participants');
+
+/** LID → PN via signal repository lokal; PN lolos apa adanya. Gagal → null. */
+async function resolvePn(sock, jid) {
+  const j = String(jid || '');
+  if (!j) return null;
+  if (j.endsWith('@s.whatsapp.net')) return j;
+  try {
+    const pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(j);
+    return pn || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Label orang untuk kartu (M19): nama pushname bila pernah terlihat
+ * (record user), plus mention PN yang ter-resolve — di klien WhatsApp
+ * mention PN tampil sebagai nama kontak yang tersimpan.
+ */
+async function resolveOrang(sock, jid) {
+  const pn = await resolvePn(sock, jid);
+  const mention = pn && pn.endsWith('@s.whatsapp.net') ? pn : null;
+  const num = String(mention || jid).split('@')[0];
+  const nama = findNameByJid(jid) || (pn ? findNameByJid(pn) : null);
+  return { mention, label: nama ? `*${nama}* (@${num})` : `@${num}` };
+}
 
 export default async function GroupParticipants(conn, { id, participants, action, author }) {
   try {
@@ -104,13 +131,19 @@ export default async function GroupParticipants(conn, { id, participants, action
     const senyap = isQuietHours(id);
 
     if (!senyap && jids.length) {
-      const labelOf = (j) => `@${String(j).split('@')[0]}`;
-      const pnList = jids.filter((j) => String(j).endsWith('@s.whatsapp.net'));
-      const userList = pnList.length ? pnList : jids;
-      const userLabel = userList.map(labelOf).join(', ');
+      // M19: nama tampil alih-alih JID mentah — resolve LID→PN untuk
+      // mention, lalu cari pushname di record user bila pernah terlihat.
+      const people = [];
+      for (const j of jids) {
+        people.push(await resolveOrang(conn, j));
+      }
+      const userLabel = people.map((p) => p.label).join(', ');
+      const pnList = people.map((p) => p.mention).filter(Boolean);
       const authorJid = author
         ? String(typeof author === 'string' ? author : author?.id || author?.pn || '')
         : '';
+      const authorOrang = authorJid ? await resolveOrang(conn, authorJid) : null;
+      const authorLabel = authorOrang?.label || authorJid;
 
       const kirim = (title, body, mentionList) =>
         card.card({
@@ -172,18 +205,18 @@ export default async function GroupParticipants(conn, { id, participants, action
         await kirim(
           subject,
           box('👑 Promote', [
-            `${labelOf(authorJid)} promote ${userLabel}`,
+            `${authorLabel} promote ${userLabel}`,
             `jadi admin *${subject}*`,
           ]),
-          [authorJid, ...pnList],
+          [authorOrang?.mention || authorJid, ...pnList],
         );
       } else if (action === 'demote' && authorJid) {
         await kirim(
           subject,
           box('🚫 Demote', [
-            `${labelOf(authorJid)} demote ${userLabel}`,
+            `${authorLabel} demote ${userLabel}`,
           ]),
-          [authorJid, ...pnList],
+          [authorOrang?.mention || authorJid, ...pnList],
         );
       }
     }

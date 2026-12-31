@@ -146,7 +146,7 @@ export function buildDashboard() {
               ? pill(g.health.score >= 75 ? 'ok' : g.health.score >= 50 ? 'warn' : 'bad',
                 g.health.score + ' ' + g.health.level)
               : pill('mut', 'no data');
-            return ['<code>' + esc(short(g.id)) + '</code>',
+            return ['<code>' + esc(g.shiroId || short(g.id)) + '</code>',
               g.premiumActive ? pill('ok', 'pro') : pill('mut', g.tier || 'free'),
               n + '/5', h,
               (g.guardian || {}).active ? pill('ok', 'aktif') : pill('mut', 'off') +

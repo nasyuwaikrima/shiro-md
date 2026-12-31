@@ -10,6 +10,7 @@ const { organization: orgCmd, subscription } = await importWithTestData([
   'src/lib/subscription.js',
 ]);
 const org = await import('../../src/lib/organization.js');
+const groupsLib = await import('../../src/lib/groups.js');
 
 // Fitur org kini premium-gated — aktor test diberi langganan aktif agar
 // gate lolos dan test tetap murni soal peran organisasi.
@@ -135,15 +136,16 @@ test('.org ws → lookup by nama, org tak dikenal ditolak', async () => {
   assert.equal(Object.values(o.workspaces)[0].admin, '628999@s.whatsapp.net');
 });
 
-test('.org grup → daftar, duplikat ditolak jelas, wajib di grup', async () => {
+test('.org grup → daftar, duplikat ditolak jelas, DM wajib ref (M19)', async () => {
   const o = org.createOrganization('Org Grup', '628999');
   assert.ok(o);
   const ws = org.addWorkspace(o.id, 'WS Grup', '628999');
   assert.ok(ws);
 
+  // M19: DM tidak lagi ditolak — tanpa ref, minta format yang benar.
   const diLuar = buatCtx({ args: ['grup', 'WS Grup'], isGroup: false });
   await orgCmd.handle(diLuar.ctx);
-  assert.match(diLuar.sent.reply[0], /di dalam grup/);
+  assert.match(diLuar.sent.reply[0], /Sebutkan grupnya/);
 
   const ok = buatCtx({ args: ['grup', 'WS Grup'] });
   await orgCmd.handle(ok.ctx);
@@ -155,6 +157,50 @@ test('.org grup → daftar, duplikat ditolak jelas, wajib di grup', async () => 
   const dobel = buatCtx({ args: ['grup', 'WS Grup'] });
   await orgCmd.handle(dobel.ctx);
   assert.match(dobel.sent.reply[0], /sudah terdaftar/);
+});
+
+test('.org dari DM (M19): daftar grup via shiro-id + set + info', async () => {
+  const GDM = '1203661@g.us';
+  const o = org.createOrganization('Org DM M19', '628999');
+  assert.ok(o);
+  const ws = org.addWorkspace(o.id, 'WS DM', '628999');
+  assert.ok(ws);
+
+  const sid = groupsLib.ensureShiroId(GDM);
+  assert.match(sid, /^shiro-grb-[0-9a-f]{8}$/);
+
+  // daftarkan dari DM via SHIRO ID
+  const daftar = buatCtx({ isGroup: false, args: ['grup', 'WS DM', sid] });
+  await orgCmd.handle(daftar.ctx);
+  assert.match(daftar.sent.reply[0], /masuk/);
+  assert.ok(org.resolveGroupOrg(GDM));
+
+  // set dari DM: .org set <grup> <key> <value>
+  const set = buatCtx({ isGroup: false, args: ['set', sid, 'antilink', 'on'] });
+  await orgCmd.handle(set.ctx);
+  assert.match(set.sent.reply[0], /tersimpan/);
+  assert.equal(org.getGroupConfig(GDM).antilink, true);
+
+  // info dari DM via ref — struktur + ID grup tampil
+  const info = buatCtx({ isGroup: false, args: ['info', sid] });
+  await orgCmd.handle(info.ctx);
+  assert.match(info.sent.reply[0], /Org DM M19/);
+  assert.match(info.sent.reply[0], new RegExp(sid));
+
+  // set tanpa argumen di DM → petunjuk format DM
+  const kosong = buatCtx({ isGroup: false, args: ['set'] });
+  await orgCmd.handle(kosong.ctx);
+  assert.match(kosong.sent.reply[0], /Dari DM/);
+
+  // ref tak dikenal → ditolak jelas
+  const salah = buatCtx({ isGroup: false, args: ['grup', 'WS DM', 'shiro-grb-00000000'] });
+  await orgCmd.handle(salah.ctx);
+  assert.match(salah.sent.reply[0], /tidak ditemukan/);
+
+  // argumen pertama DM bukan ref grup yang valid → tidak ditemukan
+  const bukanRef = buatCtx({ isGroup: false, args: ['set', 'antilink', 'on'] });
+  await orgCmd.handle(bukanRef.ctx);
+  assert.match(bukanRef.sent.reply[0], /Referensi grup \*antilink\* tidak ditemukan/);
 });
 
 test('.org info → struktur & belum terdaftar', async () => {

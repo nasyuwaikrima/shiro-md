@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { connectionMonitor } from '../core/connection.js';
 import { messageQueue } from '../core/message-processing.js';
-import { listGroupIds, getGroup, isPremiumGroup } from '../lib/groups.js';
+import { listGroupIds, getGroup, isPremiumGroup, getShiroId } from '../lib/groups.js';
 import { guardianStatus } from '../lib/guardian.js';
 import { listSubscriptions } from '../lib/subscription.js';
 import { listOrders } from '../lib/billing.js';
@@ -55,6 +55,7 @@ export function collectGroups() {
     const h = healthScore(id);
     return {
       id,
+      shiroId: getShiroId(id),
       tier: g.tier,
       premiumActive: isPremiumGroup(id),
       premiumUntil: g.premiumUntil ?? null,

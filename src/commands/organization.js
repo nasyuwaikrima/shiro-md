@@ -31,6 +31,9 @@ import {
 } from '../lib/organization.js';
 import { box } from '../lib/style.js';
 import { hasEntitlement } from '../lib/subscription.js';
+import { ensureShiroId, getShiroId, findByShiroId } from '../lib/groups.js';
+import { findNameByJid, findUserByRef } from '../lib/users.js';
+import { isShiroUserId } from '../lib/shiro-ids.js';
 
 const BANTUAN = [
   '🏢 *Kelola Organisasi*',
@@ -39,16 +42,17 @@ const BANTUAN = [
   '◉ .org dashboard — pohon org + badge fitur aktif',
   '◉ .org buat <nama> — buat organisasi (maks 3 / nomor)',
   '◉ .org ws <org> <nama> — tambah workspace (owner org)',
-  '◉ .org grup <ws> — daftarkan grup ini (admin ws / owner org)',
-  '◉ .org pindah <ws> — pindahkan grup ini (owner org)',
-  '◉ .org lepas — lepaskan grup ini',
-  '◉ .org info — struktur & peranmu',
-  '◉ .org config — config efektif grup ini',
-  '◉ .org set <key> <value> — config grup ini (kosong = hapus)',
-  '◉ .org setws <key> <value> — semua grup di workspace (owner org)',
-  '◉ .org setorg <key> <value> — semua grup di organisasi (owner org)',
-  '◉ .org owner <org> <nomor> — transfer owner (owner bot)',
+  '◉ .org grup <ws> [grup] — daftarkan grup (di DM: ref grup wajib)',
+  '◉ .org pindah <ws> [grup] — pindahkan grup (owner org)',
+  '◉ .org lepas [grup] — lepaskan grup',
+  '◉ .org info [grup] — struktur & peranmu',
+  '◉ .org config [grup] — config efektif grup',
+  '◉ .org set <key> <value> — config (DM: .org set <grup> <key> <value>)',
+  '◉ .org setws <key> <value> — semua grup di workspace (DM: + <ws>)',
+  '◉ .org setorg <key> <value> — semua grup di organisasi (DM: + <org>)',
+  '◉ .org owner <org> <nomor|shiro-us-id> — transfer owner (owner bot)',
   '',
+  'Ref grup: ID `shiro-grb-*` (lihat *.id* di grup) / JID / nama terdaftar.',
   'Config berjenjang: grup > workspace > organisasi. Nilai: on/off, angka, teks.',
 ];
 
@@ -62,6 +66,47 @@ const LEVEL = {
 function pnJid(ctx) {
   if (ctx.senderPn) return ctx.senderPn;
   return `${String(ctx.senderNumber || '').replace(/\D/g, '')}@s.whatsapp.net`;
+}
+
+/** M19: label orang — nama pushname bila pernah terlihat, selain itu @digits. */
+function labelOrang(jid) {
+  const nama = findNameByJid(jid);
+  const d = String(jid || '').replace(/\D/g, '');
+  if (nama) return `*${nama}*${d ? ` (@${d})` : ''}`;
+  return d ? `@${d}` : String(jid || '-');
+}
+
+/**
+ * M19: resolve referensi grup — grup saat ini (bila di grup), ID
+ * `shiro-grb-*`, JID mentah `@g.us`, atau nama persis grup terdaftar.
+ * Null bila tidak ketemu.
+ */
+function resolveGrupRef(ctx, ref) {
+  const r = String(ref || '').trim();
+  if (!r) return ctx.isGroup ? ctx.m.chat : null;
+  if (r.endsWith('@g.us')) return r;
+  const byId = findByShiroId(r);
+  if (byId) return byId;
+  for (const org of listOrganizations()) {
+    for (const ws of Object.values(org.workspaces || {})) {
+      for (const [gid, g] of Object.entries(ws.groups || {})) {
+        if (g.nama && g.nama === r) return gid;
+      }
+    }
+  }
+  return null;
+}
+
+/** Nama tampil grup: grup saat ini > nama terdaftar > shiro ID > JID. */
+function namaGrup(ctx, gid) {
+  if (ctx.isGroup && ctx.m.chat === gid) return ctx.groupName || gid;
+  for (const org of listOrganizations()) {
+    for (const ws of Object.values(org.workspaces || {})) {
+      const g = ws.groups?.[gid];
+      if (g?.nama) return g.nama;
+    }
+  }
+  return getShiroId(gid) || gid;
 }
 
 /** 3 = owner bot, 2 = owner organisasi, 1 = admin ws, 0 = tanpa peran. */
@@ -112,7 +157,7 @@ async function daftar(ctx) {
     const ws = Object.values(org.workspaces || {});
     const grup = ws.reduce((n, w) => n + Object.keys(w.groups || {}).length, 0);
     const wsList = ws.map((w) => `${w.id} «${w.nama}»`).join('\n   ') || '-';
-    return `◉ *${org.nama}* (${org.id})\n   Owner: ${org.owner}\n   Workspace:\n   ${wsList}\n   Grup: ${grup}`;
+    return `◉ *${org.nama}* (${org.id})\n   Owner: ${labelOrang(org.owner)}\n   Workspace:\n   ${wsList}\n   Grup: ${grup}`;
   });
   await ctx.reply(box('🏢 Organisasi', lines));
   return true;
@@ -143,12 +188,17 @@ async function dashboard(ctx) {
     const wsLines = ws
       .map((w) => {
         const grup = Object.entries(w.groups || {})
-          .map(([gid, g]) => `      • ${g.nama} ${badgeFitur(gid)}`)
+          .map(([gid, g]) => {
+            // M19: SHIRO ID grup ikut tampil — bisa langsung dipakai
+            // `.org set <id> ...` dari private chat.
+            const sid = ensureShiroId(gid);
+            return `      • ${g.nama}${sid ? ` \`${sid}\`` : ''} ${badgeFitur(gid)}`;
+          })
           .join('\n');
         return `   ◦ ${w.nama} — ${Object.keys(w.groups || {}).length} grup\n${grup || '      (kosong)'}`;
       })
       .join('\n');
-    return `◉ *${org.nama}* (${org.id})\n   Owner: ${org.owner}\n   Config org: ${ringkasConfig(org.config || {})}\n${wsLines}`;
+    return `◉ *${org.nama}* (${org.id})\n   Owner: ${labelOrang(org.owner)}\n   Config org: ${ringkasConfig(org.config || {})}\n${wsLines}`;
   });
   lines.push(`— ${orgs.length} organisasi • ${totalGrup} grup terdaftar —`);
   await ctx.reply(box('📊 Dashboard', lines));
@@ -174,7 +224,7 @@ async function buat(ctx) {
     return true;
   }
   await ctx.reply(
-    `✅ Organisasi *${org.nama}* dibuat.\nID: \`${org.id}\`\nOwner: ${org.owner}\n\nTambah workspace: *.org ws ${org.nama} <nama>*`,
+    `✅ Organisasi *${org.nama}* dibuat.\nID: \`${org.id}\`\nOwner: ${labelOrang(org.owner)}\n\nTambah workspace: *.org ws ${org.nama} <nama>*`,
   );
   return true;
 }
@@ -201,25 +251,14 @@ async function tambahWs(ctx) {
     return true;
   }
   await ctx.reply(
-    `✅ Workspace *${ws.nama}* ditambahkan ke *${org.nama}*.\nID: \`${ws.id}\`\n\nDaftarkan grup ini: *.org grup ${ws.nama}*`,
+    `✅ Workspace *${ws.nama}* ditambahkan ke *${org.nama}*.\nID: \`${ws.id}\`\n\n` +
+      `Daftarkan grup: *.org grup ${ws.nama} <grup>*\n` +
+      'ID grup (`shiro-grb-*`) didapat via *.id* di dalam grup — atau pakai JID lengkap.',
   );
   return true;
 }
 
 async function daftarkanGrup(ctx) {
-  if (!ctx.isGroup) {
-    await ctx.reply('Command ini jalan di dalam grup.');
-    return true;
-  }
-
-  const sudah = resolveGroupOrg(ctx.m.chat);
-  if (sudah) {
-    await ctx.reply(
-      `Grup ini sudah terdaftar di *${sudah.orgNama}* / *${sudah.workspaceNama}*.\nPindahkan: *.org lepas* dulu.`,
-    );
-    return true;
-  }
-
   const temuan = findWorkspace(ctx.args[1]);
   if (!temuan) {
     await ctx.reply(`Workspace *${ctx.args[1] || ''}* tidak ditemukan.`);
@@ -232,25 +271,64 @@ async function daftarkanGrup(ctx) {
     return tolak(ctx, 'Workspace itu di luar area admin kamu.');
   }
 
-  const entry = addGroup(temuan.ws.id, ctx.m.chat, ctx.groupName);
+  // M19: jalan dari private chat juga — ref grup eksplisit (shiro-grb-*,
+  // JID, atau nama terdaftar). Di dalam grup tanpa ref = grup ini.
+  const ref = String(ctx.args[2] || '').trim();
+  const gid = resolveGrupRef(ctx, ref);
+  if (!gid) {
+    await ctx.reply(
+      ref
+        ? `Referensi grup *${ref}* tidak ditemukan.\nCek ID (shiro-grb-*) / JID / nama terdaftar.`
+        : 'Sebutkan grupnya: *.org grup <ws> <grup>*\nID grup (`shiro-grb-*`) didapat via *.id* di dalam grup — atau pakai JID lengkap.',
+    );
+    return true;
+  }
+
+  const sudah = resolveGroupOrg(gid);
+  if (sudah) {
+    await ctx.reply(
+      `Grup *${namaGrup(ctx, gid)}* sudah terdaftar di *${sudah.orgNama}* / *${sudah.workspaceNama}*.\nPindahkan: *.org pindah <ws> ${ref || '<grup>'}* atau lepas dulu: *.org lepas ${ref || ''}*`,
+    );
+    return true;
+  }
+
+  // Nama grup: grup saat ini > metadata (DM) > ID/JID (fallback addGroup).
+  let namaBaru = ctx.isGroup && ctx.m.chat === gid ? ctx.groupName : null;
+  if (!namaBaru) {
+    try {
+      namaBaru = (await ctx.conn.groupMetadata(gid))?.subject || null;
+    } catch {
+      namaBaru = null;
+    }
+  }
+  const shiroId = ensureShiroId(gid);
+  const entry = addGroup(temuan.ws.id, gid, namaBaru || shiroId || gid);
   if (!entry) {
     await ctx.reply('Grup gagal didaftarkan.');
     return true;
   }
   await ctx.reply(
-    `✅ Grup *${ctx.groupName}* masuk *${temuan.org.nama}* / *${temuan.ws.nama}*.\n\nConfig terpusat: *.org setorg antilink on* (semua grup) atau *.org set antilink on* (grup ini saja)`,
+    `✅ Grup *${entry.nama}*${shiroId ? ` (\`${shiroId}\`)` : ''} masuk *${temuan.org.nama}* / *${temuan.ws.nama}*.\n\n` +
+      `Config terpusat: *.org setorg antilink on* (semua grup) atau *.org set ${ref || (ctx.isGroup ? '' : '<grup> ')}antilink on* (grup ini saja)`,
   );
   return true;
 }
 
 async function pindahkanGrup(ctx) {
-  if (!ctx.isGroup) {
-    await ctx.reply('Command ini jalan di dalam grup.');
+  // M19: DM boleh dengan ref eksplisit; di grup tanpa ref = grup ini.
+  const ref = String(ctx.args[2] || '').trim();
+  const gid = resolveGrupRef(ctx, ref);
+  if (!gid) {
+    await ctx.reply(
+      ref
+        ? `Referensi grup *${ref}* tidak ditemukan.`
+        : 'Sebutkan grupnya: *.org pindah <ws> <grup>* (di DM ref wajib).',
+    );
     return true;
   }
-  const loc = resolveGroupOrg(ctx.m.chat);
+  const loc = resolveGroupOrg(gid);
   if (!loc) {
-    await ctx.reply('Grup ini belum terdaftar di organisasi.');
+    await ctx.reply(`Grup *${namaGrup(ctx, gid)}* belum terdaftar di organisasi.`);
     return true;
   }
   if (roleRank(ctx, loc.orgId) < 2) {
@@ -263,48 +341,62 @@ async function pindahkanGrup(ctx) {
     return true;
   }
   if (temuan.ws.id === loc.workspaceId) {
-    await ctx.reply('Grup ini sudah berada di workspace itu.');
+    await ctx.reply('Grup itu sudah berada di workspace ini.');
     return true;
   }
 
-  const hasil = moveGroup(ctx.m.chat, temuan.ws.id);
+  const hasil = moveGroup(gid, temuan.ws.id);
   if (!hasil) {
     await ctx.reply('Gagal memindahkan grup.');
     return true;
   }
   await ctx.reply(
-    `✅ Grup *${ctx.groupName}* pindah dari *${hasil.from.nama}* ke *${hasil.to.nama}*.\nConfig grup ikut pindah.`,
+    `✅ Grup *${namaGrup(ctx, gid)}* pindah dari *${hasil.from.nama}* ke *${hasil.to.nama}*.\nConfig grup ikut pindah.`,
   );
   return true;
 }
 
 async function lepaskanGrup(ctx) {
-  if (!ctx.isGroup) {
-    await ctx.reply('Command ini jalan di dalam grup.');
+  // M19: DM boleh dengan ref eksplisit; di grup tanpa ref = grup ini.
+  const ref = String(ctx.args[1] || '').trim();
+  const gid = resolveGrupRef(ctx, ref);
+  if (!gid) {
+    await ctx.reply(
+      ref
+        ? `Referensi grup *${ref}* tidak ditemukan.`
+        : 'Sebutkan grupnya: *.org lepas <grup>* (di DM ref wajib).',
+    );
     return true;
   }
-  const loc = resolveGroupOrg(ctx.m.chat);
+  const loc = resolveGroupOrg(gid);
   if (!loc) {
-    await ctx.reply('Grup ini tidak terdaftar di organisasi manapun.');
+    await ctx.reply(`Grup *${namaGrup(ctx, gid)}* tidak terdaftar di organisasi manapun.`);
     return true;
   }
   if (roleRank(ctx, loc.orgId) === 0 || !adminWsCocok(ctx, loc)) {
     return tolak(ctx, 'Hanya owner bot, owner organisasi, atau admin workspace-nya yang bisa melepas grup.');
   }
 
-  removeGroup(ctx.m.chat);
-  await ctx.reply('✅ Grup dilepaskan dari organisasi. Config organisasi tidak lagi berlaku di sini.');
+  removeGroup(gid);
+  await ctx.reply(`✅ Grup *${namaGrup(ctx, gid)}* dilepaskan dari organisasi. Config organisasi tidak lagi berlaku di sana.`);
   return true;
 }
 
 async function info(ctx) {
-  if (!ctx.isGroup) {
-    await ctx.reply('Command ini jalan di dalam grup.');
+  // M19: DM boleh dengan ref eksplisit; di grup tanpa ref = grup ini.
+  const ref = String(ctx.args[1] || '').trim();
+  const gid = resolveGrupRef(ctx, ref);
+  if (!gid) {
+    await ctx.reply(
+      ref
+        ? `Referensi grup *${ref}* tidak ditemukan.`
+        : 'Sebutkan grupnya: *.org info <grup>* (di DM ref wajib — ID `shiro-grb-*` / JID / nama).',
+    );
     return true;
   }
-  const loc = resolveGroupOrg(ctx.m.chat);
+  const loc = resolveGroupOrg(gid);
   if (!loc) {
-    await ctx.reply('Grup ini belum terdaftar di organisasi.\nDaftarkan: *.org grup <ws>*');
+    await ctx.reply(`Grup *${namaGrup(ctx, gid)}* belum terdaftar di organisasi.\nDaftarkan: *.org grup <ws> <grup>*`);
     return true;
   }
   if (roleRank(ctx, loc.orgId) === 0) {
@@ -314,31 +406,41 @@ async function info(ctx) {
   const org = loadOrganization(loc.orgId);
   const ws = org?.workspaces?.[loc.workspaceId];
   const peran = ctx.isOwner ? 'owner bot' : roleInOrganization(pnJid(ctx), loc.orgId);
+  const sid = getShiroId(gid);
   const lines = [
     `◉ Org: *${loc.orgNama}* (${loc.orgId})`,
     `◉ Workspace: *${loc.workspaceNama}*`,
-    `◉ Admin WS: ${ws?.admin || '-'}`,
+    `◉ Grup: *${namaGrup(ctx, gid)}*${sid ? ` (\`${sid}\`)` : ''}`,
+    `◉ Admin WS: ${ws?.admin ? labelOrang(ws.admin) : '-'}`,
     `◉ Peranmu: ${peran}`,
     `◉ Config org: ${ringkasConfig(org?.config || {})}`,
     `◉ Config ws: ${ringkasConfig(ws?.config || {})}`,
-    `◉ Config grup: ${ringkasConfig(ws?.groups?.[ctx.m.chat]?.config || {})}`,
-    `◉ Efektif: ${ringkasConfig(getGroupConfig(ctx.m.chat))}`,
+    `◉ Config grup: ${ringkasConfig(ws?.groups?.[gid]?.config || {})}`,
+    `◉ Efektif: ${ringkasConfig(getGroupConfig(gid))}`,
   ];
   await ctx.reply(box('🏢 Struktur Grup', lines));
   return true;
 }
 
 async function configGrup(ctx) {
-  if (!ctx.isGroup) {
-    await ctx.reply('Command ini jalan di dalam grup.');
+  // M19: DM boleh dengan ref eksplisit; di grup tanpa ref = grup ini.
+  const ref = String(ctx.args[1] || '').trim();
+  const gid = resolveGrupRef(ctx, ref);
+  if (!gid) {
+    await ctx.reply(
+      ref
+        ? `Referensi grup *${ref}* tidak ditemukan.`
+        : 'Sebutkan grupnya: *.org config <grup>* (di DM ref wajib).',
+    );
     return true;
   }
-  const cfg = getGroupConfig(ctx.m.chat);
+  const cfg = getGroupConfig(gid);
   await ctx.reply(
     box(
       '⚙️ Config Efektif',
       [
-        `◉ Sumber: ${resolveGroupOrg(ctx.m.chat) ? 'organisasi + groups.json' : 'groups.json'}`,
+        `◉ Grup: *${namaGrup(ctx, gid)}*${getShiroId(gid) ? ` (\`${getShiroId(gid)}\`)` : ''}`,
+        `◉ Sumber: ${resolveGroupOrg(gid) ? 'organisasi + groups.json' : 'groups.json'}`,
         `◉ tier: ${cfg.tier}`,
         `◉ antilink: ${cfg.antilink}`,
         `◉ customWelcome: ${cfg.customWelcome || '-'}`,
@@ -354,39 +456,111 @@ async function configGrup(ctx) {
 }
 
 async function setConfig(ctx, level) {
-  if (!ctx.isGroup) {
-    await ctx.reply('Command ini jalan di dalam grup.');
-    return true;
-  }
-  const loc = resolveGroupOrg(ctx.m.chat);
-  if (!loc) {
-    await ctx.reply('Grup belum terdaftar di organisasi — tidak ada config untuk diubah.\nDaftarkan: *.org grup <ws>*');
-    return true;
-  }
-  if (roleRank(ctx, loc.orgId) < LEVEL[level].minRank || !adminWsCocok(ctx, loc)) {
-    return tolak(ctx, `Config *${LEVEL[level].label}* hanya untuk ${LEVEL[level].minRank >= 2 ? 'owner organisasi' : 'admin workspace / owner organisasi'}.`);
-  }
-
-  const key = String(ctx.args[1] || '').trim();
-  if (!key) {
-    await ctx.reply(`Format: *.org ${level} <key> <value>*\nContoh: .org ${level} antilink on`);
-    return true;
-  }
-
   const kind = LEVEL[level].target;
-  const target =
-    kind === 'org' ? loc.orgId : kind === 'ws' ? loc.workspaceId : ctx.m.chat;
+  const minRank = LEVEL[level].minRank;
+
+  // M19: di dalam grup — format lama utuh (args mulai key). Di DM —
+  // args mulai referensi scope (grup/ws/org), supaya semua config bisa
+  // dikelola dari private chat.
+  /** @type {string | null} */
+  let target = null;
+  /** @type {{ orgId: string, workspaceId: string | null, orgNama?: string, workspaceNama?: string } | null} */
+  let loc = null;
+  let key = '';
+  let values = [];
+
+  if (kind === 'grup') {
+    if (ctx.isGroup) {
+      target = ctx.m.chat;
+      loc = resolveGroupOrg(target);
+      key = String(ctx.args[1] || '').trim();
+      values = ctx.args.slice(2);
+    } else {
+      const ref = String(ctx.args[1] || '').trim();
+      target = resolveGrupRef(ctx, ref);
+      if (!target) {
+        await ctx.reply(
+          ref
+            ? `Referensi grup *${ref}* tidak ditemukan.`
+            : 'Dari DM: *.org set <grup> <key> <value>*\nID grup (`shiro-grb-*`) didapat via *.id* di grup, atau pakai JID lengkap.',
+        );
+        return true;
+      }
+      loc = resolveGroupOrg(target);
+      key = String(ctx.args[2] || '').trim();
+      values = ctx.args.slice(3);
+    }
+  } else if (kind === 'ws') {
+    if (ctx.isGroup) {
+      loc = resolveGroupOrg(ctx.m.chat);
+      target = loc?.workspaceId ?? null;
+      key = String(ctx.args[1] || '').trim();
+      values = ctx.args.slice(2);
+    } else {
+      const temuan = findWorkspace(ctx.args[1]);
+      if (!temuan) {
+        await ctx.reply(`Workspace *${ctx.args[1] || ''}* tidak ditemukan.\nDari DM: *.org setws <ws> <key> <value>*`);
+        return true;
+      }
+      loc = { orgId: temuan.org.id, workspaceId: temuan.ws.id };
+      target = temuan.ws.id;
+      key = String(ctx.args[2] || '').trim();
+      values = ctx.args.slice(3);
+    }
+  } else {
+    if (ctx.isGroup) {
+      loc = resolveGroupOrg(ctx.m.chat);
+      target = loc?.orgId ?? null;
+      key = String(ctx.args[1] || '').trim();
+      values = ctx.args.slice(2);
+    } else {
+      const orgRef = findOrganization(ctx.args[1]);
+      if (!orgRef) {
+        await ctx.reply(`Organisasi *${ctx.args[1] || ''}* tidak ditemukan.\nDari DM: *.org setorg <org> <key> <value>*`);
+        return true;
+      }
+      loc = { orgId: orgRef.id, workspaceId: null };
+      target = orgRef.id;
+      key = String(ctx.args[2] || '').trim();
+      values = ctx.args.slice(3);
+    }
+  }
+
+  if (!loc) {
+    await ctx.reply(
+      ctx.isGroup || kind !== 'grup'
+        ? 'Grup belum terdaftar di organisasi — tidak ada config untuk diubah.\nDaftarkan: *.org grup <ws>*'
+        : 'Grup itu belum terdaftar di organisasi — tidak ada config untuk diubah.\nDaftarkan: *.org grup <ws> <grup>*',
+    );
+    return true;
+  }
+  if (roleRank(ctx, loc.orgId) < minRank || !adminWsCocok(ctx, loc)) {
+    return tolak(ctx, `Config *${LEVEL[level].label}* hanya untuk ${minRank >= 2 ? 'owner organisasi' : 'admin workspace / owner organisasi'}.`);
+  }
+
+  if (!key) {
+    const hint = ctx.isGroup ? '' : kind === 'grup' ? '<grup> ' : kind === 'ws' ? '<ws> ' : '<org> ';
+    await ctx.reply(`Format: *.org ${level} ${hint}<key> <value>*\nContoh: .org ${level} ${hint}antilink on`);
+    return true;
+  }
+
   const update =
     kind === 'org' ? updateOrgConfig : kind === 'ws' ? updateWorkspaceConfig : updateGroupConfig;
 
-  const hasil = update(target, { [key]: parseValue(ctx.args.slice(2)) });
+  const hasil = update(target, { [key]: parseValue(values) });
   if (hasil === null) {
     await ctx.reply('Gagal menyimpan config.');
     return true;
   }
-  await ctx.reply(
-    `✅ Config *${key}* (${LEVEL[level].label}) tersimpan.\n\n${ringkasConfig(getGroupConfig(ctx.m.chat))}`,
-  );
+  const label = ctx.isGroup || kind !== 'grup'
+    ? LEVEL[level].label
+    : `grup *${namaGrup(ctx, target)}*`;
+  const ekor = ctx.isGroup
+    ? `\n\n${ringkasConfig(getGroupConfig(ctx.m.chat))}`
+    : kind === 'grup'
+      ? `\n\n${ringkasConfig(getGroupConfig(target))}`
+      : '';
+  await ctx.reply(`✅ Config *${key}* (${label}) tersimpan.${ekor}`);
   return true;
 }
 
@@ -399,15 +573,31 @@ async function transferOwner(ctx) {
     await ctx.reply(`Organisasi *${ctx.args[1] || ''}* tidak ditemukan. Cek: *.org daftar*`);
     return true;
   }
-  const nomor = String(ctx.args[2] || '').replace(/\D/g, '');
-  if (!nomor) {
-    await ctx.reply(`Format: *.org owner <org> <nomor>*\nContoh: .org owner ${org.nama} 6281234567890`);
-    return true;
+  const ref = String(ctx.args[2] || '').trim();
+  let jidBaru = '';
+  if (isShiroUserId(ref)) {
+    // M19: SHIRO user ID → PN hasil resolve (u.pn) — bukan menebak
+    // digit dari LID yang bukan nomor HP.
+    const u = findUserByRef(ref);
+    jidBaru = u?.pn || (String(u?.id || '').endsWith('@s.whatsapp.net') ? u.id : '');
+    if (!jidBaru) {
+      await ctx.reply(
+        `User *${ref}* tidak ada di catatan Shiro (belum pernah kirim pesan/command).\nAlternatif: tulis nomor HP-nya langsung.`,
+      );
+      return true;
+    }
+  } else {
+    const nomor = ref.replace(/\D/g, '');
+    if (!nomor) {
+      await ctx.reply(`Format: *.org owner <org> <nomor|shiro-us-id>*\nContoh: .org owner ${org.nama} 6281234567890`);
+      return true;
+    }
+    jidBaru = nomor;
   }
 
-  const baru = updateOrgOwner(org.id, nomor);
+  const baru = updateOrgOwner(org.id, jidBaru);
   await ctx.reply(
-    `✅ Owner *${org.nama}* kini *${baru.owner}*.\nCatatan: peran admin workspace tidak berubah.`,
+    `✅ Owner *${org.nama}* kini ${labelOrang(baru.owner)}.\nCatatan: peran admin workspace tidak berubah.`,
   );
   return true;
 }

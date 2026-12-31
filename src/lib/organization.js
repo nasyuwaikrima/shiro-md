@@ -19,7 +19,7 @@
 import { randomUUID } from 'node:crypto';
 import { ORG_DB } from '../paths.js';
 import { JsonStore } from '../infrastructure/storage/json-store.js';
-import { getGroup as getBaseGroup, mergeConfigLayers } from './groups.js';
+import { getGroup as getBaseGroup, mergeConfigLayers, ensureShiroId } from './groups.js';
 
 // JsonStore: atomic write, recovery dari .bak saat korup, snapshot migrasi.
 const store = new JsonStore({ file: ORG_DB });
@@ -107,6 +107,9 @@ export function addGroup(workspaceId, groupId, nama) {
     };
     ws.groups[groupId] = entry;
     save();
+    // M19: grup terdaftar selalu punya SHIRO ID ramah (shiro-grb-*) —
+    // bisa direferensikan dari private chat tanpa menempel JID.
+    ensureShiroId(groupId);
     return entry;
   }
   return null;

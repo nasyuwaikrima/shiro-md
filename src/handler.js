@@ -15,6 +15,7 @@ import {
   kurangiLimit,
   addExp,
   EXP_PER_COMMAND,
+  updateIdentity,
 } from './lib/users.js';
 import { AlertMessage } from './lib/alert.js';
 import { startFeedback, endFeedback, lightFeedback, reactOnly } from './lib/feedback.js';
@@ -229,6 +230,13 @@ export default async function handler(sock, m) {
     // ---- User DB ----
     let user = getUser(sender);
     if (!user) user = createUser(sender);
+
+    // Identitas (M19): pushname + PN resolve disimpan di record user —
+    // sumber nama untuk welcome/goodbye & kartu organisasi. Hemat tulis
+    // (updateIdentity save hanya saat nilai berubah).
+    if (m.pushName || senderPn) {
+      updateIdentity(sender, { name: m.pushName, pn: senderPn });
+    }
 
     // ---- Helpers ----
     // Semua balasan teks wajib membawa contextInfo gaya Shiro — termasuk

@@ -15,6 +15,7 @@ import { GROUPS_DB } from '../paths.js';
 import { JsonStore } from '../infrastructure/storage/json-store.js';
 import { hasEntitlement } from './subscription.js';
 import { sanitizeSmartModeration } from './smart-moderation.js';
+import { GRB_PREFIX, newShiroId, isShiroGroupId } from './shiro-ids.js';
 
 // JsonStore: atomic write, recovery dari .bak saat korup, snapshot migrasi.
 const store = new JsonStore({ file: GROUPS_DB });
@@ -66,11 +67,45 @@ export function getGroup(id) {
       botMode: 'all',
       entrySecurity: null,
       smartModeration: null,
+      shiroId: null,
       addedAt: Date.now(),
     };
     save();
   }
   return db[id];
+}
+
+/**
+ * SHIRO ID grup (M19) — `shiro-grb-xxxxxxxx`, di-generate sekali saat
+ * pertama disentuh (`.id`, pendaftaran organisasi, dashboard) lalu
+ * tersimpan permanen di record grup. Lazy: grup yang tidak pernah
+ * referensi tidak memboroskan field.
+ */
+export function ensureShiroId(id) {
+  if (!id || !id.endsWith('@g.us')) return null;
+  const g = getGroup(id);
+  if (isShiroGroupId(g.shiroId)) return g.shiroId;
+  const taken = new Set(Object.values(db).map((x) => x.shiroId).filter(Boolean));
+  let candidate = newShiroId(GRB_PREFIX);
+  for (let i = 0; i < 5 && taken.has(candidate); i++) {
+    candidate = newShiroId(GRB_PREFIX);
+  }
+  g.shiroId = candidate;
+  save();
+  return candidate;
+}
+
+/** SHIRO ID grup (baca saja — null bila belum ada). */
+export function getShiroId(id) {
+  return db[id]?.shiroId || null;
+}
+
+/** `shiro-grb-*` → JID grup. Null bila format salah / tidak dikenal. */
+export function findByShiroId(ref) {
+  const r = String(ref || '').trim();
+  if (!isShiroGroupId(r)) return null;
+  const hit = Object.entries(db).find(([, g]) => g.shiroId === r);
+  return hit ? hit[0] : null;
 }
 
 /**

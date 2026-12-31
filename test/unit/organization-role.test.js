@@ -170,7 +170,8 @@ test('.org owner: hanya bot-owner, transfer memperbaiki peran', async () => {
 
   const legit = buatCtx({ isOwner: true, args: ['owner', 'Org Peran', '628888'] });
   await orgCmd.handle(legit.ctx);
-  assert.match(legit.sent.reply[0], /kini \*628888@s\.whatsapp\.net\*/);
+  // M19: owner ditampilkan ramah (@digits / nama), bukan JID mentah.
+  assert.match(legit.sent.reply[0], /kini @628888/);
   assert.equal(org.roleInOrganization('628888@s.whatsapp.net', orgDb.id), 'owner');
   // 628111 kehilangan role owner, tapi tetap ws-admin (WS Tiga dibuatnya)
   assert.equal(org.roleInOrganization('628111@s.whatsapp.net', orgDb.id), 'ws-admin');
