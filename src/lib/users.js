@@ -155,6 +155,9 @@ export function createUser(id) {
       checkinStreak: 0,
       checkinLast: null,
       gameWins: 0,
+      // Reputasi (Batch 2) — bisa dipakai gate fitur premium
+      reputation: 0,
+      reputationAt: null,
       // Jam tenang per-user (M15 / Fase 02) — DM non-urgent (reminder
       // langganan) ditunda selama window ini; WIB 0-23, null = OFF.
       quietStart: null,

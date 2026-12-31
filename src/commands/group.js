@@ -27,6 +27,9 @@ import {
   getWordFilter,
   WORDFILTER_MAX_WORDS,
   WORDFILTER_MAX_LEN,
+  getAfkStatus,
+  setAfkStatus,
+  clearAfkStatus,
   listPremiumGroups,
 } from '../lib/groups.js';
 import { analyzeRisk, DEFAULT_SMART_MODERATION } from '../lib/smart-moderation.js';

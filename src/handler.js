@@ -22,7 +22,7 @@ import { startFeedback, endFeedback, lightFeedback, reactOnly } from './lib/feed
 import { cekJawaban } from './lib/games.js';
 import { tanyaShiro, teksDariMention, bolehTanya } from './lib/ai.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
-import { effectiveBotMode } from './lib/groups.js';
+import { effectiveBotMode, getAfkStatus } from './lib/groups.js';
 import { hasEntitlement } from './lib/subscription.js';
 import { isQuietHours, resolveGroupOrg } from './lib/organization.js';
 import { can as canPermission } from './lib/permissions.js';
