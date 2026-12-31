@@ -16,7 +16,7 @@
 import { GUARDIAN_DB } from '../paths.js';
 import { JsonStore } from '../infrastructure/storage/json-store.js';
 import { getGroupConfig, resolveGroupOrg } from './organization.js';
-import { isPremiumGroup, parsePunishment } from './groups.js';
+import { isPremiumGroup, parsePunishment, sanitizeWordFilter, matchWord } from './groups.js';
 import { recordIncident } from './incidents.js';
 import {
   analyzeRisk,
@@ -82,6 +82,7 @@ export function guardianPolicy(chat) {
     mediaControl: cfg.mediaControl && typeof cfg.mediaControl === 'object' ? cfg.mediaControl : {},
     punishment,
     smartModeration: sanitizeSmartModeration(cfg.smartModeration),
+    wordFilter: sanitizeWordFilter(cfg.wordFilter),
   };
 }
 
@@ -406,6 +407,15 @@ export function evaluate(event) {
     violation = { type: 'antilink', reason: 'link grup WhatsApp' };
   } else if (!violation && policy.antilinkStrict && RE_URL.test(pesan)) {
     violation = { type: 'antilink_strict', reason: 'tautan terdeteksi (antilink strict)' };
+  }
+
+  // Word filter: kata terlarang buatan admin — pencocokan batas kata,
+  // hukuman lewat pipeline warning yang sama (warn → mute → kick).
+  if (!violation && policy.wordFilter.enabled && policy.wordFilter.words.length) {
+    const hit = matchWord(pesan, policy.wordFilter.words);
+    if (hit) {
+      violation = { type: 'wordfilter', reason: `kata terlarang "${hit}"` };
+    }
   }
 
   const id = `${chat}|${sender}`;

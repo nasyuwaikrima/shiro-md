@@ -6,6 +6,13 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Word Filter (`.wordfilter`)**: kata terlarang per grup — `wordFilter
+  { enabled, words }` di groups.json (overlay org/workspace ikut merge
+  nested). Deteksi di guardian pipeline dengan batas kata (case-insensitive,
+  "pak" ≠ "paket"), hukuman warn → mute → kick sesuai ambang, insiden
+  bertipe `wordfilter`. Cap 50 kata × 40 karakter; ikut backup/restore
+  grup. Command: `.wordfilter on|off|add|del|list|clear` (admin grup
+  premium) + entri registry `.org set` (diarahkan ke command khusus).
 - **Subscription Core (M1+M2)**: katalog paket (`individual_monthly`,
   `group_monthly`) dengan validasi schema + `lib/subscription.js` —
   lifecycle PENDING→ACTIVE→GRACE→EXPIRED/CANCELLED (state machine,

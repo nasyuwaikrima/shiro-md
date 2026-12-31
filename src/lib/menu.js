@@ -89,6 +89,58 @@ function chunk(list, size) {
   return pages;
 }
 
+const tokensOf = (items) =>
+  items.map((it) => `◉ .${it.cmd} ${marksOf(it)}`.trimEnd());
+
+function packTokens(tokens, width) {
+  const lines = [];
+  for (const t of tokens) {
+    const last = lines[lines.length - 1];
+    if (last && last.length + t.length + 2 <= width) {
+      lines[lines.length - 1] = `${last}  ${t}`;
+    } else {
+      lines.push(t);
+    }
+  }
+  return lines;
+}
+
+/** Body kartu satu halaman kategori — dipadatkan kalau besar, tetap di bawah batas 1024. */
+function categoryBody(label, tokens, info, legend) {
+  const build = (ls) =>
+    [box(label, ls), info, legend ? `Penanda: ${legend}` : null]
+      .filter(Boolean)
+      .join('\n\n');
+  let lines = tokens;
+  if (tokens.join('\n').length > 620) lines = packTokens(tokens, 52);
+  const body = build(lines);
+  return body.length >= 1000 ? build(packTokens(tokens, 90)) : body;
+}
+
+/**
+ * Pecah kategori besar jadi beberapa halaman kartu — body kartu WhatsApp
+ * dibatasi 1024, growth command tidak boleh mematahkan kartu. Greedy
+ * prefix: ambil bagian terpanjang yang muat (guard 980 menyisakan ruang
+ * suffix "hal p/n"), ulang sampai habis; halaman berisi satu item selalu muat.
+ */
+function splitCategoryPages(items, label, legend) {
+  const info = `${items.length} fitur`;
+  const pages = [];
+  let rest = items;
+  while (rest.length) {
+    let take = rest.length;
+    while (
+      take > 1 &&
+      categoryBody(label, tokensOf(rest.slice(0, take)), info, legend).length >= 980
+    ) {
+      take -= 1;
+    }
+    pages.push(rest.slice(0, take));
+    rest = rest.slice(take);
+  }
+  return pages;
+}
+
 /**
  * .menu — kartu menu asli (SATU pesan interaktif): banner + status user +
  * info bot + satu tombol dropdown "Buka Menu" berisi semua command per
@@ -274,58 +326,27 @@ export async function renderAllMenu(ctx) {
 
   for (let i = 0; i < entries.length; i++) {
     const { cat, meta, items } = entries[i];
-    const tokens = items.map((it) => `◉ .${it.cmd} ${marksOf(it)}`.trimEnd());
-    let lines = tokens;
-    // Kategori besar: beberapa command per baris supaya body tetap muat
-    // batas kartu WhatsApp (1024) tanpa membuang fitur.
-    const packed = () => {
-      const out = [];
-      for (const token of tokens) {
-        const last = out[out.length - 1];
-        if (last && last.length + token.length + 2 <= 52) out[out.length - 1] = `${last}  ${token}`;
-        else out.push(token);
-      }
-      return out;
-    };
-    if (tokens.join('\n').length > 620) lines = packed();
     const legend = markSummary(items);
-    let body = [
-      box(meta.label, lines),
-      `${items.length} fitur · kategori ${i + 1}/${entries.length}`,
-      legend ? `Penanda: ${legend}` : null,
-    ]
-      .filter(Boolean)
-      .join('\n\n');
-    if (body.length >= 1000) {
-      lines = [];
-      for (const token of tokens) {
-        const last = lines[lines.length - 1];
-        if (last && last.length + token.length + 2 <= 90) lines[lines.length - 1] = `${last}  ${token}`;
-        else lines.push(token);
-      }
-      body = [
-        box(meta.label, lines),
-        `${items.length} fitur · kategori ${i + 1}/${entries.length}`,
-        legend ? `Penanda: ${legend}` : null,
-      ]
-        .filter(Boolean)
-        .join('\n\n');
+    const pages = splitCategoryPages(items, meta.label, legend);
+    for (let p = 0; p < pages.length; p++) {
+      const hal = pages.length > 1 ? ` · hal ${p + 1}/${pages.length}` : '';
+      const info =
+        `${items.length} fitur · kategori ${i + 1}/${entries.length}${hal}`;
+      cards.push({
+        header: await categoryHeader(
+          cat,
+          meta,
+          `${items.length} fitur · ${i + 1}/${entries.length}${hal}`,
+          `${items.length} FITUR`,
+        ),
+        body: categoryBody(meta.label, tokensOf(pages[p]), info, legend),
+        footer: `${meta.label} · ${i + 1}/${entries.length}${hal}`,
+        buttons: [
+          { type: 'quick_reply', id: `.menu ${cat}`, text: `📂 Detail ${labelOf(meta)}` },
+          { type: 'quick_reply', id: '.menu', text: '🏠 Menu Utama' },
+        ],
+      });
     }
-
-    cards.push({
-      header: await categoryHeader(
-        cat,
-        meta,
-        `${items.length} fitur · ${i + 1}/${entries.length}`,
-        `${items.length} FITUR`,
-      ),
-      body,
-      footer: `${meta.label} · ${i + 1}/${entries.length}`,
-      buttons: [
-        { type: 'quick_reply', id: `.menu ${cat}`, text: `📂 Detail ${labelOf(meta)}` },
-        { type: 'quick_reply', id: '.menu', text: '🏠 Menu Utama' },
-      ],
-    });
   }
 
   const body = `📋 *Semua Menu* — ${entries.length} kategori, ${total} fitur.\nGeser kartu: kartu pertama ringkasan, kartu berikutnya seluruh fitur per kategori. Ketuk tombol untuk membuka detail atau kembali ke menu utama. ✦`;

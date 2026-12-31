@@ -305,6 +305,56 @@ export function setSmartModeration(id, patch) {
   return g.smartModeration;
 }
 
+export const WORDFILTER_MAX_WORDS = 50;
+export const WORDFILTER_MAX_LEN = 40;
+
+/** Normalisasi daftar kata terlarang — lowercase, dedup, cap jumlah/panjang. */
+export function sanitizeWordFilter(input) {
+  const src = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const raw = Array.isArray(src.words) ? src.words : [];
+  const seen = new Set();
+  const words = [];
+  for (const w of raw) {
+    const s = String(w || '').trim().toLowerCase().slice(0, WORDFILTER_MAX_LEN);
+    if (!s || seen.has(s)) continue;
+    seen.add(s);
+    words.push(s);
+    if (words.length >= WORDFILTER_MAX_WORDS) break;
+  }
+  return { enabled: src.enabled === true, words };
+}
+
+/** Set word filter grup (merge sebagian — pola setSmartModeration). */
+export function setWordFilter(id, patch) {
+  const g = getGroup(id);
+  const cur = sanitizeWordFilter(g.wordFilter);
+  const merged = { ...cur, ...(patch && typeof patch === 'object' ? patch : {}) };
+  g.wordFilter = sanitizeWordFilter(merged);
+  save();
+  return g.wordFilter;
+}
+
+/** Baca word filter dasar grup (overlay org/workspace digabung getGroupConfig). */
+export function getWordFilter(id) {
+  return sanitizeWordFilter(getGroup(id)?.wordFilter);
+}
+
+/**
+ * Cocokkan teks dengan kata terlarang — case-insensitive dengan batas kata,
+ * jadi "pak" tidak kena "paket". Return kata yang match atau null.
+ */
+export function matchWord(text, words) {
+  const t = String(text || '').toLowerCase();
+  if (!t) return null;
+  for (const raw of words) {
+    const w = String(raw || '').trim().toLowerCase();
+    if (!w) continue;
+    const esc = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`(^|[^0-9a-z])${esc}($|[^0-9a-z])`).test(t)) return w;
+  }
+  return null;
+}
+
 /** Parser ".setpunishment warn:1 mute:3 kick:5" → objek atau null. */
 export function parsePunishment(input) {
   const tokens = String(input || '').trim().split(/\s+/).filter(Boolean);
@@ -325,6 +375,7 @@ export const BACKUP_KEYS = [
   'antilink', 'antilinkStrict', 'antispam', 'antiflood', 'punishment',
   'mediaControl', 'customWelcome', 'customGoodbye', 'quietStart',
   'quietEnd', 'botMode', 'rules', 'locked', 'entrySecurity', 'smartModeration',
+  'wordFilter',
 ];
 
 /** Backup konfigurasi SHIRO grup (JSON-safe) untuk restore/migrasi. */
@@ -372,6 +423,10 @@ export function importGroupBackup(id, backup) {
       }
     } else if (k === 'smartModeration') {
       g.smartModeration = sanitizeSmartModeration(v);
+    } else if (k === 'wordFilter') {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        g.wordFilter = sanitizeWordFilter(v);
+      }
     }
   }
   save();

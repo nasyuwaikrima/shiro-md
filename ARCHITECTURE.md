@@ -49,7 +49,7 @@ Tidak ada database eksternal.
 | File | Isi | Ditulis oleh | Akses siapa | Git |
 | --- | --- | --- | --- | --- |
 | `users.json` | profil per-user: exp, level, saldo, limit, refCode, checkin streak, gameWins, `mentionOff` | `lib/users.js` | handler, command ekonomi, tagall/hidetag (preferensi senyap) | ❌ ignored |
-| `groups.json` | per grup: tier free/premium, antilink, customWelcome/Goodbye, quietStart/End | `lib/groups.js` | handler, participants, `.quietset` | ✅ tracked (hanya ID grup, tanpa nomor pribadi) |
+| `groups.json` | per grup: tier free/premium, antilink, wordFilter, customWelcome/Goodbye, quietStart/End | `lib/groups.js` | handler, participants, `.quietset` | ✅ tracked (hanya ID grup, tanpa nomor pribadi) |
 | `organizations.json` | org → workspace → grup, `config` berjenjang (antilink, customWelcome/Goodbye, quietStart/End, antilinkKick, key bebas), peran (owner/admin) | `lib/organization.js` | handler, `.org`, participants | ❌ ignored (nomor owner/admin) |
 | `incidents.json` | jejak audit keamanan: antilink, ban/unban, kick otomatis, join/verifikasi/policy (cap FIFO 500, field `result`) | `lib/incidents.js` | `.incidents`, `.security`, eskalasi antilink | ❌ ignored (nomor terlibat) |
 | `entry.json` | entry security: member per chat (verified, joinedAt, flags, leftAt), joinLog retensi 7 hari, pending join request | `lib/entry-security.js` | participants, handler, command entry security | ❌ ignored (nomor member) |
@@ -158,6 +158,14 @@ grup (.org set)  >  workspace (.org setws)  >  organisasi (.org setorg)
 - **Eskalasi** — `antilinkKick: N`: pelanggaran ke-N (hitung incident log
   per chat+target) → kick otomatis. Kick superadmin gagal dengan aman dan
   tetap tercatat.
+- **Word filter** — daftar kata terlarang per grup (`wordFilter: { enabled,
+  words }` di groups.json, bisa dioverlay org/workspace lewat merge
+  nested). Pencocokan case-insensitive dengan batas kata ("pak" tidak
+  kena "paket"); cap 50 kata × 40 karakter, lowercase + dedup saat
+  disimpan (`sanitizeWordFilter`/`matchWord` di groups.js). Deteksi di
+  `guardian.evaluate` — hukuman lewat pipeline warning yang sama
+  (warn → mute → kick), insiden bertipe `wordfilter`. Kelola:
+  `.wordfilter on|off|add|del|list|clear` (admin grup premium).
 - **Jam tenang** — `quietStart`/`quietEnd` (WIB, wrap tengah malam):
   welcome/goodbye/kartu event + peringatan disenyapkan; penghapusan
   tetap jalan.

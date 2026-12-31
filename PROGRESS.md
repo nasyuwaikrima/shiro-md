@@ -9,7 +9,7 @@
 - **Completed Sub-tasks**:
   - [x] Audit repo: 452/452 test pass, typecheck 0 error, working tree bersih
   - [x] Sinkronisasi dokumen: seksi duplikat §10/§12 ARCHITECTURE.md dihapus, fase 05 30%→95%, backlog ditandai selesai, PROGRESS.md sesi lama dipadatkan
-  - [ ] `.wordfilter` — filter kata terlarang per grup via pipeline guardian
+  - [x] `.wordfilter` — filter kata terlarang per grup via pipeline guardian (+ fix `.allmenu`: kategori besar dipecah jadi beberapa kartu, batas 1024)
   - [ ] `.poll` — polling WhatsApp native (`pollCreationMessage`)
   - [ ] `.afk` — auto-balasan saat mentioned/di-quote
 - **Active Files Being Modified**: PROGRESS.md, ARCHITECTURE.md
