@@ -42,6 +42,7 @@ export function getGroup(id) {
       quietStart: null,
       quietEnd: null,
       botMode: 'all',
+      entrySecurity: null,
       addedAt: Date.now(),
     };
     save();
@@ -145,10 +146,76 @@ export function setLocked(id, on) {
   return g.locked;
 }
 
+export const ENTRY_SECURITY_DEFAULTS = {
+  joinApproval: false,
+  verification: false,
+  verifyGraceMs: 86_400_000,
+  newMemberRestrictMs: 0,
+  joinCooldownMs: 600_000,
+  cooldownAction: 'flag',
+  antiRaid: { enabled: false, threshold: 5, windowMs: 60_000, action: 'alert' },
+};
+
+const clampInt = (v, min, max, fallback) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.floor(n)));
+};
+
+/** Normalisasi policy entry security — input liar diabaikan, fail-safe default. */
+export function sanitizeEntrySecurity(input) {
+  const src = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const raid = src.antiRaid && typeof src.antiRaid === 'object' ? src.antiRaid : {};
+  const d = ENTRY_SECURITY_DEFAULTS;
+  return {
+    joinApproval: src.joinApproval === true,
+    verification: src.verification === true,
+    verifyGraceMs: clampInt(src.verifyGraceMs, 60_000, 30 * 86_400_000, d.verifyGraceMs),
+    newMemberRestrictMs: clampInt(src.newMemberRestrictMs, 0, 7 * 86_400_000, d.newMemberRestrictMs),
+    joinCooldownMs: clampInt(src.joinCooldownMs, 0, 7 * 86_400_000, d.joinCooldownMs),
+    cooldownAction: src.cooldownAction === 'kick' ? 'kick' : 'flag',
+    antiRaid: {
+      enabled: raid.enabled === true,
+      threshold: clampInt(raid.threshold, 2, 100, d.antiRaid.threshold),
+      windowMs: clampInt(raid.windowMs, 5_000, 3600_000, d.antiRaid.windowMs),
+      action: raid.action === 'kick' ? 'kick' : 'alert',
+    },
+  };
+}
+
+/** Patch policy entry security grup (disimpan di groups.json base). */
+export function setEntrySecurity(id, patch) {
+  const g = getGroup(id);
+  const cur = sanitizeEntrySecurity(g.entrySecurity);
+  const merged = { ...cur, ...(patch && typeof patch === 'object' ? patch : {}) };
+  if (patch?.antiRaid && typeof patch.antiRaid === 'object') {
+    merged.antiRaid = { ...cur.antiRaid, ...patch.antiRaid };
+  }
+  g.entrySecurity = sanitizeEntrySecurity(merged);
+  save();
+  return g.entrySecurity;
+}
+
+/** Parser ".setpunishment warn:1 mute:3 kick:5" → objek atau null. */
+export function parsePunishment(input) {
+  const tokens = String(input || '').trim().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return null;
+  const out = { warn: 1, mute: 3, kick: 5 };
+  for (const t of tokens) {
+    const m = t.match(/^(warn|mute|kick):(\d+)$/i);
+    if (!m) return null;
+    const n = Number(m[2]);
+    if (!Number.isInteger(n) || n < 1) return null;
+    out[m[1].toLowerCase()] = n;
+  }
+  if (out.warn > out.mute || out.mute > out.kick) return null;
+  return out;
+}
+
 export const BACKUP_KEYS = [
   'antilink', 'antilinkStrict', 'antispam', 'antiflood', 'punishment',
   'mediaControl', 'customWelcome', 'customGoodbye', 'quietStart',
-  'quietEnd', 'botMode', 'rules', 'locked',
+  'quietEnd', 'botMode', 'rules', 'locked', 'entrySecurity',
 ];
 
 /** Backup konfigurasi SHIRO grup (JSON-safe) untuk restore/migrasi. */
@@ -178,7 +245,7 @@ export function importGroupBackup(id, backup) {
       }
     } else if (k === 'punishment') {
       if (v && typeof v === 'object') {
-        const p = parsePunishmentLocal(v);
+        const p = parsePunishment(`warn:${v.warn} mute:${v.mute} kick:${v.kick}`);
         if (p) g.punishment = p;
       } else g.punishment = null;
     } else if (k === 'botMode') {
@@ -190,19 +257,14 @@ export function importGroupBackup(id, backup) {
       g[k] = Boolean(v);
     } else if (k === 'rules' || k === 'customWelcome' || k === 'customGoodbye') {
       g[k] = v ? String(v).slice(0, 1500) : null;
+    } else if (k === 'entrySecurity') {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        g.entrySecurity = sanitizeEntrySecurity(v);
+      }
     }
   }
   save();
   return getGroup(id);
-}
-
-function parsePunishmentLocal(v) {
-  const warn = Number(v.warn);
-  const mute = Number(v.mute);
-  const kick = Number(v.kick);
-  if (![warn, mute, kick].every((n) => Number.isInteger(n) && n >= 1)) return null;
-  if (warn > mute || mute > kick) return null;
-  return { warn, mute, kick };
 }
 
 /** Atur kontrol konten per jenis (all = bebas, admin = hanya admin, off = dilarang). */

@@ -21,7 +21,18 @@ import {
   setQuiet,
   setBotMode,
   effectiveBotMode,
+  setEntrySecurity,
 } from '../lib/groups.js';
+import {
+  entryPolicy,
+  entryStatus,
+  setJoinApprovalMode,
+  fetchPendingRequests,
+  listPending,
+  decideJoinRequests,
+  verifyMember,
+  isNewMemberRestricted,
+} from '../lib/entry-security.js';
 import {
   parsePunishment,
   guardianStatus,
@@ -772,6 +783,205 @@ export async function handle(ctx) {
       return reply(`✅ Kontrol ${key}: *${mode}*`);
     }
 
+    // ================= ENTRY SECURITY (M8) =================
+    case 'joinapproval': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Join approval');
+
+      const arg = (args[0] || '').toLowerCase();
+      if (arg === 'status' || !arg) {
+        const aktif = groupMetadata?.joinApprovalMode ?? entryPolicy(m.chat).joinApproval;
+        return reply(
+          `🚪 Join approval: *${aktif ? 'ON' : 'OFF'}*\n` +
+            'Format: .joinapproval on|off\n' +
+            'Saat ON, siapa pun yang minta join harus disetujui admin lewat .joinrequests.',
+        );
+      }
+      if (!['on', 'off'].includes(arg)) return reply('Format: .joinapproval on|off');
+      const res = await setJoinApprovalMode(sock, m.chat, arg === 'on', {
+        by: ctx.senderPn || m.sender,
+      });
+      if (!res.ok) return reply(`❌ Gagal mengatur join approval: ${res.error}`);
+      setEntrySecurity(m.chat, { joinApproval: arg === 'on' });
+      recordIncident({
+        type: 'config',
+        chat: m.chat,
+        actor: ctx.senderPn || m.sender,
+        target: 'joinapproval',
+        detail: arg,
+      });
+      return reply(`✅ Join approval ${arg.toUpperCase()}.`);
+    }
+
+    case 'joinrequests': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Join request');
+      const res = await fetchPendingRequests(sock, m.chat);
+      if (!res.ok) return reply(`❌ Gagal mengambil join request: ${res.error}`);
+      const list = res.requests.length ? res.requests : listPending(m.chat);
+      if (!list.length) return reply('✅ Tidak ada permintaan join yang menunggu.');
+      const lines = list.slice(0, 20).map(
+        (r) => `• @${r.jid.split('@')[0]}${r.at ? ` · ${new Date(r.at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })}` : ''}`,
+      );
+      return reply(
+        `📥 *Join Request (${list.length})*\n${lines.join('\n')}\n\n` +
+          'Setujui: .joinapprove <nomor|tag|all>\nTolak: .joinreject <nomor|tag|all>',
+      );
+    }
+
+    case 'joinapprove':
+    case 'joinreject': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isBotAdmins) return alert.send(mess.botadmin, '🛡️ BOT BUKAN ADMIN', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Join approval');
+      const action = command === 'joinapprove' ? 'approve' : 'reject';
+      let targets = [];
+      if ((args[0] || '').toLowerCase() === 'all') {
+        const res = await fetchPendingRequests(sock, m.chat);
+        if (!res.ok) return reply(`❌ Gagal mengambil join request: ${res.error}`);
+        targets = res.requests.map((r) => r.jid);
+      } else {
+        if (m.mentionedJid?.length) targets = [...m.mentionedJid];
+        const raw = args.join(' ').replace(/@\S+/g, ' ');
+        for (const num of raw.match(/\d{6,15}/g) || []) targets.push(`${num}@s.whatsapp.net`);
+        if (!targets.length) {
+          const target = resolveTarget();
+          if (target) targets = [target];
+        }
+      }
+      if (!targets.length) {
+        return reply(`Format: .${command} <nomor|tag|all>\nLihat daftar: .joinrequests`);
+      }
+      const res = await decideJoinRequests(sock, m.chat, targets, action, {
+        by: ctx.senderPn || m.sender,
+      });
+      if (!res.ok) return reply(`❌ Gagal ${action} join request: ${res.error}`);
+      const ok = res.results.filter((r) => r.status === '200').length;
+      const gagal = res.results.length - ok;
+      return reply(
+        `✅ ${action === 'approve' ? 'Disetujui' : 'Ditolak'}: ${ok}` +
+          (gagal ? ` · gagal: ${gagal}` : ''),
+      );
+    }
+
+    case 'verify':
+    case 'unverify': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('warn')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Verifikasi member');
+      const target = resolveTarget();
+      if (!target) return reply('Siapa yang mau diverifikasi? @tag, reply, atau tulis nomornya.');
+      const rec = verifyMember(m.chat, target, {
+        by: ctx.senderPn || m.sender,
+        verified: command === 'verify',
+      });
+      if (!rec) return reply('Gagal memperbarui status member.');
+      return reply(
+        command === 'verify'
+          ? `✅ @${target.split('@')[0]} terverifikasi.`
+          : `✅ Verifikasi @${target.split('@')[0]} dicabut.`,
+      );
+    }
+
+    case 'entrysecurity': {
+      if (!isGroup) return reply(mess.group);
+      const sub = (args[0] || '').toLowerCase();
+      if (!sub || sub === 'status') {
+        if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+        const s = entryStatus(m.chat);
+        const p = s.policy;
+        const joins = s.recentJoins.length
+          ? s.recentJoins
+              .slice(0, 5)
+              .map((j) => `• @${j.jid.split('@')[0]} · ${new Date(j.at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })}${j.flags?.length ? ` · ${j.flags.join(',')}` : ''}`)
+              .join('\n')
+          : '—';
+        return reply(
+          `🚪 *Entry Security* — ${s.active ? 'AKTIF' : 'NONAKTIF (butuh Group Pro)'}\n` +
+            `◉ Join approval: ${p.joinApproval ? 'ON' : 'OFF'} · pending: ${s.pending.length}\n` +
+            `◉ Verifikasi: ${p.verification ? 'ON' : 'OFF'} · belum verified: ${s.unverified}\n` +
+            `◉ Restrict member baru: ${p.newMemberRestrictMs ? `${Math.round(p.newMemberRestrictMs / 60000)} menit` : 'OFF'}\n` +
+            `◉ Join cooldown: ${p.joinCooldownMs ? `${Math.round(p.joinCooldownMs / 60000)} menit (${p.cooldownAction})` : 'OFF'}\n` +
+            `◉ Anti-raid: ${p.antiRaid.enabled ? `ON · ${p.antiRaid.threshold} join/${Math.round(p.antiRaid.windowMs / 1000)}s · ${p.antiRaid.action}` : 'OFF'}\n\n` +
+            `Join terakhir:\n${joins}\n\n` +
+            'Atur: .entrysecurity verification on|off · restrict <durasi|off> ·\n' +
+            'cooldown <durasi|flag|kick> · antiraid on|off|alert|kick · threshold <n> · window <durasi>',
+        );
+      }
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Entry security');
+      const p = entryPolicy(m.chat);
+      const arg2 = (args[1] || '').toLowerCase();
+      const setAndReply = (patch, text) => {
+        setEntrySecurity(m.chat, patch);
+        recordIncident({
+          type: 'config',
+          chat: m.chat,
+          actor: ctx.senderPn || m.sender,
+          target: 'entrysecurity',
+          detail: text.slice(0, 100),
+        });
+        return reply(`✅ ${text}`);
+      };
+      if (sub === 'verification') {
+        if (!['on', 'off'].includes(arg2)) return reply('Format: .entrysecurity verification on|off');
+        return setAndReply({ verification: arg2 === 'on' }, `Verifikasi member: ${arg2.toUpperCase()}`);
+      }
+      if (sub === 'restrict') {
+        if (arg2 === 'off') return setAndReply({ newMemberRestrictMs: 0 }, 'Restrict member baru: OFF');
+        const ms = parseDuration(arg2);
+        if (ms == null) return reply('Format: .entrysecurity restrict <durasi|off> (contoh: 1h)');
+        return setAndReply(
+          { newMemberRestrictMs: Number(ms) },
+          `Restrict member baru: ${Math.round(Number(ms) / 60000)} menit`,
+        );
+      }
+      if (sub === 'cooldown') {
+        if (arg2 === 'off') return setAndReply({ joinCooldownMs: 0 }, 'Join cooldown: OFF');
+        if (arg2 === 'flag' || arg2 === 'kick') {
+          return setAndReply({ cooldownAction: arg2 }, `Aksi join cooldown: ${arg2}`);
+        }
+        const ms = parseDuration(arg2);
+        if (ms == null) return reply('Format: .entrysecurity cooldown <durasi|flag|kick|off>');
+        return setAndReply(
+          { joinCooldownMs: Number(ms) },
+          `Join cooldown: ${Math.round(Number(ms) / 60000)} menit`,
+        );
+      }
+      if (sub === 'antiraid') {
+        if (arg2 === 'on') return setAndReply({ antiRaid: { enabled: true } }, 'Anti-raid: ON');
+        if (arg2 === 'off') return setAndReply({ antiRaid: { enabled: false } }, 'Anti-raid: OFF');
+        if (arg2 === 'alert' || arg2 === 'kick') {
+          return setAndReply({ antiRaid: { action: arg2 } }, `Aksi anti-raid: ${arg2}`);
+        }
+        return reply('Format: .entrysecurity antiraid on|off|alert|kick');
+      }
+      if (sub === 'threshold') {
+        const n = Number(arg2);
+        if (!Number.isInteger(n) || n < 2 || n > 100) {
+          return reply('Format: .entrysecurity threshold <2-100>');
+        }
+        return setAndReply({ antiRaid: { threshold: n } }, `Threshold anti-raid: ${n} join`);
+      }
+      if (sub === 'window') {
+        const ms = parseDuration(arg2);
+        if (ms == null) return reply('Format: .entrysecurity window <durasi> (contoh: 1m)');
+        return setAndReply(
+          { antiRaid: { windowMs: Number(ms) } },
+          `Window anti-raid: ${Math.round(Number(ms) / 1000)} detik`,
+        );
+      }
+      return reply(
+        `Policy saat ini: joinApproval=${p.joinApproval ? 'on' : 'off'} verification=${p.verification ? 'on' : 'off'} ` +
+          `restrict=${p.newMemberRestrictMs}ms cooldown=${p.joinCooldownMs}ms antiraid=${p.antiRaid.enabled ? 'on' : 'off'}`,
+      );
+    }
+
     // ================= ANALYTICS & MONITORING (Phase 7) =================
     case 'groupstats':
     case 'securityreport':
@@ -1074,7 +1284,7 @@ export async function handle(ctx) {
       const target = resolveTarget();
       if (!target) return reply('Siapa yang mau di-unban? @tag, reply pesannya, atau tulis nomornya.');
       if (!getGroupBan(m.chat, target)) return reply('Member itu tidak dibanned di grup ini.');
-      unbanMember(m.chat, target);
+      unbanMember(m.chat, target, { by: ctx.senderPn || m.sender });
       return reply(`✅ Ban internal @${target.split('@')[0]} dicabut.`);
     }
 
@@ -1147,7 +1357,7 @@ export async function handle(ctx) {
       if (!boleh('warn')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
       const target = resolveTarget();
       if (!target) return reply('Siapa yang mau di-unwarn? @tag, reply pesannya, atau tulis nomornya.');
-      const sisa = removeWarning(m.chat, target);
+      const sisa = removeWarning(m.chat, target, { by: ctx.senderPn || m.sender });
       if (sisa < 0) return reply('Member itu tidak punya warning aktif.');
       return reply(`✅ Satu warning @${target.split('@')[0]} dicabut. Sisa: ${sisa}.`);
     }

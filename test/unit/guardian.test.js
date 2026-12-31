@@ -156,9 +156,9 @@ test('warning manual: tambah, lihat, cabut, kedaluwarsa otomatis', () => {
   assert.equal(guardian.addWarning(chat, target, { by: 'admin@s.whatsapp.net', reason: 'spam', now }), 1);
   assert.equal(guardian.addWarning(chat, target, { by: 'admin@s.whatsapp.net', reason: 'toxic', now }), 2);
   assert.equal(guardian.listWarnings(chat, target, now).length, 2);
-  assert.equal(guardian.removeWarning(chat, target, now), 1);
-  assert.equal(guardian.removeWarning(chat, target, now), 0);
-  assert.equal(guardian.removeWarning(chat, target, now), -1);
+  assert.equal(guardian.removeWarning(chat, target, { now }), 1);
+  assert.equal(guardian.removeWarning(chat, target, { now }), 0);
+  assert.equal(guardian.removeWarning(chat, target, { now }), -1);
 
   guardian.addWarning(chat, target, { by: 'admin@s.whatsapp.net', reason: 'lagi', now });
   const delapanHari = now + 8 * 86_400_000;

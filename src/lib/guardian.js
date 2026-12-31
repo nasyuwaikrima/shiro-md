@@ -16,8 +16,10 @@
 import { GUARDIAN_DB } from '../paths.js';
 import { JsonStore } from '../infrastructure/storage/json-store.js';
 import { getGroupConfig, resolveGroupOrg } from './organization.js';
-import { isPremiumGroup } from './groups.js';
+import { isPremiumGroup, parsePunishment } from './groups.js';
 import { recordIncident } from './incidents.js';
+
+export { parsePunishment };
 
 const WARN_TTL = 7 * 24 * 3600_000;
 const MUTE_DURATION = 60 * 60_000;
@@ -49,22 +51,6 @@ const targetKey = (jid) => {
   const digit = s.replace(/[^0-9]/g, '');
   return digit ? `${digit}@s.whatsapp.net` : s;
 };
-
-/** Parse ".setpunishment warn:1 mute:3 kick:5" → objek atau null. */
-export function parsePunishment(input) {
-  const tokens = String(input || '').trim().split(/\s+/).filter(Boolean);
-  if (!tokens.length) return null;
-  const out = { ...DEFAULT_PUNISHMENT };
-  for (const t of tokens) {
-    const m = t.match(/^(warn|mute|kick):(\d+)$/i);
-    if (!m) return null;
-    const n = Number(m[2]);
-    if (!Number.isInteger(n) || n < 1) return null;
-    out[m[1].toLowerCase()] = n;
-  }
-  if (out.warn > out.mute || out.mute > out.kick) return null;
-  return out;
-}
 
 /** Guardian aktif untuk grup ini? (Group Pro atau terdaftar organisasi) */
 export function guardianActive(chat) {
@@ -138,7 +124,7 @@ export function addWarning(chat, target, { by = 'admin', reason = '-', now = Dat
 }
 
 /** Hapus satu warning aktif terbaru. Return count tersisa atau -1 bila kosong. */
-export function removeWarning(chat, target, now = Date.now()) {
+export function removeWarning(chat, target, { by = 'admin', now = Date.now() } = {}) {
   const jid = targetKey(target);
   const alive = purgeWarnings(chat, jid, now);
   if (!alive.length) return -1;
@@ -146,7 +132,13 @@ export function removeWarning(chat, target, now = Date.now()) {
   if (alive.length) db.warnings[chat][jid] = alive;
   else delete db.warnings[chat]?.[jid];
   save();
-  recordIncident({ type: 'unwarn', chat, target: jid, detail: `sisa warning ${alive.length}` });
+  recordIncident({
+    type: 'unwarn',
+    chat,
+    actor: key(by),
+    target: jid,
+    detail: `sisa warning ${alive.length}`,
+  });
   return alive.length;
 }
 
@@ -246,13 +238,19 @@ export function banMember(chat, target, { by = 'admin', reason = '-', now = Date
   return record;
 }
 
-export function unbanMember(chat, target) {
+export function unbanMember(chat, target, { by = 'admin' } = {}) {
   const jid = targetKey(target);
   if (!db.bans[chat]?.[jid]) return false;
   delete db.bans[chat][jid];
   if (!Object.keys(db.bans[chat]).length) delete db.bans[chat];
   save();
-  recordIncident({ type: 'gunban', chat, target: jid, detail: 'ban internal dicabut' });
+  recordIncident({
+    type: 'gunban',
+    chat,
+    actor: key(by),
+    target: jid,
+    detail: 'ban internal dicabut',
+  });
   return true;
 }
 
@@ -427,7 +425,7 @@ function processViolation(chat, sender, violation, policy, now, explicitTarget) 
   recordIncident({
     type: violation.type,
     chat,
-    actor: jid,
+    actor: 'guardian',
     target: jid,
     detail: `${violation.reason} — pelanggaran ke-${count} → ${action}`,
   });

@@ -25,6 +25,7 @@ import { effectiveBotMode } from './lib/groups.js';
 import { hasEntitlement } from './lib/subscription.js';
 import { isQuietHours, resolveGroupOrg } from './lib/organization.js';
 import { can as canPermission } from './lib/permissions.js';
+import { isNewMemberRestricted } from './lib/entry-security.js';
 import {
   evaluate as evaluateGuardian,
   guardianActive,
@@ -479,6 +480,22 @@ export default async function handler(sock, m) {
               `Alasan: ${mute?.reason || '-'}`,
           ).catch(() => {});
         }
+        return true;
+      }
+
+      // ---- New member restriction (M8): member baru belum verified /
+      // masih dalam masa restrict tidak bisa memakai command SHIRO. ----
+      if (
+        isRealCommand &&
+        isGroup &&
+        !isOwner &&
+        !isAdmins &&
+        isNewMemberRestricted(m.chat, senderPn || m.sender)
+      ) {
+        await endFeedback(ctx, false);
+        await reply(
+          '⏳ Kamu member baru di grup ini. Tunggu verifikasi admin dulu sebelum memakai command.',
+        ).catch(() => {});
         return true;
       }
 
