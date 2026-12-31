@@ -12,6 +12,8 @@ import { thumbnail } from '../config.js';
 import { state } from '../state.js';
 import { getGroupConfig, isQuietHours } from './organization.js';
 import { processJoinEvent, jidOf } from './entry-security.js';
+import { guardianActive } from './guardian.js';
+import { recordMembership } from './analytics-store.js';
 import { AlertMessage } from './alert.js';
 import { box } from './style.js';
 import { createLogger } from '../infrastructure/logger/logger.js';
@@ -38,6 +40,11 @@ export default async function GroupParticipants(conn, { id, participants, action
       header = (await conn.profilePictureUrl(id, 'image')) || thumbnail;
     } catch {
       // grup tanpa foto / API menolak — pakai banner bot
+    }
+
+    // Analitik agregat (M10): hanya grup aktif, angka saja tanpa identitas.
+    if ((action === 'add' || action === 'remove') && jids.length && guardianActive(id)) {
+      recordMembership(id, action === 'add' ? 'join' : 'leave', { count: jids.length });
     }
 
     // Entry Security (M8): audit join/leave + anti-raid/cooldown/verifikasi.

@@ -274,15 +274,43 @@ export async function renderAllMenu(ctx) {
 
   for (let i = 0; i < entries.length; i++) {
     const { cat, meta, items } = entries[i];
-    const lines = items.map((it) => `◉ .${it.cmd} ${marksOf(it)}`.trimEnd());
+    const tokens = items.map((it) => `◉ .${it.cmd} ${marksOf(it)}`.trimEnd());
+    let lines = tokens;
+    // Kategori besar: beberapa command per baris supaya body tetap muat
+    // batas kartu WhatsApp (1024) tanpa membuang fitur.
+    const packed = () => {
+      const out = [];
+      for (const token of tokens) {
+        const last = out[out.length - 1];
+        if (last && last.length + token.length + 2 <= 52) out[out.length - 1] = `${last}  ${token}`;
+        else out.push(token);
+      }
+      return out;
+    };
+    if (tokens.join('\n').length > 620) lines = packed();
     const legend = markSummary(items);
-    const body = [
+    let body = [
       box(meta.label, lines),
       `${items.length} fitur · kategori ${i + 1}/${entries.length}`,
       legend ? `Penanda: ${legend}` : null,
     ]
       .filter(Boolean)
       .join('\n\n');
+    if (body.length >= 1000) {
+      lines = [];
+      for (const token of tokens) {
+        const last = lines[lines.length - 1];
+        if (last && last.length + token.length + 2 <= 90) lines[lines.length - 1] = `${last}  ${token}`;
+        else lines.push(token);
+      }
+      body = [
+        box(meta.label, lines),
+        `${items.length} fitur · kategori ${i + 1}/${entries.length}`,
+        legend ? `Penanda: ${legend}` : null,
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+    }
 
     cards.push({
       header: await categoryHeader(

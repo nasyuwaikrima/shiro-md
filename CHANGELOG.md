@@ -77,6 +77,24 @@ Semua rilis penting dicatat di file ini. Format mengikuti
   (`claimedBy` di record subscription) + sekali per grup (anti-farming);
   lewat order diblokir fail-closed. Tombol etalase grup:
   🎁 Trial Grup 7 Hari / 👥 Group Pro / 🎁 Trial 3 Hari (per nomor).
+- **SHIRO Group Control — M10: Advanced Analytics**:
+  - **Agregat harian per grup** di `data/analytics.json`: jumlah pesan,
+    command, join/leave, insiden per tipe, histogram jam WIB. Direkam
+    hanya untuk grup aktif (premium/organisasi) — **tanpa isi pesan,
+    nama, nomor, atau ID member**; retensi **90 hari** dibersihkan
+    sweeper (`sweepAnalytics`). Tidak ada backfill/rekayasa data historis
+    sebelum pencatatan dimulai.
+  - **`.analytics [7d|30d|90d]`** (alias `.insight`): pesan, command,
+    hari aktif, pertumbuhan member (+join/-leave/net), insiden moderasi
+    per 100 pesan + rincian tipe, jam sibuk WIB, pembanding periode
+    sebelumnya (null bila periode pembanding belum tercakup), risiko
+    member tertinggi. Gate Group Pro/organisasi.
+  - **`.analytics trend [durasi]`**: deret harian sejak pencatatan
+    pertama — hari sebelum data ada tidak dikarang.
+  - **Insiden terhitung otomatis** dari `recordIncident` (hanya angka +
+    tipe, detail/aktor/target tidak disalin ke analytics.json); hook
+    pesan & command di handler, hook join/leave di participants;
+    `.allmenu` memadatkan kategori panjang agar tetap muat batas kartu.
 - **SHIRO Group Control — M9: Policy Management**:
   - **Template kebijakan** `.policy templates` / `.policy show`:
     6 template tervalidasi (community-standard, gaming-community,
