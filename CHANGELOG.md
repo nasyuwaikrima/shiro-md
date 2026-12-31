@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **FAQ auto-reply (`.faq`)**: admin grup premium bisa menyimpan pasangan
+  kata kunci dan jawaban (`faq { enabled, items }` di groups.json, cap 50
+  entri × 60/500 karakter), ikut backup/restore grup. Pencocokan utuh per
+  kata, case-insensitive, frasa terpanjang menang. Handler membalas pesan
+  grup non-command saat FAQ aktif. Command: `.faq on|off|add|del|list|clear`.
 - **Kalkulator premium (`.hitung`)**: `zakat`, `cicilan`, `bmi`, dan
   `diskon` lewat `src/lib/premium-calc.js` (tanpa jaringan). Khusus
   pengguna premium/owner; ekspresi matematika biasa tetap gratis. Parser

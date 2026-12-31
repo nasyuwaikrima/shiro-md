@@ -27,6 +27,11 @@ import {
   getWordFilter,
   WORDFILTER_MAX_WORDS,
   WORDFILTER_MAX_LEN,
+  setFaq,
+  getFaq,
+  FAQ_MAX_ITEMS,
+  FAQ_MAX_KEY,
+  FAQ_MAX_ANSWER,
   getAfkStatus,
   setAfkStatus,
   clearAfkStatus,
@@ -728,6 +733,105 @@ export async function handle(ctx) {
       }
 
       return reply(`Perintah tidak dikenal.\n${helpWordfilter}`);
+    }
+
+    // ================= FAQ AUTO-REPLY =================
+    case 'faq': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'FAQ auto-reply');
+
+      const sub = (args[0] || '').toLowerCase();
+      const sisa = args.slice(1).join(' ').trim();
+      const helpFaq =
+        'Format:\n' +
+        '◉ .faq on | off — nyalakan/matikan auto-reply\n' +
+        '◉ .faq add <kata> | <jawaban> — contoh: .faq add jam buka | Buka 08.00–20.00\n' +
+        '◉ .faq del <kata>\n' +
+        '◉ .faq list | clear\n' +
+        'Pencocokan utuh per kata, tidak peka huruf besar.';
+
+      if (!sub || sub === 'status' || sub === 'bantuan' || sub === 'help') {
+        const faq = getFaq(m.chat);
+        return reply(
+          `FAQ auto-reply: *${faq.enabled ? 'ON' : 'OFF'}* — ${faq.items.length}/${FAQ_MAX_ITEMS} entri.\n\n` +
+            helpFaq,
+        );
+      }
+
+      if (sub === 'on' || sub === 'off') {
+        setFaq(m.chat, { enabled: sub === 'on' });
+        return reply(sub === 'on' ? '✅ FAQ auto-reply ON.' : '❌ FAQ auto-reply OFF.');
+      }
+
+      if (sub === 'list') {
+        const faq = getFaq(m.chat);
+        if (!faq.items.length) {
+          return reply('Daftar FAQ masih kosong.\nTambah: .faq add <kata> | <jawaban>');
+        }
+        const tampil = faq.items.slice(0, 20);
+        const sisaTeks = faq.items.length > tampil.length
+          ? `\n… dan ${faq.items.length - tampil.length} entri lain`
+          : '';
+        return reply(
+          `📝 FAQ (${faq.items.length}/${FAQ_MAX_ITEMS}):\n` +
+            tampil.map((it, i) => `${i + 1}. ${it.key} → ${it.answer}`).join('\n') +
+            sisaTeks,
+        );
+      }
+
+      if (sub === 'clear') {
+        setFaq(m.chat, { items: [] });
+        return reply('🗑️ Daftar FAQ dikosongkan.');
+      }
+
+      if (sub === 'add') {
+        const pisah = sisa.indexOf('|');
+        if (pisah < 0) {
+          return reply('Format: .faq add <kata> | <jawaban>\nContoh: .faq add jam buka | Buka 08.00–20.00');
+        }
+        const kata = sisa.slice(0, pisah).trim().toLowerCase();
+        const jawaban = sisa.slice(pisah + 1).trim();
+        if (!kata || !jawaban) {
+          return reply('Kata dan jawaban tidak boleh kosong.\nContoh: .faq add jam buka | Buka 08.00–20.00');
+        }
+        if (kata.length > FAQ_MAX_KEY) {
+          return reply(`Kata kunci maksimal ${FAQ_MAX_KEY} karakter.`);
+        }
+        if (jawaban.length > FAQ_MAX_ANSWER) {
+          return reply(`Jawaban maksimal ${FAQ_MAX_ANSWER} karakter.`);
+        }
+        const faq = getFaq(m.chat);
+        if (faq.items.some((it) => it.key === kata)) {
+          return reply(`Kata "${kata}" sudah ada. Hapus dulu: .faq del ${kata}`);
+        }
+        if (faq.items.length >= FAQ_MAX_ITEMS) {
+          return reply(`Batas maksimum ${FAQ_MAX_ITEMS} entri.\nHapus dulu: .faq del <kata>`);
+        }
+        const hasil = setFaq(m.chat, {
+          items: [...faq.items, { key: kata, answer: jawaban }],
+        });
+        return reply(
+          `✅ FAQ ditambahkan (${hasil.items.length}/${FAQ_MAX_ITEMS}).\nStatus: *${hasil.enabled ? 'ON' : 'OFF'}*.`,
+        );
+      }
+
+      if (sub === 'del' || sub === 'hapus' || sub === 'remove') {
+        const kata = sisa.toLowerCase();
+        if (!kata) {
+          return reply('Format: .faq del <kata>\nContoh: .faq del jam buka');
+        }
+        const faq = getFaq(m.chat);
+        if (!faq.items.some((it) => it.key === kata)) {
+          return reply(`Kata "${kata}" tidak ada di daftar.\nLihat: .faq list`);
+        }
+        const hasil = setFaq(m.chat, {
+          items: faq.items.filter((it) => it.key !== kata),
+        });
+        return reply(`🗑️ FAQ "${kata}" dihapus. Sisa ${hasil.items.length} entri.`);
+      }
+
+      return reply(`Perintah tidak dikenal.\n${helpFaq}`);
     }
 
     case 'afk': {
