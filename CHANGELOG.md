@@ -6,6 +6,17 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Pengingat berulang (`.ingat`, `.pengingat`)**: `.ingat <menit> <teks>`
+  (sekali jalan), `.ingat ulang <menit> <teks>` (berulang), preset
+  kesehatan `.ingat air|obat|kontrol [menit]`, `.ingat list`, `.ingat
+  hapus <id|semua>`. Tersimpan di data/reminders.json (aman restart),
+  dieksekusi tick 60 detik di index.js. Interval 1-10080 menit, maks 10
+  per chat — memenuhi #110 (minum air & obat) dan #120 (kontrol
+  kesehatan).
+- **Mood tracker (`.mood`)**: catat harian `.mood <1-5> [catatan]`
+  (menimpa catatan hari sama), `.mood status [1-30 hari]` — daftar 7
+  hari, rata-rata, streak baik, tersimpan di data/mood.json (aman
+  restart). Memenuhi #116.
 - **Pencatat target tabungan (`.tabungan`, `.nabung`)**: saldo per
   pengguna tersimpan di data/tabungan.json (aman restart). `.tabungan
   mulai <target> [nama]`, `.tabungan set <jumlah> [catatan]`, `.tabungan

@@ -34,4 +34,6 @@ export const CHAT_STATS_DB = path.join(DATA_DIR, 'chat-stats.json');
 export const SHARED_BLACKLIST_DB = path.join(DATA_DIR, 'shared-blacklist.json');
 export const DZIKIR_DB = path.join(DATA_DIR, 'dzikir.json');
 export const TABUNGAN_DB = path.join(DATA_DIR, 'tabungan.json');
+export const REMINDERS_DB = path.join(DATA_DIR, 'reminders.json');
+export const MOOD_DB = path.join(DATA_DIR, 'mood.json');
 export const SESSION_DB = path.join(SESSION_DIR, 'shiro.db');

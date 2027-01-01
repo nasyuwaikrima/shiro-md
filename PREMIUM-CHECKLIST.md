@@ -10,6 +10,18 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Pengingat minum air/obat & kontrol kesehatan (`.ingat`, `.pengingat`)** — #110 & #120 di katalog
+  - Command: `.ingat <menit> <teks>`, `.ingat ulang <menit> <teks>`, `.ingat air|obat|kontrol [menit]`, `.ingat list`, `.ingat hapus <id|semua>`
+  - Lokasi: `src/lib/pengingat.js`, `src/paths.js` (`REMINDERS_DB`), `src/commands/utility.js`, tick eksekusi di `src/index.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: tersimpan di `data/reminders.json` via JsonStore (aman restart); interval 1-10080 menit; sekali jalan atau berulang; maks 10 per chat; dieksekusi tick 60 detik index.js lewat `runDuePengingat()`
+  - Test: `test/unit/pengingat-mood.test.js` (7 test gabungan dengan .mood)
+- [x] **Mood tracker (`.mood`)** — #116 di katalog
+  - Command: `.mood <1-5> [catatan]` (timpa catatan hari sama), `.mood status [1-30 hari]`
+  - Lokasi: `src/lib/mood.js`, `src/paths.js` (`MOOD_DB`), `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: tersimpan di `data/mood.json` (maks 90 hari); ringkasan 7 hari default, rata-rata, streak baik (level ≥4), tanggal WIB
+  - Test: `test/unit/pengingat-mood.test.js`
 - [x] **Pencatat target tabungan (`.tabungan`, `.nabung`)** — #82 di katalog
   - Command: `.tabungan mulai <target> [nama]`, `.tabungan set <jumlah> [catatan]`, `.tabungan tarik <jumlah> [catatan]`, `.tabungan status`, `.tabungan reset`; alias `.nabung`
   - Lokasi: `src/lib/tabungan.js`, `src/paths.js` (`TABUNGAN_DB`), `src/commands/utility.js`
@@ -306,7 +318,7 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
 ## Status verifikasi
 
-- `npm test`: 734/734 lulus (1 Jan 2027)
+- `npm test`: 742/742 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -322,4 +334,5 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #171 (toolkit PDF), #172 (toolkit gambar), #173 (splitbill/hpp/investasi),
   #174 (rundown & surat), #175 (kartu generator), #176 (dzikir counter),
   #177 (ASCII art), #178 (PPh/PPN/THR), #179 (CSV), #180 (sitasi),
-  #181 (tic-tac-toe), #182 (palet warna), #183 (tabungan)
+  #181 (tic-tac-toe), #182 (palet warna), #183 (tabungan), #184 (pengingat),
+  #185 (mood tracker)

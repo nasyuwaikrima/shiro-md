@@ -231,6 +231,20 @@ import {
   formatTabungan,
 } from '../lib/tabungan.js';
 import {
+  REMINDER_MAX_MENIT,
+  PRESET_PENGINGAT,
+  tambahPengingat,
+  listPengingat,
+  hapusPengingat,
+  formatListPengingat,
+} from '../lib/pengingat.js';
+import {
+  MOOD_MAX_CATATAN,
+  catatMood,
+  ringkasanMood,
+  formatMood,
+} from '../lib/mood.js';
+import {
   csvToJson,
   formatCsvResult,
 } from '../lib/csv-json.js';
@@ -2208,6 +2222,109 @@ export async function handle(ctx) {
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }
+    }
+
+    // ================= PENGINGAT BERULANG =================
+    case 'ingat':
+    case 'pengingat': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Pengingat khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      const preset = PRESET_PENGINGAT[sub];
+      try {
+        if (sub === 'list' || sub === 'daftar' || !sub) {
+          return reply(formatListPengingat(listPengingat(m.chat)));
+        }
+        if (sub === 'hapus' || sub === 'del') {
+          const target = (args[1] || '').toLowerCase();
+          const ada = hapusPengingat(m.chat, target === 'semua' ? null : target || null);
+          return reply(ada ? 'Pengingat dihapus.' : 'Pengingat tidak ditemukan.');
+        }
+        if (preset) {
+          const menit = args[1] ? Number(parseAngka(args[1])) : preset.intervalMenit;
+          const rec = tambahPengingat({
+            chat: m.chat,
+            userId: m.sender,
+            teks: preset.teks,
+            intervalMenit: menit,
+            berulang: true,
+          });
+          return reply(
+            `⏰ *Pengingat ${sub} dibuat* — berulang tiap ${rec.intervalMenit} menit.\n` +
+              `Teks: ${rec.teks}\nID: \`${rec.id}\` · Hapus: .ingat hapus ${rec.id}`,
+          );
+        }
+        if (sub === 'bantuan' || sub === 'help') {
+          return reply(
+            'Format:\n' +
+              '◉ .ingat <menit> <teks> — pengingat sekali\n' +
+              '◉ .ingat ulang <menit> <teks> — berulang\n' +
+            `◉ .ingat air|obat|kontrol [menit] — preset kesehatan\n` +
+              `◉ .ingat list · .ingat hapus <id|semua>\n` +
+              `Interval 1-${REMINDER_MAX_MENIT} menit · maks 10 per chat`,
+          );
+        }
+        const berulang = sub === 'ulang' || sub === 'repeat';
+        const menitToken = berulang ? args[1] : args[0];
+        const teks = (berulang ? args.slice(2) : args.slice(1)).join(' ').trim();
+        const rec = tambahPengingat({
+          chat: m.chat,
+          userId: m.sender,
+          teks,
+          intervalMenit: parseAngka(menitToken),
+          berulang,
+        });
+        return reply(
+          `⏰ *Pengingat dibuat* — ${berulang ? `berulang tiap ${rec.intervalMenit} menit` : `sekali pada ±${rec.intervalMenit} menit lagi`}.\n` +
+            `Teks: ${rec.teks}\nID: \`${rec.id}\` · Hapus: .ingat hapus ${rec.id}`,
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= MOOD TRACKER =================
+    case 'mood': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Mood tracker khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'bantuan' || sub === 'help') {
+        return reply(
+          'Format:\n' +
+            '◉ .mood <1-5> [catatan] — catat hari ini (1 berat, 5 ceria)\n' +
+            '◉ .mood status [hari 1-30] — ringkasan\n' +
+            'Contoh: .mood 4 hari produktif',
+        );
+      }
+      if (/^[1-5]$/.test(sub)) {
+        const entry = catatMood(id, {
+          level: Number(sub),
+          catatan: args.slice(1).join(' '),
+        });
+        return reply(
+          `${entry.emoji} *Mood tercatat — ${entry.label}*\n` +
+            `◉ Tanggal: ${entry.tanggal}\n` +
+            (entry.catatan ? `◉ Catatan: ${entry.catatan}\n` : '') +
+            '\nRingkasan: .mood status',
+        );
+      }
+      if (/^\d+$/.test(sub)) {
+        return reply('❌ Level mood harus angka 1-5.');
+      }
+      const hariToken = sub === 'status' || !sub ? args[1] : sub;
+      const r = ringkasanMood(id, { hari: parseAngka(hariToken || 7) });
+      return reply(formatMood(r));
     }
 
     // ================= WORD COUNTER & KETERBACAAN =================
