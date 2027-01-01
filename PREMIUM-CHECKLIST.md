@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Bank soal latihan sekolah (`.soal`, `.latihan`)** — #96 di katalog
+  - Command: `.soal`, `.soal <jenjang> [mapel]`, `.soal jawab <A-D|teks>`, `.soal batal`, `.soal list`, `.soal bantuan`; alias `.latihan`
+  - Lokasi: `src/lib/soal.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: data tanam 28 soal pilihan ganda (SD/SMP/SMA × matematika/ipa/ips/bahasa) dengan kunci + penjelasan; sesi per chat TTL 10 menit; jawaban diterima huruf/angka/teks opsi
+  - Test: `test/unit/soal.test.js` (6 test)
 - [x] **Transliterasi Latin → Hijaiyah (`.hijaiyah`)** — #101 di katalog
   - Command: `.hijaiyah <teks>`, `.hijaiyah peta`, `.hijaiyah bantuan`; alias `.arab`
   - Lokasi: `src/lib/hijaiyah.js`, `src/commands/utility.js`
@@ -182,11 +188,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Bank soal latihan sekolah (#96)
+- [ ] Kamus sinonim/antonim lokal (#56 — KBBI scrape; alternatif bank tanam)
 
 ## Status verifikasi
 
-- `npm test`: 634/634 lulus (1 Jan 2027)
+- `npm test`: 640/640 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -197,4 +203,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #155 (kamus peribahasa), #156 (nama bayi), #157 (kalori/TDEE),
   #158 (air & tidur), #159 (tekanan darah), #160 (subur & kehamilan),
   #161 (imunisasi anak), #162 (sains anak), #163 (pomodoro & stopwatch),
-  #164 (hijaiyah)
+  #164 (hijaiyah), #165 (bank soal)

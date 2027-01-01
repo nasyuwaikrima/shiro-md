@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Bank soal latihan sekolah (`.soal`, `.latihan`)**: 28 soal pilihan
+  ganda data tanam untuk SD/SMP/SMA per mapel (matematika, IPA, IPS,
+  bahasa) dengan kunci dan penjelasan. `.soal <jenjang> [mapel]` mulai
+  sesi kuis 10 menit per chat, `.soal jawab <A-D|teks>` menilai dengan
+  penjelasan, `.soal list` menampilkan kategori.
 - **Transliterasi Latin → Hijaiyah (`.hijaiyah`)**: huruf Arab dengan
   harakat (fathah/kasrah/dhammah), sukun untuk konsonan akhir, digraf
   kh/sy/ng/ny, huruf khas p/g/v (پ غ ڤ), dan angka Arab-Indi.
