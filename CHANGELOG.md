@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Timer Pomodoro & stopwatch (`.pomodoro`, `.stopwatch`)**: sesi di
+  memori per chat. `.pomodoro mulai [fokus 1-120] [istirahat 1-30]`
+  (default 25/5) dengan fase maju otomatis fokus → istirahat → selesai,
+  plus `.pomodoro status` dan `.pomodoro stop`. `.stopwatch mulai/status/
+  stop/batal` menampilkan durasi berjalan dan hasil akhir.
 - **Eksperimen sains anak (`.sains`)**: data tanam 8 eksperimen rumahan
   dari 4 kategori (fisika, kimia, biologi, udara & cuaca) lengkap dengan
   bahan, langkah bernomor, penjelasan "kenapa bisa", dan catatan aman.

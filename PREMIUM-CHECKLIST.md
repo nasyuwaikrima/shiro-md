@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Timer Pomodoro & stopwatch (`.pomodoro`, `.stopwatch`)** — #106 di katalog
+  - Command: `.pomodoro mulai [fokus] [istirahat]`, `.pomodoro status`, `.pomodoro stop`; `.stopwatch mulai/status/stop/batal`
+  - Lokasi: `src/lib/pomodoro.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: sesi di memori per chat (pomodoro & stopwatch terpisah); fase pomodoro maju otomatis fokus → istirahat → selesai lalu sesi dihapus; rentang fokus 1-120, istirahat 1-30 menit; formatDurasi jam/menit/detik
+  - Test: `test/unit/pomodoro.test.js` (7 test)
 - [x] **Eksperimen sains anak (`.sains`)** — #105 di katalog
   - Command: `.sains`, `.sains <kategori>`, `.sains list`, `.sains bantuan`; alias `.eksperimen`
   - Lokasi: `src/lib/sains-anak.js`, `src/commands/utility.js`
@@ -170,11 +176,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Timer Pomodoro & stopwatch (#106)
+- [ ] Pembuat daftar pustaka/sitasi (#107 — butuh Crossref; alternatif format manual)
 
 ## Status verifikasi
 
-- `npm test`: 621/621 lulus (1 Jan 2027)
+- `npm test`: 628/628 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -184,4 +190,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #152 (aksara Jawa/Sunda), #153 (ringkasan teks), #154 (pantun & puisi),
   #155 (kamus peribahasa), #156 (nama bayi), #157 (kalori/TDEE),
   #158 (air & tidur), #159 (tekanan darah), #160 (subur & kehamilan),
-  #161 (imunisasi anak), #162 (sains anak)
+  #161 (imunisasi anak), #162 (sains anak), #163 (pomodoro & stopwatch)
