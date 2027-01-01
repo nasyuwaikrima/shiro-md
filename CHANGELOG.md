@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Kalkulator keuangan tambahan (`.hitung`)**: tiga subcommand baru —
+  `.hitung splitbill <total> <orang> [pembulatan]` (patungan dengan
+  pembulatan ke atas), `.hitung hpp <modal/unit> <biaya/unit> [margin%]`
+  (HPP + harga jual + laba per unit UMKM), dan `.hitung investasi
+  <setoran_awal> <setoran_bulanan> <bunga%> <bulan>` (bunga majemuk).
 - **Toolkit gambar (`.gambar`, `.imgtool`)**: proses gambar via sharp,
   lokal tanpa jaringan. Kirim/quote gambar lalu `.gambar resize <lebar>
   [tinggi]`, `.gambar crop <lebar> <tinggi>`, `.gambar compress [kualitas

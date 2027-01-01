@@ -13,6 +13,9 @@ import {
   cicilan,
   bmi,
   diskon,
+  splitBill,
+  hppMargin,
+  investasiMajemuk,
   ZAKAT_NISAB_DEFAULT,
 } from '../lib/premium-calc.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
@@ -259,13 +262,16 @@ function formatRupiah(n) {
   return `Rp ${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
 }
 
-const HITUNG_PREMIUM = new Set(['zakat', 'cicilan', 'bmi', 'diskon']);
+const HITUNG_PREMIUM = new Set(['zakat', 'cicilan', 'bmi', 'diskon', 'splitbill', 'hpp', 'investasi']);
 
 const HITUNG_HELP = {
   zakat: 'Format: .hitung zakat <harta>\nContoh: .hitung zakat 100000000',
   cicilan: 'Format: .hitung cicilan <pokok> <bunga%> <tenor_bulan>\nContoh: .hitung cicilan 10000000 12 12',
   bmi: 'Format: .hitung bmi <berat_kg> <tinggi_cm>\nContoh: .hitung bmi 70 175',
   diskon: 'Format: .hitung diskon <harga> <diskon%>\nContoh: .hitung diskon 200000 15',
+  splitbill: 'Format: .hitung splitbill <total> <orang> [pembulatan]\nContoh: .hitung splitbill 250000 4 1000',
+  hpp: 'Format: .hitung hpp <modal/unit> <biaya/unit> [margin%]\nContoh: .hitung hpp 15000 5000 30',
+  investasi: 'Format: .hitung investasi <setoran_awal> <setoran_bulanan> <bunga%_tahun> <bulan>\nContoh: .hitung investasi 500000 200000 6 24',
 };
 
 function generatePassword(length = 16) {
@@ -387,6 +393,47 @@ export async function handle(ctx) {
               `◉ Per bulan   : ${formatRupiah(c.perBulan)}`,
               `◉ Total bayar : ${formatRupiah(c.totalBayar)}`,
               `◉ Total bunga : ${formatRupiah(c.totalBunga)}`,
+            ];
+          } else if (jenis === 'splitbill') {
+            if (arg.length < 2 || angka.slice(0, 2).some((n) => !Number.isFinite(n))) {
+              return reply(HITUNG_HELP.splitbill);
+            }
+            const s = splitBill(angka[0], angka[1], { pembulatan: angka[2] ?? 0 });
+            judul = '🧮 Split Bill';
+            baris = [
+              `◉ Total    : ${formatRupiah(s.total)}`,
+              `◉ Orang    : ${s.orang}`,
+              `◉ Pembulatan: ${s.pembulatan ? `ke ${formatRupiah(s.pembulatan)}` : 'tanpa'}`,
+              `◉ Per orang: ${formatRupiah(s.perOrang)}`,
+              `◉ Terkumpul: ${formatRupiah(s.kumpul)} (sisa ${formatRupiah(s.sisa)})`,
+            ];
+          } else if (jenis === 'hpp') {
+            if (arg.length < 2 || angka.slice(0, 2).some((n) => !Number.isFinite(n))) {
+              return reply(HITUNG_HELP.hpp);
+            }
+            const h = hppMargin(angka[0], angka[1], { margin: angka[2] ?? 30 });
+            judul = '🧮 HPP & Margin';
+            baris = [
+              `◉ Modal/unit : ${formatRupiah(h.modalPerUnit)}`,
+              `◉ Biaya/unit : ${formatRupiah(h.biayaPerUnit)}`,
+              `◉ HPP        : ${formatRupiah(h.hpp)}`,
+              `◉ Margin     : ${h.margin}%`,
+              `◉ Harga jual : ${formatRupiah(h.hargaJual)}`,
+              `◉ Laba/unit  : ${formatRupiah(h.laba)}`,
+            ];
+          } else if (jenis === 'investasi') {
+            if (arg.length < 4 || angka.slice(0, 4).some((n) => !Number.isFinite(n))) {
+              return reply(HITUNG_HELP.investasi);
+            }
+            const inv = investasiMajemuk(angka[0], angka[1], angka[2], angka[3]);
+            judul = '🧮 Simulasi Investasi';
+            baris = [
+              `◉ Setoran awal  : ${formatRupiah(inv.setoranAwal)}`,
+              `◉ Bulanan       : ${formatRupiah(inv.setoranBulanan)}`,
+              `◉ Bunga/tahun   : ${inv.bungaPersenTahun}% × ${inv.bulan} bulan`,
+              `◉ Total setoran : ${formatRupiah(inv.totalSetoran)}`,
+              `◉ Saldo akhir   : ${formatRupiah(inv.saldoAkhir)}`,
+              `◉ Total bunga   : ${formatRupiah(inv.totalBunga)}`,
             ];
           } else if (jenis === 'bmi') {
             if (arg.length < 2 || angka.slice(0, 2).some((n) => !Number.isFinite(n))) {
