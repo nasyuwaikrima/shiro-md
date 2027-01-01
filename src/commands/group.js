@@ -126,6 +126,48 @@ import {
   formatNamaGrup,
   NAMA_GRUP_JENIS,
 } from '../lib/komunitas.js';
+import { parseAngka } from '../lib/premium-calc.js';
+import {
+  rsvpBuat,
+  rsvpSet,
+  rsvpRekap,
+  rsvpTutup,
+  pollingBuat,
+  pollingPilih,
+  pollingRekap,
+  pollingTutup,
+  ulangSet,
+  ulangBerikutnya,
+  ulangList,
+  ulangHapus,
+  tamuAdd,
+  tamuRsvp,
+  tamuRekap,
+  tamuCari,
+  undanganTeks,
+  bagiKelompok,
+  undian,
+  kasKomunitasCatat,
+  kasKomunitasSaldo,
+  kasKomunitasRekap,
+  barangAdd,
+  barangPinjam,
+  barangKembali,
+  barangList,
+  barangHapus,
+  pertumbuhanCatat,
+  pertumbuhanLaporan,
+  formatRsvpRekap,
+  formatPollingRekap,
+  formatUlangList,
+  formatTamuRekap,
+  formatBagiKelompok,
+  formatUndian,
+  formatKasKomunitasSaldo,
+  formatKasKomunitasRekap,
+  formatBarangList,
+  formatPertumbuhan,
+} from '../lib/event.js';
 import {
   addSharedBan,
   getSharedBan,
@@ -1597,6 +1639,227 @@ export async function handle(ctx) {
         const [jenis, ...tema] = isi.split(/\s+/);
         const ide = namaGrupIde(jenis, tema.join(' ') || '');
         return reply(formatNamaGrup(ide, jenis));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= EVENT KOMUNITAS =================
+    case 'rsvp': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'RSVP event');
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'buat') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          const [nama, tanggal, tempat] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = rsvpBuat(m.chat, { nama, tanggal, tempat: tempat || undefined });
+          return reply(`📅 *Event \`${r.id}\` dibuat*\n◉ ${r.nama}${r.tanggal ? ` · ${r.tanggal}` : ''}${r.tempat ? ` · ${r.tempat}` : ''}\nKonfirmasi: .rsvp hadir|ragu|tidak`);
+        }
+        if (['hadir', 'ragu', 'tidak'].includes(sub)) {
+          const nomor = (ctx.senderPn || m.sender || '').replace(/[^0-9]/g, '');
+          const r = rsvpSet(m.chat, nomor, sub);
+          return reply(`✅ ${nomor} → *${sub}*`);
+        }
+        if (sub === 'tutup') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          const r = rsvpTutup(m.chat);
+          const peserta = Object.values(r.peserta || {});
+          const hadir = peserta.filter((p) => p.status === 'hadir').length;
+          const ragu = peserta.filter((p) => p.status === 'ragu').length;
+          return reply(`📁 Event ditutup. Hadir: ${hadir} · ragu: ${ragu} · tidak: ${peserta.length - hadir - ragu}`);
+        }
+        return reply(formatRsvpRekap(rsvpRekap(m.chat)));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'polling': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Polling jadwal');
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'buat') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          const [judul, ...opsi] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const p = pollingBuat(m.chat, { judul, opsi });
+          return reply(`🗳️ *Polling \`${p.id}\`: ${p.judul}*\n${p.opsi.map((o, i) => `${i + 1}. ${o}`).join('\n')}\n\nPilih: .polling <nomor>`);
+        }
+        if (sub === 'tutup') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          const p = pollingTutup(m.chat);
+          return reply(`📁 Polling ditutup.`);
+        }
+        if (/^[1-9]\d*$/.test(sub)) {
+          const nomor = (ctx.senderPn || m.sender || '').replace(/[^0-9]/g, '');
+          const r = pollingPilih(m.chat, nomor, parseAngka(sub) ?? 0);
+          return reply(`🗳️ ${nomor} memilih *${r.pilihan}*${r.ganti ? ' (diperbarui)' : ''}`);
+        }
+        return reply(formatPollingRekap(pollingRekap(m.chat)));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'ulang': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Pengingat berulang');
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'set') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          const [nama, pola, jam, hari, tgl] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = ulangSet(m.chat, {
+            nama, pola, jam,
+            hari: hari ? parseAngka(hari) : undefined,
+            tgl: tgl ? parseAngka(tgl) : undefined,
+          });
+          const ts = ulangBerikutnya(m.chat, r.id);
+          return reply(`🔁 *${r.nama}* (${r.pola} · ${r.jam}) disimpan.\nID: \`${r.id}\`${ts ? ` · Berikutnya: ${new Date(ts).toISOString().slice(0, 16).replace('T', ' ')} WIB` : ''}`);
+        }
+        if (sub === 'hapus') {
+          return reply(ulangHapus(m.chat, args[1] || '') ? 'Pengingat dihapus.' : 'Tidak ditemukan.');
+        }
+        if (sub === 'cek') {
+          const ts = ulangBerikutnya(m.chat, args[1] || '');
+          return reply(ts ? `⏰ Berikutnya: ${new Date(ts).toISOString().slice(0, 16).replace('T', ' ')} WIB` : 'Tidak ditemukan.');
+        }
+        const list = ulangList(m.chat);
+        return reply(list.length ? formatUlangList(list) : 'Belum ada pengingat berulang.\nSet: .ulang set <nama>|<harian|mingguan|bulanan>|<HH:mm>[|<hari 1-7>|<tgl 1-28>]');
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'tamu': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Daftar tamu');
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'add') {
+          const [nama, kategori, undangan] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = tamuAdd(m.chat, { nama, kategori: kategori || undefined, undangan: undangan || undefined });
+          return reply(`👥 *${r.nama}* masuk daftar tamu (${r.kategori || 'umum'}).`);
+        }
+        if (sub === 'rsvp') {
+          const [nama, status] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = /** @type {Record<string, any>} */ (tamuRsvp(m.chat, nama || '', status || 'hadir'));
+          return reply(`✅ *${r.nama}* → ${r.rsvp || status || 'hadir'}`);
+        }
+        if (sub === 'cari') {
+          const hasil = tamuCari(m.chat, args[1] || '');
+          return reply(`${formatTamuRekap(tamuRekap(m.chat))}\n\n${hasil.map((t) => `◉ ${t.nama} [${t.kategori}]`).join('\n')}`);
+        }
+        return reply(formatTamuRekap(tamuRekap(m.chat)));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'undangan': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Generator undangan');
+      const [jenis, nama1, nama2, tanggal, waktu, tempat, penyelenggara] = (text || '').trim().split('|').map((s) => s.trim());
+      try {
+        return reply(undanganTeks({
+          jenis: jenis || '',
+          nama1: nama1 || '',
+          nama2: nama2 || undefined,
+          tanggal: tanggal || '',
+          waktu: waktu || '',
+          tempat: tempat || undefined,
+          penyelenggara: penyelenggara || undefined,
+        }));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'bagi': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Pembagi kelompok');
+      const jumlah = parseAngka(args[0]) ?? 0;
+      const peserta = args.slice(1).join(' ').split(',').map((s) => s.trim()).filter(Boolean);
+      try {
+        return reply(formatBagiKelompok(bagiKelompok(peserta, jumlah)));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'undian': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Undian pemenang');
+      const jumlah = parseAngka(args[0]) ?? 0;
+      const peserta = args.slice(1).join(' ').split(',').map((s) => s.trim()).filter(Boolean);
+      try {
+        return reply(formatUndian(undian(peserta, jumlah)));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'kask': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Kas komunitas');
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'catat') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          const [jenis, jumlah, ket] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = kasKomunitasCatat(m.chat, { jenis, jumlah: parseAngka(jumlah) ?? 0, keterangan: ket || '' });
+          return reply(`💰 Kas ${r.jenis} Rp ${r.jumlah.toLocaleString('id-ID')} — ${r.keterangan}\nID: \`${r.id}\``);
+        }
+        if (sub === 'saldo') return reply(formatKasKomunitasSaldo(kasKomunitasSaldo(m.chat)));
+        if (sub === 'rekap') return reply(formatKasKomunitasRekap(kasKomunitasRekap(m.chat, { rentang: args[1] || undefined })));
+        return reply('Format: .kask catat <masuk|keluar>|<jumlah>|<ket> · .kask saldo · .kask rekap');
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'pinjam': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Pinjam barang');
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'add') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          const [nama, jumlah] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = barangAdd(m.chat, { nama, jumlah: parseAngka(jumlah) ?? 1 });
+          return reply(`📦 *${r.nama}* × ${r.stok} terdaftar di inventaris.`);
+        }
+        if (sub === 'ambil') {
+          const [nama, jumlah, peminjam] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = /** @type {Record<string, any>} */ (barangPinjam(m.chat, nama || '', parseAngka(jumlah) ?? 1, peminjam || ''));
+          return reply(`📤 *${r.nama || nama}* dipinjam ${jumlah} oleh ${peminjam}`);
+        }
+        if (sub === 'balik') {
+          const [nama, jumlah] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = barangKembali(m.chat, nama || '', parseAngka(jumlah) ?? 1);
+          return reply(`📥 *${r.nama}* dikembalikan ${jumlah}`);
+        }
+        if (sub === 'hapus') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          return reply(barangHapus(m.chat, args[1] || '') ? 'Barang dihapus.' : 'Tidak ditemukan.');
+        }
+        return reply(formatBarangList(barangList(m.chat)));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'pertumbuhan': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Laporan pertumbuhan member');
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'laporan') return reply(formatPertumbuhan(pertumbuhanLaporan(m.chat)));
+        if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+        const [bulan, jumlah] = (text || '').trim().split('|').map((s) => s.trim());
+        const r = pertumbuhanCatat(m.chat, { bulan: bulan || '', jumlahMember: parseAngka(jumlah) ?? 0 });
+        return reply(`📈 Data ${r.bulan}: ${r.jumlahMember} member${r.diperbarui ? ' (diperbarui)' : ''}. Laporan: .pertumbuhan laporan`);
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }

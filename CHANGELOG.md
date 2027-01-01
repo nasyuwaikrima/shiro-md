@@ -6,6 +6,38 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Wave 5 katalog premium — 60 fitur lokal baru** (PR #192):
+  Edukasi & bahasa: kuis PUEBI (`.kbi`, `.jawabkbi` #346), latihan
+  aksara Jawa (`.latihaksara`, `.jawabaksara` #347), kamus Jawa
+  (`.kamujawa` #348), kamus Sunda (`.kamussunda` #349), kamus daerah
+  lain (`.kamudll` #350), peribahasa (`.peribahasa2`,
+  `.jawabperibahasa` #351), olimpiade MTK (`.olim` #352). Pelajaran:
+  ujian SD/SMP/SMA (`.ujian` #353), rumus MTK (`.rumus` #354), fisika
+  + kalkulator (`.fisika` #355), tabel periodik (`.unsur` #356),
+  planet (`.planet` #357), sejarah ID & dunia (`.sejarahid`,
+  `.sejarahdunia` #358-#359). Budaya: kuis ibu kota provinsi
+  (`.provinsi` #360), slang (`.slang` #361), formal↔santai (`.gaya`
+  #362), fabel (`.fabel` #363), TTS mini (`.tts` #364), jadwal
+  pelajaran (`.jadwalpel` #365), adat (`.adat`, `.rumahadat` #393-#394),
+  tradisi (`.tradisi` #395). Sehat: log makan (`.logmakan` #366),
+  lemak pinggang (`.lemak` #367), risiko diabetes (`.diabetes` #368),
+  peregangan & senam (`.senam` #369), jadwal olahraga (`.olahraga2`
+  #370), sleep log (`.sleeplog` #371), MPASI (`.mpasi` #372), tumbuh
+  kembang (`.tumbuh` #373), menyusui (`.menyusui` #374), nutrisi
+  camilan (`.camilan` #375), diet lambung (`.lambung` #376), mental
+  + hotline (`.mental` #377), stop rokok (`.stoprokok` #378), log
+  tensi (`.tekanan` #379), sanitasi (`.sanitasi` #380). Islam: kamus
+  fiqih (`.fiqih` #381), haji/umrah (`.haji` #382), manasik
+  (`.manasik` #383), dzikir pagi-sore (`.wird` #384), Juz Amma
+  (`.juzamma` #385), tajwid (`.tajwid` #386), kuis islam
+  (`.islamkuis`, `.jawabislam` #387), tracker puasa (`.catatpuasa`
+  #388), kurban (`.kurban` #389), sholat sunnah (`.sunnah` #390),
+  mahfudzot (`.mahfudzot` #391), makhraj (`.makhraj` #392). Event
+  grup: RSVP (`.rsvp` #396), polling (`.polling` #397), pengingat
+  berulang (`.ulang` #398), tamu (`.tamu` #399), undangan
+  (`.undangan` #400), bagi kelompok (`.bagi` #401), undian
+  (`.undian` #402), kas komunitas (`.kask` #403), pinjam barang
+  (`.pinjam` #404), pertumbuhan member (`.pertumbuhan` #406).
 - **Wave 4 katalog premium — 56 fitur lokal baru** (PR #191):
   Media visual: feed IG (`.feed` #277), banner grup (`.banner` #278),
   pola batik (`.batik` #279), logo inisial (`.logo` #283), sertifikat

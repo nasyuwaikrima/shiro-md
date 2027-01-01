@@ -10,6 +10,33 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Wave 5 — 60 fitur katalog sekaligus (PR #192)** — semuanya lokal:
+  - Edukasi & bahasa (#346-#352): `.kbi`, `.jawabkbi`, `.latihaksara`,
+    `.jawabaksara`, `.kamujawa`, `.kamussunda`, `.kamudll`,
+    `.peribahasa2`, `.jawabperibahasa`, `.olim` — lib `edukasi.js`
+  - Pelajaran & sains (#353-#359): `.ujian`, `.rumus`, `.fisika`,
+    `.unsur`, `.planet`, `.sejarahid`, `.sejarahdunia` — lib
+    `pelajaran.js`
+  - Budaya & teks (#360-#365 #393-#395): `.provinsi`, `.slang`,
+    `.gaya`, `.fabel`, `.tts`, `.jadwalpel`, `.adat`, `.rumahadat`,
+    `.tradisi` — lib `budaya.js`
+  - Sehat harian (#366-#372): `.logmakan`, `.lemak`, `.diabetes`,
+    `.senam`, `.olahraga2`, `.sleeplog`, `.mpasi` — lib `sehat3.js`
+  - Sehat keluarga (#373-#380): `.tumbuh`, `.menyusui`, `.camilan`,
+    `.lambung`, `.mental`, `.stoprokok`, `.tekanan`, `.sanitasi` —
+    lib `sehat4.js`
+  - Islam fiqih (#381-#386): `.fiqih`, `.haji`, `.manasik`, `.wird`,
+    `.juzamma`, `.tajwid` — lib `islam2.js`
+  - Islam praktik (#387-#392): `.islamkuis`, `.jawabislam`,
+    `.catatpuasa`, `.kurban`, `.sunnah`, `.mahfudzot`, `.makhraj` —
+    lib `islam3.js` (`ibadah.json`)
+  - Event komunitas (#396-#404 #406): `.rsvp`, `.polling`, `.ulang`,
+    `.tamu`, `.undangan`, `.bagi`, `.undian`, `.kask`, `.pinjam`,
+    `.pertumbuhan` — lib `event.js` (`event.json`)
+  - Test: `edukasi` + `edukasi-commands`, `pelajaran` +
+    `pelajaran-commands`, `budaya` + `budaya-commands`, `sehat3` +
+    `sehat3-commands`, `sehat4`, `islam2` + `islam2-commands`,
+    `islam3` + `islam3-commands`, `event` + `event-commands`
 - [x] **Wave 4 — 56 fitur katalog sekaligus (PR #191)** — semuanya lokal:
   - Media visual (#277 #278 #279 #283 #284): `.feed`, `.banner`,
     `.batik`, `.logo`, `.sertifikatbatch` — lib `visual2.js`
@@ -464,14 +491,14 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Wave 5+: sisanya pool lokal (±362 nomor) — scan per kluster
+- [ ] Wave 6+: sisanya pool lokal (±300 nomor) — scan per kluster
 - [ ] Butuh mesin eksternal (engine tidak tersedia di sandbox): OCR
   `tesseract.js` (#23), transkripsi `whisper.cpp` (#49), ffmpeg video
   (#147 #148)
 
 ## Status verifikasi
 
-- `npm test`: 1227/1227 lulus (1 Jan 2027)
+- `npm test`: 1350/1350 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
