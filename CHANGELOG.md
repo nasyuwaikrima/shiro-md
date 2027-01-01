@@ -6,6 +6,10 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Toolkit gambar (`.gambar`, `.imgtool`)**: proses gambar via sharp,
+  lokal tanpa jaringan. Kirim/quote gambar lalu `.gambar resize <lebar>
+  [tinggi]`, `.gambar crop <lebar> <tinggi>`, `.gambar compress [kualitas
+  10-95]`, `.gambar watermark <teks>`, `.gambar convert jpeg|png|webp`.
 - **Toolkit PDF (`.pdf`)**: merge, split per halaman, info, dan kompres
   ulang via pdf-lib — lokal tanpa jaringan. Kirim/quote PDF lalu
   `.pdf info|split|compress`; untuk merge, PDF yang dikirim ke chat

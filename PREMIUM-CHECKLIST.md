@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Toolkit gambar (`.gambar`, `.imgtool`)** — #50 di katalog
+  - Command: `.gambar resize <lebar> [tinggi]`, `.gambar crop <lebar> <tinggi>`, `.gambar compress [kualitas 10-95]`, `.gambar watermark <teks>`, `.gambar convert jpeg|png|webp` (kirim/quote gambar dulu)
+  - Lokasi: `src/lib/image-tool.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: sharp lokal — resize inside/cover (maks 3000 px), crop center, JPEG mozjpeg, watermark SVG kiri bawah (maks 60 karakter, escape XML), convert jpeg/png/webp
+  - Test: `test/unit/image-tool.test.js` (8 test)
 - [x] **Toolkit PDF (`.pdf`)** — #51 di katalog
   - Command: `.pdf info`, `.pdf split`, `.pdf compress` (kirim/quote PDF), `.pdf merge`, `.pdf list`, `.pdf clear`
   - Lokasi: `src/lib/pdf-tool.js`, `src/commands/utility.js`, hook cache di `src/handler.js`
@@ -224,11 +230,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Toolkit gambar crop/resize/compress/watermark (#50)
+- [ ] Kartu ucapan/poster/sertifikat generator (#52)
 
 ## Status verifikasi
 
-- `npm test`: 675/675 lulus (1 Jan 2027)
+- `npm test`: 683/683 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -241,4 +247,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #161 (imunisasi anak), #162 (sains anak), #163 (pomodoro & stopwatch),
   #164 (hijaiyah), #165 (bank soal), #166 (tesaurus), #167 (ejaan baku),
   #168 (dongeng anak), #169 (materi pelajaran), #170 (word counter),
-  #171 (toolkit PDF)
+  #171 (toolkit PDF), #172 (toolkit gambar)

@@ -192,6 +192,17 @@ import {
   compressPdf,
 } from '../lib/pdf-tool.js';
 import {
+  IMAGE_FORMATS,
+  IMAGE_MAX_DIM,
+  resizeImage,
+  cropImage,
+  compressImage,
+  watermarkImage,
+  convertImage,
+  imageInfo,
+  ekstensiFormat,
+} from '../lib/image-tool.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -1544,6 +1555,93 @@ export async function handle(ctx) {
           `◉ .pdf merge — gabung ${2}-${PDF_CACHE_MAX} PDF yang dikirim ke chat ini\n` +
           '◉ .pdf list · .pdf clear',
       );
+    }
+
+    // ================= TOOLKIT GAMBAR =================
+    case 'gambar':
+    case 'imgtool': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Toolkit gambar khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      const help =
+        'Format:\n' +
+        '◉ Kirim/quote gambar lalu:\n' +
+        `◉ .gambar resize <lebar> [tinggi 16-${IMAGE_MAX_DIM}]\n` +
+        '◉ .gambar crop <lebar> <tinggi>\n' +
+        '◉ .gambar compress [kualitas 10-95]\n' +
+        '◉ .gambar watermark <teks>\n' +
+        `◉ .gambar convert jpeg|png|webp`;
+      if (!sub || sub === 'bantuan' || sub === 'help') return reply(help);
+      if (!mime || !/^image\//.test(mime)) {
+        return reply('Kirim/quote gambar dulu, lalu ketik .gambar <sub>.');
+      }
+      const media = await downloadMedia(sock, quoted);
+      const kirimGambar = (buffer, format) =>
+        sock.sendMessage(
+          m.chat,
+          { image: buffer, mimetype: `image/${format}`, contextInfo: styleContext() },
+          { quoted: m },
+        );
+      const selesai = async (buffer, label) => {
+        const info = await imageInfo(buffer);
+        await kirimGambar(buffer, info.format === 'tidak dikenal' ? 'jpeg' : info.format);
+        return reply(
+          `✅ *${label}*\n` +
+            `◉ Hasil : ${info.width}×${info.height} (${info.format})\n` +
+            `◉ Ukuran: ${(info.sizeBytes / 1024).toFixed(1)} KB`,
+        );
+      };
+      try {
+        if (sub === 'resize') {
+          const buffer = await resizeImage(media, {
+            width: args[1],
+            height: args[2] ?? null,
+          });
+          return selesai(buffer, 'Resize');
+        }
+        if (sub === 'crop') {
+          if (args[2] === undefined) {
+            return reply('Format: .gambar crop <lebar> <tinggi>\nContoh: .gambar crop 1080 1080');
+          }
+          const buffer = await cropImage(media, { width: args[1], height: args[2] });
+          return selesai(buffer, 'Crop');
+        }
+        if (sub === 'compress') {
+          const buffer = await compressImage(media, { quality: args[1] ?? 70 });
+          return selesai(buffer, 'Compress (JPEG)');
+        }
+        if (sub === 'watermark') {
+          const teks = args.slice(1).join(' ').trim();
+          const buffer = await watermarkImage(media, { text: teks });
+          return selesai(buffer, 'Watermark');
+        }
+        if (sub === 'convert') {
+          const format = (args[1] || '').toLowerCase();
+          const buffer = await convertImage(media, { format });
+          const ekstensi = ekstensiFormat(format);
+          const info = await imageInfo(buffer);
+          await sock.sendMessage(
+            m.chat,
+            { document: buffer, fileName: `convert.${ekstensi}`, mimetype: `image/${format}`, contextInfo: styleContext() },
+            { quoted: m },
+          );
+          return reply(
+            `🔄 *Convert ke ${format}*\n` +
+              `◉ Hasil : ${info.width}×${info.height}\n` +
+              `◉ Ukuran: ${(info.sizeBytes / 1024).toFixed(1)} KB`,
+          );
+        }
+        return reply(
+          `Sub "${sub}" tidak dikenal.\n${help}`,
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
     }
 
     // ================= WORD COUNTER & KETERBACAAN =================
