@@ -221,6 +221,16 @@ import {
   gambarKeAscii,
 } from '../lib/ascii-art.js';
 import {
+  csvToJson,
+  formatCsvResult,
+} from '../lib/csv-json.js';
+import {
+  SITASI_FORMATS,
+  resolveSitasiFormat,
+  buatSitasi,
+  formatSemuaSitasi,
+} from '../lib/sitasi.js';
+import {
   PDF_CACHE_MAX,
   PDF_SPLIT_MAX_PAGES,
   cachePdf,
@@ -1979,6 +1989,73 @@ export async function handle(ctx) {
         return reply(
           `🖥️ *ASCII Art*\n\`\`\`\n${teks}\n\`\`\`\n_Dark mode tampil lebih jelas._`,
         );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= CSV → JSON/TABEL =================
+    case 'csv': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Konversi CSV khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const raw = text.trim();
+      if (!raw) {
+        return reply(
+          'Format:\n' +
+            '◉ .csv <data csv> — baris pertama jadi header\n' +
+            'Contoh:\n.nama,umur\nBudi,17\nSari,16',
+        );
+      }
+      const parsed = csvToJson(raw);
+      if (!parsed.ok) return reply(`❌ ${parsed.error}`);
+      return reply(formatCsvResult(parsed));
+    }
+
+    // ================= SITASI / DAFTAR PUSTAKA =================
+    case 'sitasi':
+    case 'kutip': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Pembuat sitasi khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'list' || sub === 'format' || !sub) {
+        const rows = Object.entries(SITASI_FORMATS)
+          .map(([key, label]) => `◉ ${key} — ${label}`)
+          .join('\n');
+        return reply(
+          `📌 *Format Sitasi*\n${rows}\n\n` +
+            'Format: .sitasi <apa|mla|chicago> <penulis> | <tahun> | <judul> | <sumber>\n' +
+            'Tanpa jenis = tampilkan ketiganya sekaligus.\n' +
+            'Contoh: .sitasi apa Tulus | 2019 | Monokrom | Ruang Vidya',
+        );
+      }
+      if (sub === 'bantuan' || sub === 'help') {
+        return reply(
+          'Format:\n' +
+            '◉ .sitasi list — daftar format\n' +
+            '◉ .sitasi <apa|mla|chicago> <penulis> | <tahun> | <judul> | <sumber>\n' +
+            '◉ .sitasi <penulis> | <tahun> | <judul> | <sumber> — ketiga gaya',
+        );
+      }
+      const isi = args.slice(1).join(' ').trim() || text.trim();
+      const [penulis, tahun, judul, sumber] = isi.split('|').map((s) => s.trim());
+      try {
+        const jenis = resolveSitasiFormat(sub);
+        if (jenis) {
+          const hasil = buatSitasi({ format: jenis, penulis, tahun, judul, sumber });
+          return reply(`📌 *${hasil.label}*\n${hasil.teks}\n\n_Gaya lain: .sitasi list_`);
+        }
+        const meta = { penulis: sub, tahun, judul, sumber };
+        return reply(`📚 *Daftar Pustaka*\n\n${formatSemuaSitasi(meta)}\n\n_Gaya lain: .sitasi list_`);
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }
