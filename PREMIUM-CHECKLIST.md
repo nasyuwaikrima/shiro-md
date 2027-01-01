@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Jadwal imunisasi anak (`.imunisasi`, `.vaksin`)** — #113 di katalog
+  - Command: `.imunisasi <tanggal lahir anak>`; alias `.vaksin`
+  - Lokasi: `src/lib/imunisasi.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: data tanam 6 tahap (lahir: HB-0/BCG; 2-4 bulan: HB, Polio, DPT-HB-Hib, PCV, Rotavirus; 9 & 18 bulan: Campak/MR); tanggal target = lahir + n bulan kalender (clamp akhir bulan); status ✅/⬜ per tanggal; disclaimer puskesmas/posyandu
+  - Test: `test/unit/imunisasi.test.js` (5 test)
 - [x] **Kalkulator masa subur & kehamilan (`.subur`, `.kehamilan`)** — #112 di katalog
   - Command: `.subur <hpht> [siklus 20-45]`, `.kehamilan <hpht>`, `.subur kehamilan <hpht>`; alias `.masasubur`
   - Lokasi: `src/lib/subur.js`, `src/commands/utility.js`
@@ -158,11 +164,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Jadwal imunisasi anak (#113)
+- [ ] Eksperimen sains anak (#105)
 
 ## Status verifikasi
 
-- `npm test`: 611/611 lulus (1 Jan 2027)
+- `npm test`: 616/616 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -171,4 +177,5 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #149 (shared blacklist), #150 (tools teks), #151 (trivia & fakta),
   #152 (aksara Jawa/Sunda), #153 (ringkasan teks), #154 (pantun & puisi),
   #155 (kamus peribahasa), #156 (nama bayi), #157 (kalori/TDEE),
-  #158 (air & tidur), #159 (tekanan darah), #160 (subur & kehamilan)
+  #158 (air & tidur), #159 (tekanan darah), #160 (subur & kehamilan),
+  #161 (imunisasi anak)

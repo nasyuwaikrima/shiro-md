@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Jadwal imunisasi anak (`.imunisasi`, `.vaksin`)**: data tanam 6 tahap
+  (lahir, 2-4 bulan, 9 bulan, 18 bulan) mengikuti pola jadwal Kemenkes.
+  `.imunisasi <tanggal lahir anak>` menampilkan tiap tahap dengan tanggal
+  target, tanda ✅/⬜ untuk yang sudah lewat, usia anak, dan vaksin
+  berikutnya. Disclaimer edukasi puskesmas/posyandu.
 - **Kalkulator masa subur & kehamilan (`.subur`, `.kehamilan`)**: edukasi
   kalender lokal. `.subur <hpht> [siklus 20-45]` memperkirakan ovulasi,
   jendela subur 7 hari, dan haid berikutnya; `.kehamilan <hpht>` menghitung

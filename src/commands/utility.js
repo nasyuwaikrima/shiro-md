@@ -114,6 +114,7 @@ import {
   masaSubur,
   infoKehamilan,
 } from '../lib/subur.js';
+import { jadwalImunisasi } from '../lib/imunisasi.js';
 import {
   formatJson,
   diffLines,
@@ -824,6 +825,50 @@ export async function handle(ctx) {
             `◉ Masa subur  : ${formatDateId(s.suburAwal).split(', ').pop()} - ${formatDateId(s.suburAkhir).split(', ').pop()} (${s.jendelaHari} hari)\n` +
             `◉ Haid berikut: ${formatDateId(s.haidBerikut).split(', ').pop()}\n\n` +
             '_Edukasi kalender, bukan jaminan — pola tiap orang berbeda._',
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= JADWAL IMUNISASI ANAK =================
+    case 'imunisasi':
+    case 'vaksin': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Jadwal imunisasi anak khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      if (!args[0]) {
+        return reply('Format: .imunisasi <tanggal lahir anak>\nContoh: .imunisasi 15-06-2026');
+      }
+      const parts = parseDateInput(args[0]);
+      if (!parts) {
+        return reply(
+          `Tanggal "${args[0]}" tidak dikenal. Gunakan DD-MM-YYYY atau YYYY-MM-DD.`,
+        );
+      }
+      try {
+        const j = jadwalImunisasi(parts, { now: Date.now() });
+        const rows = j.items
+          .map((item) => {
+            const tanda = item.status === 'selesai' ? '✅' : '⬜';
+            return `${tanda} ${item.label} (${formatDateId(item.date).split(', ').pop()}): ${item.vaccines.join(', ')}`;
+          })
+          .join('\n');
+        const usiaText = `${j.usia.bulan} bulan ${j.usia.hariSisa} hari`;
+        const berikut = j.berikutnya
+          ? `◉ Berikutnya: ${j.berikutnya.label} — ${j.berikutnya.vaccines.join(', ')}\n`
+          : '';
+        return reply(
+          `💉 *Jadwal Imunisasi Anak*\n` +
+            `◉ Lahir: ${formatDateId(j.tanggalLahir)} (usia ${usiaText})\n` +
+            `◉ Selesai: ${j.selesaiCount}/${j.items.length}\n` +
+            (berikut ? `${berikut}\n` : '') +
+            `${rows}\n\n` +
+            '_Edukasi umum — ikuti jadwal resmi puskesmas/posyandu._',
         );
       } catch (err) {
         return reply(`❌ ${err.message}`);
