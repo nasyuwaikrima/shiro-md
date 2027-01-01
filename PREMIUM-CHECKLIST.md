@@ -10,6 +10,18 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Pembuat tabel rundown acara (`.rundown`)** — #94 di katalog
+  - Command: `.rundown "09:00-09:30 Pembukaan" | "09:30-10:30 Materi"`, `judul: Nama |` opsional; alias `.acara`
+  - Lokasi: `src/lib/rundown.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: parsing lokal sesi "jam mulai[-jam selesai] judul", durasi otomatis (jam 24-jam, titik/d titik dua diterima), total durasi terjadwal, maks 20 sesi/judul 60 karakter
+  - Test: `test/unit/rundown-surat.test.js` (7 test gabungan dengan .surat)
+- [x] **Template surat perjanjian/sewa/kuasa (`.surat`)** — #93 di katalog
+  - Command: `.surat <jenis> <nama> [| pihak kedua]`, `.surat list`; jenis perjanjian/sewa/kuasa
+  - Lokasi: `src/lib/surat.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: template tanam 3 jenis dengan tanggal WIB otomatis, pihak kedua opsional; nama maks 40 karakter; disclaimer bukan nasihat hukum
+  - Test: `test/unit/rundown-surat.test.js`
 - [x] **Kalkulator keuangan tambahan: split bill, HPP & margin, investasi majemuk (`.hitung`)** — #72, #73, #81 di katalog
   - Command: `.hitung splitbill <total> <orang> [pembulatan]`, `.hitung hpp <modal/unit> <biaya/unit> [margin%]`, `.hitung investasi <awal> <bulanan> <bunga%> <bulan>`
   - Lokasi: `src/lib/premium-calc.js` (`splitBill`, `hppMargin`, `investasiMajemuk`), `src/commands/utility.js`
@@ -240,7 +252,7 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
 ## Status verifikasi
 
-- `npm test`: 686/686 lulus (1 Jan 2027)
+- `npm test`: 694/694 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),

@@ -6,6 +6,14 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Rundown acara (`.rundown`)**: susun tabel acara dari daftar
+  `"09:00-09:30 Pembukaan" | "09:30-10:30 Materi"` — durasi tiap sesi
+  dihitung otomatis plus total durasi terjadwal. Maks 20 sesi; judul
+  opsional via `judul: Nama | ...`. Alias `.acara`.
+- **Template surat (`.surat`)**: draft perjanjian kerjasama, sewa ruang,
+  dan surat kuasa dari data tanam, diisi nama pihak + tanggal WIB
+  otomatis. `.surat <jenis> <nama> [| pihak kedua]`, `.surat list`;
+  disclaimer bukan nasihat hukum.
 - **Kalkulator keuangan tambahan (`.hitung`)**: tiga subcommand baru —
   `.hitung splitbill <total> <orang> [pembulatan]` (patungan dengan
   pembulatan ke atas), `.hitung hpp <modal/unit> <biaya/unit> [margin%]`
