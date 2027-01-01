@@ -171,6 +171,12 @@ import {
   formatListDongeng,
 } from '../lib/dongeng.js';
 import {
+  MATERI,
+  resolveMateri,
+  formatListMateri,
+  formatMateri,
+} from '../lib/materi.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -1386,6 +1392,40 @@ export async function handle(ctx) {
       return reply(
         `${formatBab(story, 0)}\n\n_Jadwal baca hangus 30 menit bila tidak dilanjutkan._`,
       );
+    }
+
+    // ================= RINGKASAN MATERI PELAJARAN =================
+    case 'materi':
+    case 'pelajaran': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Ringkasan materi pelajaran khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const raw = text.trim();
+      if (raw === 'list' || raw === 'daftar' || !raw) {
+        return reply(
+          `${formatListMateri()}\n\nContoh: .materi fotosintesis · .materi 5`,
+        );
+      }
+      if (raw === 'bantuan' || raw === 'help') {
+        return reply(
+          'Format:\n' +
+            '◉ .materi <topik|nomor> — rangkuman materi\n' +
+            '◉ .materi list — daftar topik\n' +
+            'Alias: .pelajaran',
+        );
+      }
+      const item = resolveMateri(raw);
+      if (!item) {
+        return reply(
+          `Topik "${raw}" tidak ada di bank materi.\n` +
+            'Daftar: .materi list',
+        );
+      }
+      return reply(formatMateri(item));
     }
 
     // ================= RINGKASAN TEKS =================
