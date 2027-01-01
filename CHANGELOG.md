@@ -6,6 +6,26 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Wave 9 katalog premium — 71 fitur lokal baru** (PR #196):
+  Media desain (#603-#620): `.infografis`, `.chart`, `.spanduk`,
+  `.backdrop`, `.slide`, `.labelkemasan`, `.mockuphp`,
+  `.mockupkaos`, `.kartunama`, `.vcardqr`, `.avatarpixel`,
+  `.wallpaperpola`, `.brosur`, `.storyig`, `.thumbmarket`,
+  `.enhance`, `.gifteks`, `.logoteks`, `.postermotiv`, `.idcard`.
+  Devkit infra (#621-#641): `.systemd`, `.nginxproxy`, `.compose`,
+  `.actions`, `.editorconfig`, `.lisensi`, `.changeloggen`,
+  `.semver`, `.sshconf`, `.xmlcek`, `.toml`, `.sechdr`,
+  `.htaccess`, `.secretgen`, `.basicauth`, `.ipcek`, `.chmod`,
+  `.sqlinsert`, `.csvbersih`, `.pivot`, `.outlier`. Riset &
+  statistik (#642-#657): `.acakseed`, `.slovin`, `.statdata`,
+  `.korelasi`, `.frekuensi`, `.persentil`, `.kuartil`,
+  `.kuesionerpdf`, grup `.kuesioner`, `.metodologi`,
+  `.istilahstat`, `.satuanilmiah`, `.stokpakaian`, `.laundry`,
+  `.resephemat`, `.catering`, `.rempah`. Game akhir (#685-#700):
+  `.tebakmusik`, `.tebakolahraga`, `.tebaklagu`, `.surya`,
+  `.tebakarti`, `.tebakkota`, `.tebaktokoh`, `.tod`, `.wyr`,
+  `.nhie`, `.pola`, `.memory`, `.simon`, `.matcerita`, `.bkg`,
+  `.antonim2`.
 - **Wave 8 katalog premium — 56 fitur lokal baru** (PR #195):
   Acara komunitas (#407-#415, grup): `.twibbon`, `.donasi`,
   `.panitia`, `.mcpanduan`, `.sponsor`, `.biayaacara`,

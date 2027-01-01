@@ -10,6 +10,33 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Wave 9 — 71 fitur katalog sekaligus (PR #196)** — semuanya lokal:
+  - Media desain (#603-#620): `.infografis`, `.chart`, `.spanduk`,
+    `.backdrop`, `.slide`, `.labelkemasan`, `.mockuphp`,
+    `.mockupkaos`, `.kartunama`, `.vcardqr`, `.avatarpixel`,
+    `.wallpaperpola`, `.brosur`, `.storyig`, `.thumbmarket`,
+    `.enhance`, `.logoteks`, `.postermotiv`, `.idcard` (sharp),
+    `.gifteks` (generator ffmpeg) — lib `media3.js`
+  - Devkit infra (#621-#641): `.systemd`, `.nginxproxy`, `.compose`,
+    `.actions`, `.editorconfig`, `.lisensi`, `.changeloggen`,
+    `.semver`, `.sshconf`, `.xmlcek`, `.toml`, `.sechdr`,
+    `.htaccess`, `.secretgen`, `.basicauth`, `.ipcek`, `.chmod`,
+    `.sqlinsert`, `.csvbersih`, `.pivot`, `.outlier` — lib
+    `devkit5.js`
+  - Riset & statistik (#642-#657): `.acakseed`, `.slovin`,
+    `.statdata`, `.korelasi`, `.frekuensi`, `.persentil`,
+    `.kuartil`, `.kuesionerpdf` (PDF), grup `.kuesioner`,
+    `.metodologi`, `.istilahstat`, `.satuanilmiah`,
+    `.stokpakaian`, `.laundry`, `.resephemat`, `.catering`,
+    `.rempah` — lib `riset.js` (`kuesioner.json`,
+    `stokpakaian.json`)
+  - Game akhir (#685-#700): `.tebakmusik`, `.tebakolahraga`,
+    `.tebaklagu`, `.surya`, `.tebakarti`, `.tebakkota`,
+    `.tebaktokoh`, `.tod`, `.wyr`, `.nhie`, `.pola`, `.memory`,
+    `.simon`, `.matcerita`, `.bkg`, `.antonim2` — lib `game4.js`
+  - Test: `media3` + `media3-commands`, `devkit5` +
+    `devkit5-commands`, `riset` + `riset-commands`, `game4` +
+    `game4-commands`
 - [x] **Wave 8 — 56 fitur katalog sekaligus (PR #195)** — semuanya lokal:
   - Acara komunitas (#407-#415): grup `.twibbon`, `.donasi`,
     `.panitia`, `.mcpanduan`, `.sponsor`, `.biayaacara`,
@@ -581,14 +608,14 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Wave 9+: sisanya pool lokal (±122 nomor) — scan per kluster
+- [ ] Wave 10: sisanya pool lokal (±51 nomor) + 61 fitur API (mock test)
 - [ ] Butuh mesin eksternal (engine tidak tersedia di sandbox): OCR
   `tesseract.js` (#23), transkripsi `whisper.cpp` (#49), ffmpeg video
   (#147 #148)
 
 ## Status verifikasi
 
-- `npm test`: 1692/1692 lulus (2 Jan 2027)
+- `npm test`: 1800/1800 lulus (2 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
