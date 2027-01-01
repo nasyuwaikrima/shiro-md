@@ -10,6 +10,33 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Wave 1 — 40 fitur katalog sekaligus (PR #188)** — semuanya lokal,
+  gate premium user (`utility.js`) atau grup premium (`group.js`):
+  - Dokumen (#88 #89 #92 #53 #74): `.mdhtml`, `.suratl`, `.suratu`,
+    `.penawaran`, `.invoice` (+ kwitansi LUNAS), `.kpr` — lib
+    `md-html.js`, `surat-advance.js`, `invoice-pdf.js`, `kpr.js`
+  - Media (#144 #22 #145 #153 #146 #24 #155 #149): `.efek`, `.meme`,
+    `.kolase`, `.wallpaper`, `.thumbnail`, `.qr` (diupgrade lokal
+    bwip-js), `.qrlogo`, `.qrdecode`, `.sticker2` — lib `media-studio.js`,
+    `qr-studio.js`, `sticker-gif.js`
+  - Toko grup (#76 #77 #78 #79 #85): `.jual`, `.stok`, `.orderan`,
+    `.kupon`, `.iuran` — lib `toko.js` + 5 DB baru di `paths.js`,
+    gate grup premium, mutasi admin
+  - Game (#156 #157 #163 #168): `.wordle`, `.hangman`, `.kilat`,
+    `.ular` — lib `games-more.js`, state per chat
+  - Kuis (#159 #160 #161 #164 #165): `.kuis bendera|ibukota|sejarah|
+    sains|harga` + `.jawab` — lib `kuis.js` (bank 100+ soal faktual)
+  - Ibadah (#122 #124 #126 #130 #123): `.ibadah`, `.asmaulhusna`,
+    `.kisah`, `.doasholat`, `.doa` — lib `islam-kit.js` (99 nama,
+    13 kisah, ayat kursi lengkap)
+  - Data (#114 #115 #118 #58): `.gizi`, `.gizihitung`, `.p3k`,
+    `.olahraga`, `.kamus` — lib `sehat-data.js`, `kamus-daerah.js`
+  - Util (#45 #90 #102): `.cekweb`, `.nik`, `.aksara bali|lontara` —
+    lib `uptime-check.js`, `nik-wilayah.js`, `aksara-lain.js`
+  - Test: `dokumen-commands`, `media-commands`, `dokumen-ekstra`,
+    `media-studio`, `toko-commands`, `toko`, `games-more`,
+    `game-islam-util-commands`, `kuis`, `kuis-commands`, `islam-kit`,
+    `sehat-data`, `sehat-commands`, `util-ekstra`, `kuis.test`
 - [x] **Pencatat utang/piutang (`.utang`, `.piutang`)** — #75 di katalog
   - Command: `.utang tambah <jumlah> <nama> [tempo hari]`, `.utang lunas <id>`, `.utang hapus <id|semua>`, `.utang` (rekap); alias `.piutang`
   - Lokasi: `src/lib/utang.js`, `src/paths.js` (`UTANG_DB`), `src/commands/utility.js`
@@ -368,11 +395,14 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Markdown → HTML (#88 — opsional, `.md` sudah ada)
+- [ ] Wave 2: sisanya pool lokal (±522 nomor) — scan per kluster
+- [ ] Butuh mesin eksternal (engine tidak tersedia di sandbox): OCR
+  `tesseract.js` (#23), transkripsi `whisper.cpp` (#49), ffmpeg video
+  (#147 #148)
 
 ## Status verifikasi
 
-- `npm test`: 767/767 lulus (1 Jan 2027)
+- `npm test`: 910/910 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),

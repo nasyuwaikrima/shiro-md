@@ -57,6 +57,32 @@ import {
   setSharedBlacklist,
 } from '../lib/groups.js';
 import {
+  pembukuanTambah,
+  pembukuanRekap,
+  formatPembukuan,
+  stokAdd,
+  stokMasuk,
+  stokKeluar,
+  stokList,
+  formatStok,
+  orderanBuat,
+  orderanStatus,
+  orderanList,
+  orderanRekap,
+  formatOrderan,
+  formatOrderanRekap,
+  kuponBuat,
+  kuponPakai,
+  kuponList,
+  kuponHapus,
+  formatKupon,
+  iuranAnggota,
+  iuranBayar,
+  iuranTagihan,
+  iuranRekap,
+  formatIuran,
+} from '../lib/toko.js';
+import {
   addSharedBan,
   getSharedBan,
   removeSharedBan,
@@ -1272,6 +1298,207 @@ export async function handle(ctx) {
     }
 
     // ================= FAQ AUTO-REPLY =================
+    // ================= PEMBUKUAN PENJUALAN =================
+    case 'jual': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Pembukuan penjualan');
+
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'tambah') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          const item = (args[1] || '').trim();
+          const qty = Number((args[2] || '').replace(/\D/g, ''));
+          const harga = Number((args[3] || '').replace(/\D/g, ''));
+          const modal = args[4] ? Number(args[4].replace(/\D/g, '')) : 0;
+          const rec = pembukuanTambah(m.chat, { item, qty, harga, modal });
+          return reply(
+            `🧾 *Terjual: ${rec.item}*\n` +
+              `◉ Qty   : ${rec.qty}\n` +
+              `◉ Harga : Rp ${rec.harga.toLocaleString('id-ID')}\n` +
+              `◉ Laba  : Rp ${(rec.harga * rec.qty - rec.modal * rec.qty).toLocaleString('id-ID')}\nID: \`${rec.id}\``,
+          );
+        }
+        const rentang = sub === 'hari' || sub === 'minggu' || sub === 'semua' ? sub : 'hari';
+        return reply(formatPembukuan(pembukuanRekap(m.chat, { rentang })));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= STOK / INVENTARIS =================
+    case 'stok': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Manajemen stok');
+
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'tambah') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          const toks = args.slice(1);
+          let min = /** @type {number | null} */ (null);
+          if (toks.length >= 2 && /^\d+$/.test(toks.at(-1) || '')) {
+            min = Number(toks.pop());
+          }
+          const jumlah = Number((toks.at(-1) || '').replace(/\D/g, ''));
+          const nama = toks.slice(0, -1).join(' ').trim();
+          const rec = stokAdd(m.chat, nama, jumlah, { min: min ?? undefined });
+          return reply(
+            `📦 *Stok: ${rec.nama}*\n◉ Jumlah: ${rec.jumlah}\n◉ Min   : ${rec.min}\nID: \`${rec.id}\``,
+          );
+        }
+        if (sub === 'masuk' || sub === 'keluar') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          const toks = args.slice(1);
+          const qty = Number((toks.at(-1) || '').replace(/\D/g, ''));
+          const ref = toks.slice(0, -1).join(' ').trim();
+          if (sub === 'masuk') {
+            const rec = stokMasuk(m.chat, ref, qty);
+            return reply(`📥 *${rec.nama}* +${qty} → stok ${rec.jumlah}`);
+          }
+          const rec = stokKeluar(m.chat, ref, qty);
+          return reply(`📤 *${rec.nama}* -${qty} → stok ${rec.jumlah}${rec.kurang ? '\n⚠️ Stok di bawah minimum!' : ''}`);
+        }
+        const items = stokList(m.chat);
+        if (!items.length) {
+          return reply('Stok masih kosong.\nTambah: .stok tambah <nama> <jumlah> [min]');
+        }
+        return reply(formatStok(items));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= ORDERAN & STATUS =================
+    case 'orderan': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Manajemen orderan');
+
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'baru') {
+          const pelanggan = (args[1] || '').trim();
+          const total = Number(((args[2] || '') + '').replace(/\D/g, ''));
+          const ringkasan = args.slice(3).join(' ').trim();
+          const rec = orderanBuat(m.chat, { pelanggan, total, ringkasan });
+          return reply(
+            `🆕 *Order ${rec.id}*\n` +
+              `◉ Pelanggan: ${rec.pelanggan}\n` +
+              `◉ Isi      : ${rec.ringkasan}\n` +
+              `◉ Total    : Rp ${rec.total.toLocaleString('id-ID')}\n` +
+              `◉ Status   : ${rec.status}\nUpdate: .orderan status ${rec.id} <proses|jadi|kirim|selesai|batal>`,
+          );
+        }
+        if (sub === 'status') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          const rec = orderanStatus(m.chat, args[1] || '', (args[2] || '').toLowerCase());
+          return reply(`✅ *${rec.id}* → *${rec.status}*\n${rec.pelanggan} · Rp ${rec.total.toLocaleString('id-ID')}`);
+        }
+        if (sub === 'rekap') {
+          return reply(formatOrderanRekap(orderanRekap(m.chat)));
+        }
+        const filterStatus = ['baru', 'proses', 'jadi', 'kirim', 'selesai', 'batal'].includes(sub) ? sub : null;
+        const list = orderanList(m.chat, filterStatus);
+        if (!list.length) {
+          return reply('Belum ada orderan.\nBuat: .orderan baru <pelanggan> <total> <ringkasan>');
+        }
+        return reply(formatOrderan(list));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= KUPON / VOUCHER =================
+    case 'kupon': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Kupon & voucher');
+
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'buat') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          const tipe = (args[1] || '').toLowerCase() === 'nominal' ? 'nominal' : 'persen';
+          const potongan = Number((args[2] || '').replace(/\D/g, ''));
+          const maksPakai = args[3] ? Number(args[3].replace(/\D/g, '')) : null;
+          const masaHari = args[4] ? Number(args[4].replace(/\D/g, '')) : null;
+          const rec = kuponBuat(m.chat, {
+            tipe,
+            potongan,
+            maksPakai: maksPakai ?? undefined,
+            masaHari: masaHari ?? undefined,
+          });
+          return reply(
+            `🎟️ *Kupon ${rec.kode}*\n` +
+              `◉ Potongan: ${rec.tipe === 'persen' ? `${rec.potongan}%` : `Rp ${rec.potongan.toLocaleString('id-ID')}`}\n` +
+              `◉ Kuota   : ${rec.maksPakai ?? 'tanpa batas'}\n` +
+              `◉ Berlaku : ${rec.masaHari ? `${rec.masaHari} hari` : 'selamanya'}\n\nPakai: .kupon pakai ${rec.kode}`,
+          );
+        }
+        if (sub === 'pakai') {
+          const rec = kuponPakai(m.chat, args[1] || '');
+          return reply(
+            `🎟️ *${rec.kode} valid!*\nPotongan: ${rec.tipe === 'persen' ? `${rec.potongan}%` : `Rp ${rec.potongan.toLocaleString('id-ID')}`}\nSisa kuota: ${rec.maksPakai ? Math.max(0, rec.maksPakai - rec.pakai) : 'tanpa batas'}`,
+          );
+        }
+        if (sub === 'hapus') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          return reply(
+            kuponHapus(m.chat, args[1] || '')
+              ? `🗑️ Kupon ${args[1]} dihapus.`
+              : 'Kupon tidak ditemukan.',
+          );
+        }
+        const list = kuponList(m.chat);
+        if (!list.length) {
+          return reply('Belum ada kupon.\nBuat: .kupon buat <persen|nominal> <nilai> [kuota] [masa hari]');
+        }
+        return reply(formatKupon(list));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= IURAN RUTIN GRUP =================
+    case 'iuran': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Iuran rutin grup');
+
+      const sub = (args[0] || '').toLowerCase();
+      const bulan = args[2] || args[1] || null;
+      const bulanKini = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 7);
+      try {
+        if (sub === 'anggota') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          const nomor = (args[1] || '').replace(/[^0-9]/g, '');
+          const nominal = Number((args[2] || '').replace(/\D/g, ''));
+          const rec = iuranAnggota(m.chat, nomor, nominal);
+          return reply(
+            `👥 *Anggota iuran: ${rec.nomor}*\n◉ Iuran/bulan: Rp ${rec.nominal.toLocaleString('id-ID')}\n${rec.baru ? '◉ Status: ditambahkan' : '◉ Status: nominal diperbarui'}`,
+          );
+        }
+        if (sub === 'bayar') {
+          if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+          const nomor = (args[1] || '').replace(/[^0-9]/g, '');
+          const periode = args[2] || bulanKini;
+          iuranBayar(m.chat, nomor, periode);
+          return reply(`✅ Iuran *${nomor}* untuk ${periode} dicatat lunas.`);
+        }
+        if (sub === 'tagihan') {
+          const belum = iuranTagihan(m.chat, bulan || bulanKini);
+          if (!belum.length) {
+            return reply(`🎉 Semua anggota sudah bayar${bulan ? ` untuk ${bulan}` : ''}.`);
+          }
+          return reply(
+            `📋 *Tagihan iuran ${bulan || 'bulan ini'}* (${belum.length} orang)\n` +
+              `◉ ${belum.map((b) => `${b.nomor} (Rp ${b.nominal.toLocaleString('id-ID')})`).join('\n◉ ')}\n\nCatat: .iuran bayar <nomor>`,
+          );
+        }
+        return reply(formatIuran(iuranRekap(m.chat, bulan)));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
     case 'faq': {
       if (!isGroup) return reply(mess.group);
       if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');

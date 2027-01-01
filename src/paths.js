@@ -38,5 +38,10 @@ export const REMINDERS_DB = path.join(DATA_DIR, 'reminders.json');
 export const MOOD_DB = path.join(DATA_DIR, 'mood.json');
 export const DOMPET_DB = path.join(DATA_DIR, 'dompet.json');
 export const UTANG_DB = path.join(DATA_DIR, 'utang.json');
+export const PEMBUKUAN_DB = path.join(DATA_DIR, 'pembukuan.json');
+export const STOK_DB = path.join(DATA_DIR, 'stok.json');
+export const ORDERAN_DB = path.join(DATA_DIR, 'orderan.json');
+export const KUPON_DB = path.join(DATA_DIR, 'kupon.json');
+export const IURAN_DB = path.join(DATA_DIR, 'iuran.json');
 
 export const SESSION_DB = path.join(SESSION_DIR, 'shiro.db');

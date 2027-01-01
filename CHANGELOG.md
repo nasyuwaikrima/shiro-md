@@ -6,6 +6,27 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Wave 1 katalog premium — 40 fitur lokal baru** (PR #188):
+  Dokumen: markdown→HTML (`.mdhtml` #88), surat lamaran & undangan
+  (`.suratl`, `.suratu` #89), penawaran harga (`.penawaran` #92),
+  invoice/kwitansi PDF (`.invoice` #53), simulasi KPR amortisasi
+  (`.kpr` #74). Media: efek foto (`.efek` #144), meme (`.meme` #22),
+  kolase 4 efek (`.kolase` #145), wallpaper kutipan (`.wallpaper`
+  #153), thumbnail 1280×720 (`.thumbnail` #146), QR lokal bwip-js
+  (`.qr` diupgrade #24), QR berlogo (`.qrlogo` #155), baca QR
+  (`.qrdecode` #24), GIF→stiker WebP (`.sticker2` #149). Toko grup:
+  pembukuan (`.jual` #76), stok (`.stok` #77), orderan (`.orderan`
+  #78), kupon (`.kupon` #79), iuran (`.iuran` #85). Game: wordle ID
+  (`.wordle` #156), hangman (`.hangman` #157), kuis kilat (`.kilat`
+  #163), ular tangga (`.ular` #168). Kuis bank: bendera/ibukota/
+  sejarah/sains/harga (`.kuis <topik>`, `.jawab` #159-161 #164-165).
+  Ibadah: niat & tata cara (`.ibadah` #122), asmaul husna 99
+  (`.asmaulhusna` #124), kisah nabi & sahabat (`.kisah` #126), doa
+  setelah sholat (`.doasholat` #130), doa harian (`.doa` #123).
+  Data: gizi pangan (`.gizi`, `.gizihitung` #114), pertolongan
+  pertama (`.p3k` #115), program olahraga (`.olahraga` #118), kamus
+  daerah (`.kamus` #58). Util: cek web (`.cekweb` #45), validasi NIK
+  (`.nik` #90), aksara Bali/Lontara (`.aksara bali|lontara` #102).
 - **Pencatat utang/piutang (`.utang`, `.piutang`)**: `.utang tambah
   <jumlah> <nama> [tempo hari]`, `.utang lunas <id>`, `.utang hapus
   <id|semua>`, `.utang` — rekap total aktif + jatuh tempo. Tersimpan di
