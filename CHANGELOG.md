@@ -6,6 +6,14 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Kalender Hijriah/Jawa/weton + libur nasional + umur (`.kalender`)**:
+  pengguna premium melihat tanggal hari ini (WIB) atau tanggal tertentu
+  (`.kalender 17-08-1945` / `YYYY-MM-DD`) lengkap dengan Hijriah
+  (`islamic-umalqura` via `Intl`), kalender Jawa, weton + neptu, dan tanda
+  libur nasional. `.kalender libur [tahun]` menampilkan data tanam libur
+  nasional 2026–2027; `.kalender umur <tanggal lahir>` menghitung usia dan
+  ulang tahun berikutnya. Alias: `.tanggal`, `.weton`, `.hijriah`, `.libur`,
+  `.umur`.
 - **Zona waktu & waktu dunia (`.zona`)**: pengguna premium melihat waktu
   Indonesia (WIB/WITA/WIT + UTC) via `.zona`, jam kota besar dunia via
   `.zona dunia`, atau zona tertentu via `.zona Tokyo` / `.zona +8` /

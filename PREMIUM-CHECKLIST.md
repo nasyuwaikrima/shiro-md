@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Kalender Hijriah/Jawa/weton + libur nasional + umur (`.kalender`)** — #26 di katalog
+  - Command: `.kalender` (hari ini WIB), `.kalender <tanggal>` (DD-MM-YYYY / YYYY-MM-DD), `.kalender libur [tahun]`, `.kalender umur <tanggal lahir>`; alias `.tanggal`, `.weton`, `.hijriah`, `.libur`, `.umur`
+  - Lokasi: `src/lib/calendar-id.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: Hijriah via `Intl islamic-umalqura`; kalender Jawa = Hijriah + 512 tahun; weton + neptu berjangkar 17 Agustus 1945 (Jumat Legi); libur nasional data tanam 2026–2027 di `HOLIDAYS` (perbarui tahunan)
+  - Test: `test/unit/calendar-id.test.js` (7 test)
 - [x] **Zona waktu & waktu dunia (`.zona`)** — #68 di katalog
   - Command: `.zona` (WIB/WITA/WIT + UTC), `.zona dunia`, `.zona <kota|negara|IANA|offset>` (mis. `.zona Tokyo`, `.zona +8`, `.zona new york`)
   - Lokasi: `src/lib/timezone.js`, `src/commands/utility.js`
@@ -68,11 +74,12 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Kalender Hijriah/Jawa/weton + libur nasional (#26)
+- [ ] Quote & kata mutiara harian (#69)
+- [ ] Weton, kecocokan & primbon (#70)
 
 ## Status verifikasi
 
-- `npm test`: 513/513 lulus (1 Jan 2027)
+- `npm test`: 520/520 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan)
