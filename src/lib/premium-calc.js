@@ -194,3 +194,77 @@ export function investasiMajemuk(setoranAwal, setoranBulanan, bungaPersenTahun, 
     tabel,
   };
 }
+
+/**
+ * PPN atas harga barang/jasa (default 11% per UU HPP).
+ * @param {number} harga @param {{ persen?: number }} [opts]
+ */
+export function ppn(harga, { persen = 11 } = {}) {
+  const h = Number(harga);
+  if (!Number.isFinite(h) || h < 0) throw new Error('Harga harus angka 0 atau lebih.');
+  const p = Number(persen);
+  if (!Number.isFinite(p) || p < 0 || p > 100) {
+    throw new Error('PPN harus 0-100 persen.');
+  }
+  const pajak = Math.round((h * p) / 100);
+  return { harga: h, persen: p, pajak, total: h + pajak };
+}
+
+const PPH21_BRACKET = [
+  { batas: 60_000_000, persen: 5 },
+  { batas: 250_000_000, persen: 15 },
+  { batas: 500_000_000, persen: 25 },
+  { batas: 5_000_000_000, persen: 30 },
+  { batas: Infinity, persen: 35 },
+];
+
+/**
+ * PPh 21 progresif atas penghasilan bruto setahun (artikel 17, edukasi).
+ * @param {number} brutoTahunan
+ */
+export function pph21(brutoTahunan) {
+  const bruto = Number(brutoTahunan);
+  if (!Number.isFinite(bruto) || bruto < 0) {
+    throw new Error('Penghasilan bruto harus angka 0 atau lebih.');
+  }
+  let sisa = bruto;
+  let pajak = 0;
+  let bawah = 0;
+  const rincian = [];
+  for (const lapis of PPH21_BRACKET) {
+    if (sisa <= 0) break;
+    const atas = Math.min(bruto, lapis.batas);
+    const dasar = atas - bawah;
+    if (dasar <= 0) break;
+    const p = Math.round((dasar * lapis.persen) / 100);
+    rincian.push({
+      rentang: `${formatJuta(bawah)}-${lapis.batas === Infinity ? 'ke atas' : formatJuta(lapis.batas)}`,
+      persen: lapis.persen,
+      dasar,
+      pajak: p,
+    });
+    pajak += p;
+    sisa -= dasar;
+    bawah = lapis.batas;
+  }
+  return { bruto, pajak, neto: bruto - pajak, rincian };
+}
+
+function formatJuta(nilai) {
+  return nilai >= 1_000_000_000 ? `${nilai / 1_000_000_000}M` : `${nilai / 1_000_000}jt`;
+}
+
+/**
+ * THR prorata: gaji bulanan × masa kerja / 12.
+ * @param {number} gajiBulanan @param {number} bulanKerja
+ */
+export function thrProrata(gajiBulanan, bulanKerja) {
+  const g = Number(gajiBulanan);
+  if (!Number.isFinite(g) || g <= 0) throw new Error('Gaji bulanan harus angka lebih dari 0.');
+  const n = Number(bulanKerja);
+  if (!Number.isFinite(n) || n < 0 || n > 12) {
+    throw new Error('Masa kerja harus 0-12 bulan.');
+  }
+  const thr = Math.round((g * n) / 12);
+  return { gajiBulanan: g, bulanKerja: n, thr, proporsi: Math.round((n / 12) * 100) };
+}

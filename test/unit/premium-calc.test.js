@@ -117,6 +117,24 @@ test('.hitung cicilan/bmi/diskon: hasil dan input salah', async () => {
   const kurang = ctxHitung('hitung bmi 70');
   await utility.handle(kurang.ctx);
   assert.match(kurang.sent.reply[0], /Format: \.hitung bmi/);
+
+  const ppn = ctxHitung('hitung ppn 1000000');
+  await utility.handle(ppn.ctx);
+  assert.match(ppn.sent.kartu[0].body, /110\.000/);
+  assert.match(ppn.sent.kartu[0].body, /1\.110\.000/);
+
+  const pph = ctxHitung('hitung pph 120000000');
+  await utility.handle(pph.ctx);
+  assert.match(pph.sent.kartu[0].body, /9\.000\.000/);
+  assert.match(pph.sent.kartu[0].body, /Neto/);
+
+  const thr = ctxHitung('hitung thr 6000000 8');
+  await utility.handle(thr.ctx);
+  assert.match(thr.sent.kartu[0].body, /4\.000\.000/);
+
+  const thrSalah = ctxHitung('hitung thr 6000000 13');
+  await utility.handle(thrSalah.ctx);
+  assert.match(thrSalah.sent.reply[0], /❌ Masa kerja harus 0-12/);
 });
 
 test('splitBill: pembulatan ke atas, tanpa pembulatan, dan validasi', () => {
@@ -167,6 +185,43 @@ test('investasiMajemuk: bunga majemuk + tabel checkpoint', () => {
   assert.throws(() => calc.investasiMajemuk(-5, 0, 12, 12), /Setoran awal/);
   assert.throws(() => calc.investasiMajemuk(0, 100_000, 200, 12), /Bunga tahunan harus 0-100/);
   assert.throws(() => calc.investasiMajemuk(0, 100_000, 12, 0), /Tenor harus 1-600/);
+});
+
+test('ppn/pph21/thrProrata: pajak barang, lapisan progresif, THR prorata', () => {
+  const t = calc.ppn(1_000_000);
+  assert.equal(t.persen, 11);
+  assert.equal(t.pajak, 110_000);
+  assert.equal(t.total, 1_110_000);
+  const kustom = calc.ppn(1_000_000, { persen: 10 });
+  assert.equal(kustom.pajak, 100_000);
+  assert.throws(() => calc.ppn(-5), /Harga/);
+  assert.throws(() => calc.ppn(1000, { persen: 200 }), /PPN harus 0-100/);
+
+  const pph = calc.pph21(120_000_000);
+  assert.equal(pph.pajak, 12_000_000);
+  assert.equal(pph.neto, 108_000_000);
+  assert.equal(pph.rincian[0].persen, 5);
+  assert.equal(pph.rincian[0].pajak, 3_000_000);
+  assert.equal(pph.rincian[1].persen, 15);
+  assert.equal(pph.rincian[1].pajak, 9_000_000);
+
+  const besar = calc.pph21(600_000_000);
+  const totalLapis = besar.rincian.reduce((s, r) => s + r.pajak, 0);
+  assert.equal(besar.pajak, totalLapis);
+  assert.ok(besar.rincian.length >= 4);
+
+  const nol = calc.pph21(0);
+  assert.equal(nol.pajak, 0);
+  assert.equal(nol.rincian.length, 0);
+  assert.throws(() => calc.pph21(-1), /Penghasilan bruto/);
+
+  const thr = calc.thrProrata(6_000_000, 8);
+  assert.equal(thr.thr, 4_000_000);
+  assert.equal(thr.proporsi, 67);
+  const setahun = calc.thrProrata(6_000_000, 12);
+  assert.equal(setahun.thr, 6_000_000);
+  assert.throws(() => calc.thrProrata(0, 12), /Gaji bulanan/);
+  assert.throws(() => calc.thrProrata(6_000_000, 13), /Masa kerja harus 0-12/);
 });
 
 test('.hitung ekspresi biasa tetap gratis untuk semua pengguna', async () => {

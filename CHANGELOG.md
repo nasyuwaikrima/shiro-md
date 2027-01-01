@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **PPh/PPN/THR prorata (`.hitung`)**: tiga subcommand pajak & tunjangan —
+  `.hitung ppn <harga> [persen]` (default PPN 11%), `.hitung pph
+  <bruto_setahun>` (PPh 21 progresif artikel 17 dengan rincian per
+  lapisan), dan `.hitung thr <gaji_bulanan> <masa_kerja>` (THR prorata).
+  Edukasi, bukan pajak resmi.
 - **Gambar ke ASCII art (`.ascii`)**: konversi gambar jadi teks ASCII
   via sharp — grayscale, lebar 16-100 kolom (default 48), mode invert
   untuk membalik gelap/terang. Kirim/quote gambar lalu `.ascii [lebar]`.

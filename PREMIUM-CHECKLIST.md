@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Kalkulator PPh/PPN/THR prorata (`.hitung`)** — #80 di katalog
+  - Command: `.hitung ppn <harga> [persen]`, `.hitung pph <bruto_setahun>`, `.hitung thr <gaji> <masa_kerja>`
+  - Lokasi: `src/lib/premium-calc.js` (`ppn`, `pph21`, `thrProrata`), `src/commands/utility.js`
+  - Gate: pengguna premium/owner (mengikuti pola `.hitung` premium)
+  - Data: PPN default 11% (UU HPP); PPh 21 progresif artikel 17 (5/15/25/30/35%) dengan rincian per lapisan; THR prorata = gaji × masa kerja / 12; disclaimer edukasi bukan pajak resmi
+  - Test: `test/unit/premium-calc.test.js` (14 test total, +2 baru)
 - [x] **Gambar ke ASCII art (`.ascii`)** — #154 di katalog
   - Command: kirim/quote gambar lalu `.ascii [lebar 16-100]`, `.ascii invert`; bantuan `.ascii bantuan`
   - Lokasi: `src/lib/ascii-art.js`, `src/commands/utility.js`
@@ -266,11 +272,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] PPh/PPN/THR prorata (#80)
+- [ ] Konversi CSV ke tabel/JSON (#87)
 
 ## Status verifikasi
 
-- `npm test`: 709/709 lulus (1 Jan 2027)
+- `npm test`: 710/710 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -285,4 +291,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #168 (dongeng anak), #169 (materi pelajaran), #170 (word counter),
   #171 (toolkit PDF), #172 (toolkit gambar), #173 (splitbill/hpp/investasi),
   #174 (rundown & surat), #175 (kartu generator), #176 (dzikir counter),
-  #177 (ASCII art)
+  #177 (ASCII art), #178 (PPh/PPN/THR)
