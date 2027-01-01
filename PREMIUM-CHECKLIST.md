@@ -10,11 +10,17 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Generator nama bayi & arti (`.namabayi`)** — #104 di katalog
+  - Command: `.namabayi` (5 nama acak), `.namabayi l|p [awalan] [1-10]`, `.namabayi cari <kata>`, `.namabayi bantuan`; alias `.babyname`
+  - Lokasi: `src/lib/nama-bayi.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: data tanam 80 nama (40 laki-laki + 40 perempuan) dengan arti; filter gender & awalan, acak tanpa duplikat (maks 10), cari nama/arti multi-kata; tanpa jaringan
+  - Test: `test/unit/nama-bayi.test.js` (7 test)
 - [x] **Kamus peribahasa & ungkapan (`.peribahasa`, `.pepatah`, `.ungkapan`)** — #103 di katalog
   - Command: `.peribahasa` (harian WIB), `.peribahasa harian`, `.peribahasa acak [peribahasa|ungkapan]`, `.peribahasa <kata kunci>`, `.peribahasa list [halaman]`, `.peribahasa bantuan`; alias `.pepatah`, `.ungkapan`
   - Lokasi: `src/lib/peribahasa.js`, `src/commands/utility.js`
   - Gate: pengguna premium/owner (`isPremium || isOwner`)
-  - Data: data tanam 64 entri (50 peribahasa + 14 ungkapan) dengan arti; cari teks/arti multi-kata; harian deterministik tanggal WIB; daftar 8 entri/halaman; tanpa jaringan
+  - Data: data tanam 65 entri (51 peribahasa + 14 ungkapan) dengan arti; cari teks/arti multi-kata; harian deterministik tanggal WIB; daftar 8 entri/halaman; tanpa jaringan
   - Test: `test/unit/peribahasa.test.js` (8 test)
 - [x] **Generator pantun & puisi lokal (`.pantun`, `.puisi`)** — #98 di katalog
   - Command: `.pantun [tema] [1-5]`, `.pantun acak [1-5]`, `.pantun list`, `.pantun bantuan`, `.pantun puisi [tema]`, `.puisi [tema]`, `.puisi list`; alias `.sajak`
@@ -128,11 +134,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Generator nama bayi + arti lokal (#104)
+- [ ] Kalkulator kalori/TDEE & target berat (#108)
 
 ## Status verifikasi
 
-- `npm test`: 583/583 lulus (1 Jan 2027)
+- `npm test`: 590/590 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -140,4 +146,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #145 (zona waktu), #146 (kalender), #147 (quote harian), #148 (primbon),
   #149 (shared blacklist), #150 (tools teks), #151 (trivia & fakta),
   #152 (aksara Jawa/Sunda), #153 (ringkasan teks), #154 (pantun & puisi),
-  #155 (kamus peribahasa)
+  #155 (kamus peribahasa), #156 (nama bayi)

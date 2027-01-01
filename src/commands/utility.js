@@ -88,6 +88,14 @@ import {
   formatPeribahasa,
 } from '../lib/peribahasa.js';
 import {
+  GENDER_LABELS,
+  NAMA_BAYI_MAX_COUNT,
+  resolveGender,
+  generateNamaBayi,
+  searchNamaBayi,
+  formatNamaBayiList,
+} from '../lib/nama-bayi.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -838,6 +846,108 @@ export async function handle(ctx) {
           `"${q.text}"\n— ${q.author}\n\n` +
           `Quote harian · ${q.dateKey}\n` +
           'Ketik .quote acak · .quote <kategori> · .quote list',
+      );
+    }
+
+    // ================= GENERATOR NAMA BAYI =================
+    case 'namabayi':
+    case 'babyname': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Generator nama bayi & arti khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      const help =
+        'Format:\n' +
+        '◉ .namabayi — 5 nama acak\n' +
+        '◉ .namabayi l|p [awalan] [1-10] — filter gender/awalan\n' +
+        '◉ .namabayi cari <kata> — cari nama/arti\n' +
+        '◉ .namabayi bantuan — bantuan\n' +
+        'Alias: .babyname\n' +
+        'Contoh: .namabayi l a 5 · .namabayi p 3 · .namabayi cari cahaya';
+      if (sub === 'bantuan' || sub === 'help') return reply(help);
+      if (sub === 'cari' || sub === 'search') {
+        const query = args.slice(1).join(' ').trim();
+        if (!query) {
+          return reply('Cari nama/arti dengan .namabayi cari <kata>\nContoh: .namabayi cari cahaya');
+        }
+        if (query.length > 60) {
+          return reply('Kata kunci maksimal 60 karakter.');
+        }
+        const results = searchNamaBayi(query, { limit: 8 });
+        if (!results.length) {
+          return reply(
+            `Tidak ada nama bayi yang cocok dengan "${query}".\n` +
+              'Coba kata lain atau .namabayi bantuan',
+          );
+        }
+        const rows = results
+          .map(
+            (item, i) =>
+              `${i + 1}. *${item.nama}* (${GENDER_LABELS[item.gender]}) — ${item.arti}`,
+          )
+          .join('\n');
+        return reply(
+          `🔍 *Cari Nama: "${query}"* (${results.length} hasil)\n\n${rows}\n\n` +
+            '_Cari kata lain: .namabayi cari <kata>_',
+        );
+      }
+      /** @type {string | null} */
+      let gender = null;
+      /** @type {string | null} */
+      let prefix = null;
+      let count = 5;
+      let i = 0;
+      const g = resolveGender(args[0]);
+      if (g) {
+        gender = g;
+        i++;
+      }
+      if (args[i] !== undefined && !/^\d+$/.test(args[i])) {
+        if (!/^[a-z]{1,10}$/i.test(args[i])) {
+          return reply(
+            `Awalan "${args[i]}" tidak valid. Gunakan huruf saja (maks 10), mis. .namabayi l a 5`,
+          );
+        }
+        prefix = args[i].toLowerCase();
+        i++;
+      }
+      if (args[i] !== undefined) {
+        if (!/^\d+$/.test(args[i])) {
+          return reply(
+            `Jumlah "${args[i]}" tidak valid. Isi angka 1-${NAMA_BAYI_MAX_COUNT}.`,
+          );
+        }
+        count = Number(args[i]);
+        if (count < 1 || count > NAMA_BAYI_MAX_COUNT) {
+          return reply(`Jumlah harus 1-${NAMA_BAYI_MAX_COUNT}.`);
+        }
+        i++;
+      }
+      if (args[i] !== undefined) {
+        return reply(help);
+      }
+      const { items, total } = generateNamaBayi({ gender, prefix, count });
+      if (!items.length) {
+        const ket = [
+          gender ? GENDER_LABELS[gender].toLowerCase() : null,
+          prefix ? `awalan "${prefix}"` : null,
+        ]
+          .filter(Boolean)
+          .join(' ');
+        return reply(
+          `Tidak ada nama bayi${ket ? ` ${ket}` : ''} di kamus.\n` +
+            'Coba awalan lain atau ketik .namabayi bantuan',
+        );
+      }
+      const footer =
+        total > items.length ? `\n\n_Menampilkan ${items.length} dari ${total} nama_` : '';
+      return reply(
+        `${formatNamaBayiList(items, { gender, prefix })}${footer}\n\n` +
+          '_Contoh: .namabayi l a 5 · .namabayi cari cahaya_',
       );
     }
 
