@@ -6,6 +6,10 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Transliterasi Latin → Hijaiyah (`.hijaiyah`)**: huruf Arab dengan
+  harakat (fathah/kasrah/dhammah), sukun untuk konsonan akhir, digraf
+  kh/sy/ng/ny, huruf khas p/g/v (پ غ ڤ), dan angka Arab-Indi.
+  `.hijaiyah <teks>`, `.hijaiyah peta` untuk peta karakter. Alias `.arab`.
 - **Timer Pomodoro & stopwatch (`.pomodoro`, `.stopwatch`)**: sesi di
   memori per chat. `.pomodoro mulai [fokus 1-120] [istirahat 1-30]`
   (default 25/5) dengan fase maju otomatis fokus → istirahat → selesai,
