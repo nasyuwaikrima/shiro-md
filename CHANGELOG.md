@@ -6,6 +6,10 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Quote & kata mutiara harian (`.quote`)**: pengguna premium mendapat
+  quote harian deterministik per tanggal WIB dari bank lokal 7 kategori
+  (`.quote`, `.quote kerja`, `.quote acak [kategori]`, `.quote list`).
+  Alias `.qotd`, `.kata`, `.katamutiara`. Tanpa jaringan.
 - **Kalender Hijriah/Jawa/weton + libur nasional + umur (`.kalender`)**:
   pengguna premium melihat tanggal hari ini (WIB) atau tanggal tertentu
   (`.kalender 17-08-1945` / `YYYY-MM-DD`) lengkap dengan Hijriah

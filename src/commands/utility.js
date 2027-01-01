@@ -33,6 +33,13 @@ import {
   hitungUmur,
 } from '../lib/calendar-id.js';
 import {
+  QUOTE_CATEGORIES,
+  resolveCategory,
+  listCategories,
+  quoteOfDay,
+  randomQuote,
+} from '../lib/quotes.js';
+import {
   addReminder,
   listReminders,
   cancelReminder,
@@ -458,6 +465,55 @@ export async function handle(ctx) {
         `Zona "${text}" tidak dikenali.` +
           (saran.length ? `\nMungkin maksudmu: ${saran.join(', ')}` : '') +
           '\nContoh: .zona Tokyo · .zona New York · .zona London · .zona +8 · .zona Asia/Jakarta',
+      );
+    }
+
+    // ================= QUOTE HARIAN =================
+    case 'quote':
+    case 'qotd':
+    case 'kata':
+    case 'katamutiara': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Quote & kata mutiara harian khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'list' || sub === 'kategori') {
+        const rows = listCategories().map((c) => `◉ ${c.key} — ${c.label}`);
+        return reply(
+          `💬 *Kategori Quote*\n${rows.join('\n')}\n\n` +
+            'Ketik .quote <kategori> untuk quote harian · .quote acak [kategori] untuk acak.',
+        );
+      }
+      const isRandom = sub === 'acak' || sub === 'random';
+      const rawCategory = isRandom ? args[1] : args[0];
+      let category = null;
+      if (rawCategory) {
+        category = resolveCategory(rawCategory);
+        if (!category) {
+          return reply(
+            `Kategori "${rawCategory}" tidak dikenal.\n` +
+              `Pilihan: ${Object.keys(QUOTE_CATEGORIES).join(', ')}`,
+          );
+        }
+      }
+      if (isRandom) {
+        const q = randomQuote(category);
+        return reply(
+          `💬 *Kutipan ${QUOTE_CATEGORIES[q.category]}*\n\n` +
+            `"${q.text}"\n— ${q.author}\n\n` +
+            'Acak\nKetik .quote acak · .quote <kategori> · .quote list',
+        );
+      }
+      const q = quoteOfDay(category, Date.now());
+      return reply(
+        `💬 *Kutipan ${QUOTE_CATEGORIES[q.category]}*\n\n` +
+          `"${q.text}"\n— ${q.author}\n\n` +
+          `Quote harian · ${q.dateKey}\n` +
+          'Ketik .quote acak · .quote <kategori> · .quote list',
       );
     }
 
