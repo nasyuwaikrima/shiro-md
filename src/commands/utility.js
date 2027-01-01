@@ -31,6 +31,9 @@ import {
   holidaysForYear,
   availableHolidayYears,
   hitungUmur,
+  wetonFromDate,
+  parseWetonInput,
+  cekKecocokan,
 } from '../lib/calendar-id.js';
 import {
   QUOTE_CATEGORIES,
@@ -515,6 +518,109 @@ export async function handle(ctx) {
           `Quote harian · ${q.dateKey}\n` +
           'Ketik .quote acak · .quote <kategori> · .quote list',
       );
+    }
+
+    // ================= PRIMBON & KECOCOKAN WETON =================
+    case 'primbon':
+    case 'kecocokan': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Primbon weton & kecocokan pasangan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const today = todayInJakarta(Date.now());
+      const toWeton = (raw) => {
+        const date = parseDateInput(raw);
+        if (date) return { ...wetonFromDate(date), date };
+        const parsed = parseWetonInput(raw);
+        return parsed ? { ...parsed, date: null } : null;
+      };
+
+      let mode = 'weton';
+      let rest = args.slice();
+      if (command === 'kecocokan') {
+        mode = 'cocok';
+      } else {
+        const first = (rest[0] || '').toLowerCase();
+        if (first === 'cocok' || first === 'kecocokan' || first === 'jodoh') {
+          mode = 'cocok';
+          rest = rest.slice(1);
+        }
+      }
+
+      if (mode === 'cocok') {
+        const raw = rest.join(' ').trim();
+        /** @type {string[] | null} */
+        let pair = null;
+        if (raw.includes('|')) {
+          const parts = raw.split('|').map((s) => s.trim()).filter(Boolean);
+          if (parts.length === 2) pair = parts;
+        } else {
+          const tokens = raw.split(/\s+/).filter(Boolean);
+          if (tokens.length === 2 && tokens.every((t) => parseDateInput(t))) {
+            pair = tokens;
+          } else if (tokens.length === 4) {
+            pair = [tokens.slice(0, 2).join(' '), tokens.slice(2).join(' ')];
+          }
+        }
+        const w1 = pair ? toWeton(pair[0]) : null;
+        const w2 = pair ? toWeton(pair[1]) : null;
+        if (!w1 || !w2) {
+          return reply(
+            'Format kecocokan weton:\n' +
+              '◉ .kecocokan <tanggal1> <tanggal2> — contoh .kecocokan 17-08-1945 01-01-2027\n' +
+              '◉ .kecocokan <weton1> | <weton2> — contoh .kecocokan jumat legi | selasa kliwon',
+          );
+        }
+        const hasil = cekKecocokan(w1, w2);
+        return reply(
+          '💞 *Kecocokan Weton*\n' +
+            `◉ Weton 1 : ${w1.weton} (neptu ${w1.neptu})\n` +
+            `◉ Weton 2 : ${w2.weton} (neptu ${w2.neptu})\n` +
+            `◉ Jumlah  : ${hasil.totalNeptu} → sisa ${hasil.sisa} (bagi 7)\n` +
+            `◉ Hasil   : *${hasil.nama}*\n` +
+            `${hasil.arti}\n` +
+            `Saran: ${hasil.saran}\n\n` +
+            'Primbon adalah warisan budaya, bukan penentu takdir.',
+        );
+      }
+
+      const q = rest.join(' ').trim();
+      /** @type {ReturnType<typeof wetonFromDate> | null} */
+      let weton = null;
+      /** @type {{ year: number, month: number, day: number } | null} */
+      let dateParts = null;
+      if (!q) {
+        dateParts = today;
+        weton = wetonFromDate(today);
+      } else {
+        const d = parseDateInput(q);
+        if (d) {
+          dateParts = d;
+          weton = wetonFromDate(d);
+        } else {
+          weton = parseWetonInput(q);
+        }
+      }
+      if (!weton) {
+        return reply(
+          'Format: .primbon <tanggal|weton>\n' +
+            'Contoh: .primbon 17-08-1945 · .primbon jumat legi\n' +
+            'Kecocokan: .primbon cocok 17-08-1945 | 01-01-2027',
+        );
+      }
+      const lines = ['🔮 *Primbon Weton*'];
+      if (dateParts) lines.push(`📅 ${dateInfo(dateParts).gregorian.text}`);
+      lines.push(
+        `◉ Weton  : ${weton.weton}`,
+        `◉ Neptu  : ${weton.neptu} (hari ${weton.weekdayNeptu} + pasaran ${weton.pasaranNeptu})`,
+        `◉ Hari   : ${weton.weekday} · Pasaran: ${weton.pasaran}`,
+        '',
+        'Kecocokan: .kecocokan <tgl1> <tgl2> · .primbon cocok <weton1> | <weton2>',
+      );
+      return reply(lines.join('\n'));
     }
 
     // ================= KALENDER =================

@@ -6,6 +6,13 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Primbon weton & kecocokan pasangan (`.primbon`, `.kecocokan`)**:
+  pengguna premium melihat weton + neptu dari tanggal atau nama weton
+  (`.primbon 17-08-1945`, `.primbon jumat legi`), dan kecocokan dua orang
+  dari dua tanggal atau dua weton (`.kecocokan 17-08-1945 01-01-2027`,
+  `.kecocokan jumat legi | selasa kliwon`). Hasil memakai 7 kategori
+  primbon (Pegat, Ratu, Jodoh, Topo, Tinari, Padu, Sujanan) dari jumlah
+  neptu bagi 7, lengkap dengan saran dan catatan budaya.
 - **Quote & kata mutiara harian (`.quote`)**: pengguna premium mendapat
   quote harian deterministik per tanggal WIB dari bank lokal 7 kategori
   (`.quote`, `.quote kerja`, `.quote acak [kategori]`, `.quote list`).

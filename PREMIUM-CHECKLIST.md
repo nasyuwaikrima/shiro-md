@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Weton, kecocokan & primbon (`.primbon`, `.kecocokan`)** — #70 di katalog
+  - Command: `.primbon` (hari ini WIB), `.primbon <tanggal|nama weton>`, `.primbon cocok <p1> | <p2>`, `.kecocokan <tgl1> <tgl2>` / `<weton1> | <weton2>`
+  - Lokasi: `src/lib/calendar-id.js` (`parseWetonInput`, `WETON_COCOK`, `cekKecocokan`), `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: neptu hari/pasaran + 7 kategori kecocokan (jumlah neptu bagi 7) di data tanam; disclaimer budaya
+  - Test: `test/unit/primbon.test.js` (5 test)
 - [x] **Quote & kata mutiara harian (`.quote`)** — #69 di katalog
   - Command: `.quote`, `.quote <kategori>`, `.quote acak [kategori]`, `.quote list`; alias `.qotd`, `.kata`, `.katamutiara`
   - Lokasi: `src/lib/quotes.js`, `src/commands/utility.js`
@@ -80,11 +86,12 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Weton, kecocokan & primbon (#70)
+- [ ] Shared blacklist antar grup (#67)
+- [ ] Tools teks: JSON format, diff, regex, markdown, case (#27)
 
 ## Status verifikasi
 
-- `npm test`: 526/526 lulus (1 Jan 2027)
+- `npm test`: 531/531 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan)
