@@ -6,6 +6,12 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Ringkasan teks panjang heuristik (`.ringkas`)**: pengguna premium
+  mendapat ringkasan ekstraktif lokal (tanpa jaringan/AI) dari teks
+  panjang atau pesan yang di-reply. `.ringkas [1-10] <teks>` memilih
+  kalimat berbobot kata kunci, mempertahankan urutan asli, menampilkan
+  jumlah kalimat, rasio panjang, dan kata kunci. Alias `.ringkasan`,
+  `.rangkum`, `.summarize`; batas input 12.000 karakter.
 - **Transliterasi aksara Jawa/Sunda (`.aksara`)**: konversi dua arah
   lokal tanpa jaringan. `.aksara jawa <teks>` / `.aksara sunda <teks>`
   mengubah Latin ke aksara (suku kata, sandhangan vokal, angka, gugus

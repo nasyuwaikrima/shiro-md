@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Ringkasan teks panjang heuristik (`.ringkas`)** — #48 di katalog
+  - Command: `.ringkas [1-10] <teks>` (default 3 kalimat); alias `.ringkasan`, `.rangkum`, `.summarize`; bisa reply pesan panjang
+  - Lokasi: `src/lib/summarize.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: heuristik ekstraktif lokal (frekuensi kata kunci + stopword Indonesia, tanpa jaringan); batas input 12.000 karakter, ringkasan maks 600 karakter
+  - Test: `test/unit/summarize.test.js` (6 test)
 - [x] **Transliterasi aksara Jawa/Sunda (`.aksara`)** — #57 di katalog
   - Command: `.aksara jawa <teks>`, `.aksara sunda <teks>`, `.aksara <teks>` (default Jawa), `.aksara peta [jawa|sunda]`, `.aksara bantuan`; alias `.jawa`, `.sunda`; teks aksara yang dikirim otomatis dibaca jadi Latin
   - Lokasi: `src/lib/aksara.js`, `src/commands/utility.js`
@@ -110,15 +116,15 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Ringkasan teks panjang heuristik lokal (#48)
+- [ ] Generator pantun/puisi lokal (#98)
 
 ## Status verifikasi
 
-- `npm test`: 562/562 lulus (1 Jan 2027)
+- `npm test`: 568/568 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
   #141 (absensi), #142 (statistik chat), #143 (word cloud), #144 (formulir),
   #145 (zona waktu), #146 (kalender), #147 (quote harian), #148 (primbon),
   #149 (shared blacklist), #150 (tools teks), #151 (trivia & fakta),
-  #152 (aksara Jawa/Sunda)
+  #152 (aksara Jawa/Sunda), #153 (ringkasan teks)

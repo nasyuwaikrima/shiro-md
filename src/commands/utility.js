@@ -63,6 +63,10 @@ import {
   getAksaraTable,
 } from '../lib/aksara.js';
 import {
+  MAX_SUMMARY_INPUT,
+  summarizeText,
+} from '../lib/summarize.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -521,6 +525,52 @@ export async function handle(ctx) {
         );
       }
       return reply(`🔤 *Ubah Kapitalisasi* (${mode})\n\n${out}`);
+    }
+
+    // ================= RINGKASAN TEKS =================
+    case 'ringkas':
+    case 'ringkasan':
+    case 'summarize':
+    case 'rangkum': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Ringkasan teks panjang khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      let maxSentences = 3;
+      let raw = text.trim();
+      const first = args[0] || '';
+      if (/^\d+$/.test(first)) {
+        maxSentences = Math.min(10, Math.max(1, Number(first)));
+        raw = args.slice(1).join(' ').trim();
+      }
+      if (!raw && quoted?.text) raw = String(quoted.text).trim();
+      if (!raw) {
+        return reply(
+          'Format: .ringkas [1-10 kalimat] <teks>\n' +
+            'Contoh: .ringkas <tempel teks panjang> · .ringkas 5 <teks>\n' +
+            'Bisa juga reply pesan panjang lalu ketik .ringkas',
+        );
+      }
+      if (raw.length > MAX_SUMMARY_INPUT) {
+        return reply(
+          `Teks terlalu panjang (${raw.length} karakter). Maksimal ${MAX_SUMMARY_INPUT} karakter.`,
+        );
+      }
+      const res = summarizeText(raw, { maxSentences });
+      if (!res.ok) return reply(`❌ ${res.error}`);
+      const kw = res.keywords.length
+        ? `\n◉ Kata kunci: ${res.keywords.join(', ')}`
+        : '';
+      return reply(
+        `📝 *Ringkasan Teks*\n` +
+          `◉ Kalimat : ${res.sentences} → ${res.usedSentences}\n` +
+          `◉ Panjang : ${res.originalLength} → ${res.summaryLength} karakter (${res.ratio}%)${kw}\n\n` +
+          `${res.summary}\n\n` +
+          '_Ringkasan heuristik lokal — periksa ulang bagian penting._',
+      );
     }
 
     // ================= HASH =================
