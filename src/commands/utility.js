@@ -252,6 +252,11 @@ import {
   formatDompet,
 } from '../lib/dompet.js';
 import {
+  resolvePola,
+  listPola,
+  formatNapas,
+} from '../lib/napas.js';
+import {
   csvToJson,
   formatCsvResult,
 } from '../lib/csv-json.js';
@@ -2377,6 +2382,29 @@ export async function handle(ctx) {
           );
         }
         return reply(formatDompet(dompetLaporan(id)));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= LATIHAN PERNAPASAN =================
+    case 'napas': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Latihan pernapasan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const raw = text.trim().toLowerCase();
+      if (raw === 'list' || raw === 'pola' || !raw) {
+        const rows = listPola()
+          .map((p) => `◉ ${p.key} — ${p.label} (${p.ronde} ronde, ±${p.totalDetik} detik)`)
+          .join('\n');
+        return reply(`🌬️ *Pola Napas*\n${rows}\n\nContoh: .napas tenang · .napas 478`);
+      }
+      try {
+        return reply(formatNapas(raw));
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }

@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Latihan pernapasan/relaksasi (`.napas`)** — #117 di katalog
+  - Command: `.napas tenang|478|relax|energik`, `.napas list` (alias kotak/tidur/relaksasi)
+  - Lokasi: `src/lib/napas.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: panduan teks 4 pola dengan hitungan detik per tahap + jumlah ronde; disclaimer edukasi ringan bukan terapi medis
+  - Test: `test/unit/napas.test.js` (4 test)
 - [x] **Dompet keuangan pribadi (`.dompet`, `.keuangan`)** — #71 di katalog
   - Command: `.dompet masuk|keluar <jumlah> [kategori] [catatan]`, `.dompet laporan`, `.dompet reset`, `.dompet bantuan`
   - Lokasi: `src/lib/dompet.js`, `src/paths.js` (`DOMPET_DB`), `src/commands/utility.js`
@@ -320,11 +326,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Latihan pernapasan terpandu (#117)
+- [ ] Konverter charset/encoding (#196)
 
 ## Status verifikasi
 
-- `npm test`: 748/748 lulus (1 Jan 2027)
+- `npm test`: 752/752 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -341,4 +347,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #174 (rundown & surat), #175 (kartu generator), #176 (dzikir counter),
   #177 (ASCII art), #178 (PPh/PPN/THR), #179 (CSV), #180 (sitasi),
   #181 (tic-tac-toe), #182 (palet warna), #183 (tabungan), #184 (pengingat),
-  #185 (mood tracker), #186 (dompet)
+  #185 (mood tracker), #186 (dompet), #187 (napas)
