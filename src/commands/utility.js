@@ -196,6 +196,13 @@ import {
   formatSurat,
 } from '../lib/surat.js';
 import {
+  KARTU_JENIS,
+  KARTU_MAX_TEKS,
+  KARTU_MAX_SUB,
+  resolveKartuJenis,
+  renderKartu,
+} from '../lib/kartu.js';
+import {
   PDF_CACHE_MAX,
   PDF_SPLIT_MAX_PAGES,
   cachePdf,
@@ -1773,6 +1780,63 @@ export async function handle(ctx) {
       try {
         const surat = buatSurat({ jenis, nama, lawan });
         return reply(formatSurat(surat));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= KARTU UCAPAN / POSTER / SERTIFIKAT =================
+    case 'kartu':
+    case 'poster':
+    case 'sertifikat': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Generator kartu khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = command === 'kartu' ? (args[0] || '').toLowerCase() : command;
+      const teksPenuh = command === 'kartu' ? args.slice(1).join(' ').trim() : text.trim();
+      if (sub === 'list' || sub === 'jenis' || !sub) {
+        const rows = Object.entries(KARTU_JENIS)
+          .map(([key, label]) => `◉ ${key} — ${label}`)
+          .join('\n');
+        return reply(
+          `🎨 *Jenis Kartu*\n${rows}\n\n` +
+            'Format: .kartu <jenis> <teks> [| keterangan]\n' +
+            'Contoh: .kartu ucapan Selamat menikah, Budi & Sari! · .kartu poster Kerja keras tak mengkhianati hasil | Anonim',
+        );
+      }
+      if (sub === 'bantuan' || sub === 'help') {
+        return reply(
+          'Format:\n' +
+            '◉ .kartu list — jenis kartu\n' +
+            '◉ .kartu <jenis> <teks> [| keterangan]\n' +
+            `Teks maksimal ${KARTU_MAX_TEKS} karakter, keterangan ${KARTU_MAX_SUB} karakter`,
+        );
+      }
+      if (!resolveKartuJenis(sub)) {
+        return reply(
+          `Jenis "${sub}" tidak dikenal.\nPilihan: ${Object.keys(KARTU_JENIS).join(', ')}`,
+        );
+      }
+      const isi = teksPenuh;
+      if (!isi) {
+        return reply(`Teks kartu wajib diisi.\nContoh: .${command === 'kartu' ? 'kartu' : command} ${sub} Selamat ulang tahun!`);
+      }
+      const [teks, subTeks] = isi.split('|').map((s) => s.trim());
+      try {
+        const kartu = await renderKartu({ jenis: sub, teks, sub: subTeks });
+        await sock.sendMessage(
+          m.chat,
+          { image: kartu.buffer, mimetype: 'image/png', contextInfo: styleContext() },
+          { quoted: m },
+        );
+        return reply(
+          `🎨 *${KARTU_JENIS[kartu.jenis]}* selesai — PNG 1080×1080.\n` +
+            'Ulangi: .kartu list · Jenis lain: .kartu <jenis> <teks>',
+        );
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }

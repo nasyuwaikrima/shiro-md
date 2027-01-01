@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Kartu ucapan/poster/sertifikat generator (`.kartu`)** — #52 di katalog
+  - Command: `.kartu ucapan <teks>`, `.kartu poster <teks> | <atribusi>`, `.kartu sertifikat <nama> | <deskripsi>`, `.kartu list`; alias langsung `.poster`, `.sertifikat`
+  - Lokasi: `src/lib/kartu.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: SVG 1080×1080 latar solid navy + aksen amber (tanpa gradasi), teks dibungkus otomatis (maks 220 karakter, sub 80), escape XML; render PNG via sharp
+  - Test: `test/unit/kartu.test.js` (6 test)
 - [x] **Pembuat tabel rundown acara (`.rundown`)** — #94 di katalog
   - Command: `.rundown "09:00-09:30 Pembukaan" | "09:30-10:30 Materi"`, `judul: Nama |` opsional; alias `.acara`
   - Lokasi: `src/lib/rundown.js`, `src/commands/utility.js`
@@ -248,11 +254,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Kartu ucapan/poster/sertifikat generator (#52)
+- [ ] Dzikir/tasbih counter (#129)
 
 ## Status verifikasi
 
-- `npm test`: 694/694 lulus (1 Jan 2027)
+- `npm test`: 700/700 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -265,4 +271,5 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #161 (imunisasi anak), #162 (sains anak), #163 (pomodoro & stopwatch),
   #164 (hijaiyah), #165 (bank soal), #166 (tesaurus), #167 (ejaan baku),
   #168 (dongeng anak), #169 (materi pelajaran), #170 (word counter),
-  #171 (toolkit PDF), #172 (toolkit gambar)
+  #171 (toolkit PDF), #172 (toolkit gambar), #173 (splitbill/hpp/investasi),
+  #174 (rundown & surat), #175 (kartu generator)

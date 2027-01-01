@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Kartu ucapan/poster/sertifikat (`.kartu`, `.poster`, `.sertifikat`)**:
+  PNG 1080×1080 via sharp + SVG — latar solid navy, aksen amber, teks
+  dibungkus otomatis. `.kartu ucapan <teks>`, `.kartu poster <teks> |
+  <atribusi>`, `.kartu sertifikat <nama> | <deskripsi>`; alias langsung
+  `.poster` dan `.sertifikat` tanpa menyebut jenis.
 - **Rundown acara (`.rundown`)**: susun tabel acara dari daftar
   `"09:00-09:30 Pembukaan" | "09:30-10:30 Materi"` — durasi tiap sesi
   dihitung otomatis plus total durasi terjadwal. Maks 20 sesi; judul
