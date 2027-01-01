@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Word counter & keterbacaan (`.wordcount`, `.hitungkata`)** — #55 di katalog
+  - Command: `.wordcount <teks>`, reply pesan lalu `.wordcount`; alias `.hitungkata`; batas 12000 karakter
+  - Lokasi: `src/lib/wordcount.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: statistik lokal (kata/karakter/kalimat/paragraf/unik/terpanjang/top 5 kata, stopword difilter); estimasi baca 200 kata/menit; keterbacaan heuristik 🟢🟡🔴 dari rata kata/kalimat
+  - Test: `test/unit/wordcount.test.js` (5 test)
 - [x] **Ringkasan materi pelajaran (`.materi`, `.pelajaran`)** — #100 di katalog
   - Command: `.materi <topik|nomor>`, `.materi list`, `.materi bantuan`; alias `.pelajaran`
   - Lokasi: `src/lib/materi.js`, `src/commands/utility.js`
@@ -216,7 +222,7 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
 ## Status verifikasi
 
-- `npm test`: 662/662 lulus (1 Jan 2027)
+- `npm test`: 667/667 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -228,4 +234,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #158 (air & tidur), #159 (tekanan darah), #160 (subur & kehamilan),
   #161 (imunisasi anak), #162 (sains anak), #163 (pomodoro & stopwatch),
   #164 (hijaiyah), #165 (bank soal), #166 (tesaurus), #167 (ejaan baku),
-  #168 (dongeng anak), #169 (materi pelajaran)
+  #168 (dongeng anak), #169 (materi pelajaran), #170 (word counter)

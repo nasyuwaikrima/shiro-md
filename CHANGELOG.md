@@ -6,6 +6,10 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Word counter & keterbacaan (`.wordcount`, `.hitungkata`)**: statistik
+  lokal teks — jumlah kata/karakter/kalimat/paragraf, kata unik, kata
+  terpanjang, 5 kata paling sering muncul, estimasi waktu baca (200 kata/
+  menit), dan tingkat keterbacaan heuristik. Bisa reply pesan.
 - **Ringkasan materi pelajaran (`.materi`, `.pelajaran`)**: bank tanam 10
   topik SD/SMP/SMA (fotosintesis, siklus air, tata surya, proklamasi,
   Perang Dunia 2, bangun datar, persamaan kuadrat, teks eksposisi, hukum

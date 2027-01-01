@@ -177,6 +177,10 @@ import {
   formatMateri,
 } from '../lib/materi.js';
 import {
+  analisisTeks,
+  formatWordcount,
+} from '../lib/wordcount.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -1426,6 +1430,33 @@ export async function handle(ctx) {
         );
       }
       return reply(formatMateri(item));
+    }
+
+    // ================= WORD COUNTER & KETERBACAAN =================
+    case 'wordcount':
+    case 'hitungkata': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Statistik teks & keterbacaan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      let raw = text.trim();
+      if (!raw && quoted?.text) raw = String(quoted.text).trim();
+      if (!raw) {
+        return reply(
+          'Format:\n' +
+            '◉ .wordcount <teks> — statistik kata & keterbacaan\n' +
+            '◉ Reply pesan lalu .wordcount\n' +
+            'Contoh: .wordcount <tempel teks>',
+        );
+      }
+      if (raw.length > 12000) {
+        return reply('Maksimal 12000 karakter.');
+      }
+      const a = analisisTeks(raw);
+      return reply(`${formatWordcount(a)}\n\n_Lokal & heuristik — untuk perkiraan saja._`);
     }
 
     // ================= RINGKASAN TEKS =================
