@@ -103,6 +103,11 @@ import {
   analyzeKalori,
 } from '../lib/kalori.js';
 import {
+  GELAS_ML,
+  kebutuhanAir,
+  kebutuhanTidur,
+} from '../lib/air-tidur.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -670,6 +675,63 @@ export async function handle(ctx) {
         }
         lines.push('', '_Edukasi umum, bukan saran medis._');
         return reply(lines.join('\n'));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= KEBUTUHAN AIR & TIDUR =================
+    case 'air':
+    case 'hidrasi':
+    case 'minum':
+    case 'tidur':
+    case 'jamtidur': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kebutuhan air & tidur harian khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const fmt = (n) => n.toLocaleString('id-ID');
+      const isTidur = command === 'tidur' || command === 'jamtidur';
+      if (isTidur) {
+        if (!args[0]) {
+          return reply('Format: .tidur <umur>\nContoh: .tidur 25');
+        }
+        try {
+          const t = kebutuhanTidur(parseAngka(args[0]));
+          return reply(
+            `😴 *Kebutuhan Tidur*\n` +
+              `◉ Umur: ${fmt(t.ageYears)} th (${t.label})\n` +
+              `◉ Rekomendasi: ${t.min}-${t.max} jam/malam\n\n` +
+              'Tips: jam tidur konsisten, hindari layar 1 jam sebelum tidur.\n' +
+              '_Edukasi ringan, bukan saran medis._',
+          );
+        } catch (err) {
+          return reply(`❌ ${err.message}`);
+        }
+      }
+      if (!args[0]) {
+        return reply('Format: .air <berat kg> [aktivitas]\nContoh: .air 60 sedang');
+      }
+      const activity = args[1] || 'tidak_aktif';
+      if (!resolveActivity(activity)) {
+        return reply(
+          `Aktivitas "${activity}" tidak dikenal.\n` +
+            `Pilihan: ${Object.keys(ACTIVITY_LEVELS).join(', ')}`,
+        );
+      }
+      try {
+        const a = kebutuhanAir({ weightKg: parseAngka(args[0]), activity });
+        return reply(
+          `💧 *Kebutuhan Air Harian*\n` +
+            `◉ Berat     : ${fmt(a.weightKg)} kg\n` +
+            `◉ Aktivitas : ${a.activity}${a.bonus ? ` (+${fmt(a.bonus)} ml)` : ''}\n` +
+            `◉ Total     : ${fmt(a.ml)} ml (~${a.gelas} gelas @${GELAS_ML} ml)\n\n` +
+            'Jeda minum tiap 1-2 jam; tambah saat panas atau olahraga.\n' +
+            '_Edukasi ringan, bukan saran medis._',
+        );
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }

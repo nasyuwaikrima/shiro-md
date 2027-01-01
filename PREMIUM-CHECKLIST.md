@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Kebutuhan air & tidur harian (`.air`, `.tidur`)** — #109 di katalog
+  - Command: `.air <berat kg> [aktivitas]`, `.tidur <umur>`; alias `.hidrasi`, `.minum`, `.jamtidur`
+  - Lokasi: `src/lib/air-tidur.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: rumus lokal ±33 ml/kg + bonus aktivitas (0–1.000 ml, pembulatan 50 ml, gelas @250 ml); rekomendasi tidur 6 kelompok umur (balita–lansia); disclaimer edukasi
+  - Test: `test/unit/air-tidur.test.js` (5 test)
 - [x] **Kalkulator kalori/TDEE & target berat (`.kalori`, `.tdee`, `.bmr`)** — #108 di katalog
   - Command: `.kalori bmr <berat> <tinggi> <umur> <l|p>`, `.kalori tdee ... <aktivitas>`, `.kalori target ... <turun|tetap|naik>`; alias `.bmr`, `.tdee`
   - Lokasi: `src/lib/kalori.js`, `src/commands/utility.js`
@@ -140,11 +146,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Kebutuhan air & tidur harian (#109)
+- [ ] Kategori tekanan darah edukasi (#111)
 
 ## Status verifikasi
 
-- `npm test`: 597/597 lulus (1 Jan 2027)
+- `npm test`: 602/602 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -152,4 +158,5 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #145 (zona waktu), #146 (kalender), #147 (quote harian), #148 (primbon),
   #149 (shared blacklist), #150 (tools teks), #151 (trivia & fakta),
   #152 (aksara Jawa/Sunda), #153 (ringkasan teks), #154 (pantun & puisi),
-  #155 (kamus peribahasa), #156 (nama bayi), #157 (kalori/TDEE)
+  #155 (kamus peribahasa), #156 (nama bayi), #157 (kalori/TDEE),
+  #158 (air & tidur)

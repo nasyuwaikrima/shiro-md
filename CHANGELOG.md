@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Kebutuhan air & tidur harian (`.air`, `.tidur`)**: edukasi ringan
+  lokal. `.air <berat kg> [aktivitas]` menghitung kebutuhan air harian
+  (±33 ml/kg + bonus aktivitas, dibulatkan 50 ml, dalam gelas @250 ml),
+  `.tidur <umur>` memberi rekomendasi jam tidur per kelompok umum
+  (balita hingga lansia). Alias `.hidrasi`, `.minum`, `.jamtidur`.
 - **Kalkulator kalori/TDEE & target berat (`.kalori`, `.tdee`, `.bmr`)**:
   BMR rumus Mifflin-St Jeor, TDEE dengan 5 level aktivitas, dan target
   kalori harian untuk tujuan turun/tetap/naik beserta estimasi perubahan
