@@ -184,6 +184,18 @@ import {
   formatWordcount,
 } from '../lib/wordcount.js';
 import {
+  RUNDOWN_MAX_ITEMS,
+  parseRundown,
+  formatRundown,
+} from '../lib/rundown.js';
+import {
+  SURAT_JENIS,
+  SURAT_MAX_NAMA,
+  resolveSuratJenis,
+  buatSurat,
+  formatSurat,
+} from '../lib/surat.js';
+import {
   PDF_CACHE_MAX,
   PDF_SPLIT_MAX_PAGES,
   cachePdf,
@@ -1686,6 +1698,81 @@ export async function handle(ctx) {
         return reply(
           `Sub "${sub}" tidak dikenal.\n${help}`,
         );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= RUNDOWN ACARA =================
+    case 'rundown':
+    case 'acara': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Pembuat rundown acara khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const raw = text.trim();
+      if (!raw) {
+        return reply(
+          'Format:\n' +
+            '◉ .rundown "10:00-10:15 Buka acara" | "10:15-10:30 Sambutan" | ...\n' +
+            `◉ Maksimal ${RUNDOWN_MAX_ITEMS} sesi, pisahkan dengan tanda |\n` +
+            'Jam boleh satu (10:00) atau rentang (10:00-10:15)',
+        );
+      }
+      const judulMatch = /^judul\s*:\s*([^|\n]+)/i.exec(raw);
+      let judul = 'Rundown Acara';
+      let isi = raw;
+      if (judulMatch) {
+        judul = judulMatch[1].trim().slice(0, 60) || judul;
+        isi = raw.slice(judulMatch[0].length).replace(/^\|/, '').trim();
+      }
+      const parsed = parseRundown(isi);
+      if (!parsed.ok) return reply(`❌ ${parsed.error}`);
+      return reply(formatRundown(parsed, { judul }));
+    }
+
+    // ================= TEMPLATE SURAT =================
+    case 'surat': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Template surat khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'list' || sub === 'jenis' || !sub) {
+        const rows = Object.entries(SURAT_JENIS)
+          .map(([key, label]) => `◉ ${key} — ${label}`)
+          .join('\n');
+        return reply(
+          `📄 *Jenis Surat*\n${rows}\n\n` +
+            'Format: .surat <jenis> <nama pihak> [| nama pihak kedua]\n' +
+            'Contoh: .surat perjanjian PT Maju | CV Berkah · .surat kuasa Budi',
+        );
+      }
+      if (sub === 'bantuan' || sub === 'help') {
+        return reply(
+          'Format:\n' +
+            '◉ .surat list — jenis surat\n' +
+            '◉ .surat <jenis> <nama> [| nama kedua]\n' +
+            `Nama maksimal ${SURAT_MAX_NAMA} karakter`,
+        );
+      }
+      const jenis = resolveSuratJenis(sub);
+      if (!jenis) {
+        return reply(
+          `Jenis "${sub}" tidak dikenal.\nPilihan: ${Object.keys(SURAT_JENIS).join(', ')}`,
+        );
+      }
+      const isi = args.slice(1).join(' ');
+      const [nama, lawan] = isi.split('|').map((s) => s.trim());
+      try {
+        const surat = buatSurat({ jenis, nama, lawan });
+        return reply(formatSurat(surat));
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }
