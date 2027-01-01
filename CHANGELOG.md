@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Katalog produk & pesanan (`.katalog`, `.order`)**: admin grup premium
+  bisa menyimpan produk (`catalog { items }` di groups.json, cap 50 item,
+  ikut backup/restore). Member memesan lewat `.order <id> <jumlah>
+  [catatan]`; admin memproses `.order list|done|cancel`. Pesanan tersimpan
+  di `data/shop-orders.json` (runtime, gitignored, cap 500 entri).
 - **FAQ auto-reply (`.faq`)**: admin grup premium bisa menyimpan pasangan
   kata kunci dan jawaban (`faq { enabled, items }` di groups.json, cap 50
   entri × 60/500 karakter), ikut backup/restore grup. Pencocokan utuh per

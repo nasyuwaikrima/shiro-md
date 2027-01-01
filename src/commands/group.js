@@ -32,6 +32,12 @@ import {
   FAQ_MAX_ITEMS,
   FAQ_MAX_KEY,
   FAQ_MAX_ANSWER,
+  setCatalog,
+  getCatalog,
+  findProduct,
+  CATALOG_MAX_ITEMS,
+  CATALOG_NAME_MAX,
+  CATALOG_NOTE_MAX,
   getAfkStatus,
   setAfkStatus,
   clearAfkStatus,
@@ -117,6 +123,7 @@ import fs from 'node:fs';
 import { getUser, toggleMention, pakaiKuotaMingguan, setQuietUser } from '../lib/users.js';
 import { quotaOf } from '../lib/subscription.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
+import { createOrder, listOrders, updateOrderStatus } from '../lib/shop.js';
 import { botName, thumbnail } from '../config.js';
 import { box, styleContext } from '../lib/style.js';
 import { ALERT_THUMBS } from '../lib/alert.js';
@@ -733,6 +740,143 @@ export async function handle(ctx) {
       }
 
       return reply(`Perintah tidak dikenal.\n${helpWordfilter}`);
+    }
+
+    // ================= KATALOG PRODUK =================
+    case 'katalog':
+    case 'produk': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Katalog produk');
+
+      const sub = (args[0] || '').toLowerCase();
+      const sisa = args.slice(1).join(' ').trim();
+      const helpKatalog =
+        'Format:\n' +
+        '◉ .katalog list — daftar produk\n' +
+        '◉ .katalog add <nama> | <harga> | <catatan> — khusus admin\n' +
+        '◉ .katalog del <id> — khusus admin\n' +
+        '◉ .katalog clear — khusus admin\n' +
+        'Pesan: .order <id> <jumlah> [catatan]';
+
+      if (!sub || sub === 'list' || sub === 'bantuan' || sub === 'help') {
+        const items = getCatalog(m.chat).items;
+        if (!items.length) {
+          return reply('Katalog masih kosong.\nTambah: .katalog add <nama> | <harga> | <catatan>');
+        }
+        const lines = items.map(
+          (it) => `◉ *${it.id}* — ${it.name}\n   Rp ${it.price.toLocaleString('id-ID')}${it.note ? ` · ${it.note}` : ''}`,
+        );
+        return reply(`🛍️ Katalog (${items.length}/${CATALOG_MAX_ITEMS}):\n${lines.join('\n')}\n\nPesan: .order <id> <jumlah>`);
+      }
+
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+
+      if (sub === 'add') {
+        const parts = sisa.split('|').map((s) => s.trim());
+        if (parts.length < 2) {
+          return reply('Format: .katalog add <nama> | <harga> | <catatan>\nContoh: .katalog add Keripik 25000 | Renyah');
+        }
+        const [name, hargaRaw, ...rest] = parts;
+        const price = Number(String(hargaRaw || '').replace(/[^0-9]/g, ''));
+        const note = rest.join(' | ').trim();
+        if (!name || !Number.isFinite(price) || price < 0) {
+          return reply('Nama dan harga tidak valid.\nContoh: .katalog add Keripik 25000 | Renyah');
+        }
+        if (name.length > CATALOG_NAME_MAX) return reply(`Nama produk maksimal ${CATALOG_NAME_MAX} karakter.`);
+        if (note.length > CATALOG_NOTE_MAX) return reply(`Catatan maksimal ${CATALOG_NOTE_MAX} karakter.`);
+        const catalog = getCatalog(m.chat);
+        if (catalog.items.length >= CATALOG_MAX_ITEMS) {
+          return reply(`Batas maksimum ${CATALOG_MAX_ITEMS} produk.\nHapus dulu: .katalog del <id>`);
+        }
+        const hasil = setCatalog(m.chat, {
+          items: [...catalog.items, { name, price, note }],
+        });
+        const added = hasil.items[hasil.items.length - 1];
+        return reply(`✅ Produk ditambahkan: *${added.id}* — ${added.name} (Rp ${added.price.toLocaleString('id-ID')}).`);
+      }
+
+      if (sub === 'del' || sub === 'hapus' || sub === 'remove') {
+        const ref = sisa.toLowerCase();
+        if (!ref) return reply('Format: .katalog del <id>\nLihat: .katalog list');
+        const prod = findProduct(m.chat, ref);
+        if (!prod) return reply(`Produk "${ref}" tidak ada.\nLihat: .katalog list`);
+        const catalog = getCatalog(m.chat);
+        const hasil = setCatalog(m.chat, {
+          items: catalog.items.filter((it) => it.id !== prod.id),
+        });
+        return reply(`🗑️ Produk "${prod.name}" dihapus. Sisa ${hasil.items.length} produk.`);
+      }
+
+      if (sub === 'clear') {
+        setCatalog(m.chat, { items: [] });
+        return reply('🗑️ Katalog dikosongkan.');
+      }
+
+      return reply(`Perintah tidak dikenal.\n${helpKatalog}`);
+    }
+
+    // ================= PESANAN KATALOG =================
+    case 'order':
+    case 'pesan': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Pesanan katalog');
+
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'list') {
+        if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+        const list = listOrders(m.chat, { status: 'pending' });
+        if (!list.length) return reply('Belum ada pesanan pending.');
+        const lines = list.slice(0, 20).map(
+          (o) => `◉ ${o.id} · ${o.productName} ×${o.qty} · Rp ${o.total.toLocaleString('id-ID')} · ${o.buyerName || o.buyer.split('@')[0]}${o.note ? ` · ${o.note}` : ''}`,
+        );
+        return reply(`🧾 Pesanan pending (${list.length}):\n${lines.join('\n')}\n\nSelesai: .order done <id>\nBatal: .order cancel <id>`);
+      }
+
+      if (sub === 'done' || sub === 'cancel' || sub === 'batal') {
+        if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+        const id = args[1] || '';
+        if (!id) return reply('Sertakan ID pesanan. Lihat: .order list');
+        const status = sub === 'done' ? 'done' : 'cancelled';
+        const updated = updateOrderStatus(m.chat, id, status);
+        if (!updated) return reply('ID tidak ditemukan atau pesanan sudah diproses.\nLihat: .order list');
+        return reply(
+          status === 'done'
+            ? `✅ Pesanan ${id} ditandai selesai.`
+            : `❌ Pesanan ${id} dibatalkan.`,
+        );
+      }
+
+      const ref = sub;
+      const qtyRaw = args[1];
+      const note = args.slice(2).join(' ').trim();
+      if (!ref || !qtyRaw) {
+        return reply('Format: .order <id> <jumlah> [catatan]\nContoh: .order keripik 2 bungkus');
+      }
+      const qty = Number(qtyRaw);
+      if (!Number.isInteger(qty) || qty < 1 || qty > 999) {
+        return reply('Jumlah harus angka bulat 1–999.');
+      }
+      const prod = findProduct(m.chat, ref);
+      if (!prod) return reply(`Produk "${ref}" tidak ada di katalog.\nLihat: .katalog list`);
+      const order = createOrder({
+        chat: m.chat,
+        buyer: ctx.senderPn || m.sender,
+        buyerName: ctx.pushname || '',
+        productId: prod.id,
+        productName: prod.name,
+        price: prod.price,
+        qty,
+        note,
+      });
+      if (!order) return reply('Gagal membuat pesanan. Coba lagi.');
+      return reply(
+        `✅ Pesanan dibuat: *${order.id}*\n` +
+          `◉ Produk : ${order.productName}\n` +
+          `◉ Jumlah : ${order.qty}\n` +
+          `◉ Total  : Rp ${order.total.toLocaleString('id-ID')}\n` +
+          (order.note ? `◉ Catatan: ${order.note}\n` : '') +
+          'Admin akan memproses pesanan ini.',
+      );
     }
 
     // ================= FAQ AUTO-REPLY =================

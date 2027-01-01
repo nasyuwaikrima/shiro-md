@@ -29,4 +29,5 @@ export const ANALYTICS_DB = path.join(DATA_DIR, 'analytics.json');
 export const COINS_DB = path.join(DATA_DIR, 'coins.json');
 export const SUBSCRIPTIONS_DB = path.join(DATA_DIR, 'subscriptions.json');
 export const ORDERS_DB = path.join(DATA_DIR, 'orders.json');
+export const SHOP_ORDERS_DB = path.join(DATA_DIR, 'shop-orders.json');
 export const SESSION_DB = path.join(SESSION_DIR, 'shiro.db');
