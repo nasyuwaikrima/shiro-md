@@ -16,6 +16,9 @@ import {
   splitBill,
   hppMargin,
   investasiMajemuk,
+  ppn,
+  pph21,
+  thrProrata,
   ZAKAT_NISAB_DEFAULT,
 } from '../lib/premium-calc.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
@@ -296,7 +299,7 @@ function formatRupiah(n) {
   return `Rp ${Math.round(Number(n) || 0).toLocaleString('id-ID')}`;
 }
 
-const HITUNG_PREMIUM = new Set(['zakat', 'cicilan', 'bmi', 'diskon', 'splitbill', 'hpp', 'investasi']);
+const HITUNG_PREMIUM = new Set(['zakat', 'cicilan', 'bmi', 'diskon', 'splitbill', 'hpp', 'investasi', 'ppn', 'pph', 'thr']);
 
 const HITUNG_HELP = {
   zakat: 'Format: .hitung zakat <harta>\nContoh: .hitung zakat 100000000',
@@ -306,6 +309,9 @@ const HITUNG_HELP = {
   splitbill: 'Format: .hitung splitbill <total> <orang> [pembulatan]\nContoh: .hitung splitbill 250000 4 1000',
   hpp: 'Format: .hitung hpp <modal/unit> <biaya/unit> [margin%]\nContoh: .hitung hpp 15000 5000 30',
   investasi: 'Format: .hitung investasi <setoran_awal> <setoran_bulanan> <bunga%_tahun> <bulan>\nContoh: .hitung investasi 500000 200000 6 24',
+  ppn: 'Format: .hitung ppn <harga> [persen]\nContoh: .hitung ppn 1000000 11',
+  pph: 'Format: .hitung pph <bruto_setahun>\nContoh: .hitung pph 120000000',
+  thr: 'Format: .hitung thr <gaji_bulanan> <masa_kerja_bulan>\nContoh: .hitung thr 6000000 8',
 };
 
 function generatePassword(length = 16) {
@@ -468,6 +474,39 @@ export async function handle(ctx) {
               `◉ Total setoran : ${formatRupiah(inv.totalSetoran)}`,
               `◉ Saldo akhir   : ${formatRupiah(inv.saldoAkhir)}`,
               `◉ Total bunga   : ${formatRupiah(inv.totalBunga)}`,
+            ];
+          } else if (jenis === 'ppn') {
+            if (arg.length < 1 || !Number.isFinite(angka[0])) return reply(HITUNG_HELP.ppn);
+            const t = ppn(angka[0], { persen: angka[1] ?? 11 });
+            judul = '🧮 Hitung PPN';
+            baris = [
+              `◉ Harga : ${formatRupiah(t.harga)}`,
+              `◉ PPN   : ${t.persen}%`,
+              `◉ Pajak : ${formatRupiah(t.pajak)}`,
+              `◉ Total : ${formatRupiah(t.total)}`,
+            ];
+          } else if (jenis === 'pph') {
+            if (arg.length < 1 || !Number.isFinite(angka[0])) return reply(HITUNG_HELP.pph);
+            const t = pph21(angka[0]);
+            judul = '🧮 Hitung PPh 21 (progresif)';
+            baris = [
+              `◉ Bruto : ${formatRupiah(t.bruto)}`,
+              ...t.rincian.map(
+                (r) => `◉ ${r.rentang} (${r.persen}%) : ${formatRupiah(r.pajak)}`,
+              ),
+              `◉ PPh 21: ${formatRupiah(t.pajak)}`,
+              `◉ Neto  : ${formatRupiah(t.neto)}`,
+            ];
+          } else if (jenis === 'thr') {
+            if (arg.length < 2 || angka.slice(0, 2).some((n) => !Number.isFinite(n))) {
+              return reply(HITUNG_HELP.thr);
+            }
+            const t = thrProrata(angka[0], angka[1]);
+            judul = '🧮 THR Prorata';
+            baris = [
+              `◉ Gaji/bulan : ${formatRupiah(t.gajiBulanan)}`,
+              `◉ Masa kerja : ${t.bulanKerja} bulan (${t.proporsi}%)`,
+              `◉ THR        : ${formatRupiah(t.thr)}`,
             ];
           } else if (jenis === 'bmi') {
             if (arg.length < 2 || angka.slice(0, 2).some((n) => !Number.isFinite(n))) {
