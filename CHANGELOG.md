@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Generator nama bayi & arti (`.namabayi`)**: kamus lokal 80 nama
+  (40 laki-laki, 40 perempuan) beserta artinya. `.namabayi` memberi 5
+  nama acak tanpa duplikat, `.namabayi l|p [awalan] [1-10]` memfilter
+  jenis kelamin dan awalan, `.namabayi cari <kata>` mencari di nama
+  maupun arti. Alias `.babyname`.
 - **Kamus peribahasa & ungkapan (`.peribahasa`, `.pepatah`, `.ungkapan`)**:
   kamus lokal berisi peribahasa dan ungkapan beserta artinya. `.peribahasa`
   menampilkan peribahasa harian (WIB), `.peribahasa acak [peribahasa|ungkapan]`,
