@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Transliterasi Latin → Hijaiyah (`.hijaiyah`)** — #101 di katalog
+  - Command: `.hijaiyah <teks>`, `.hijaiyah peta`, `.hijaiyah bantuan`; alias `.arab`
+  - Lokasi: `src/lib/hijaiyah.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: peta huruf Arab lokal — harakat fathah/kasrah/dhammah, sukun konsonan akhir, digraf kh/sy/ng/ny (خ ش ڭ ڽ), p/g/v (پ غ ڤ), angka Arab-Indi ٠-٩; batas 300 karakter; disclaimer ejaan bervariasi
+  - Test: `test/unit/hijaiyah.test.js` (6 test)
 - [x] **Timer Pomodoro & stopwatch (`.pomodoro`, `.stopwatch`)** — #106 di katalog
   - Command: `.pomodoro mulai [fokus] [istirahat]`, `.pomodoro status`, `.pomodoro stop`; `.stopwatch mulai/status/stop/batal`
   - Lokasi: `src/lib/pomodoro.js`, `src/commands/utility.js`
@@ -176,11 +182,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Pembuat daftar pustaka/sitasi (#107 — butuh Crossref; alternatif format manual)
+- [ ] Bank soal latihan sekolah (#96)
 
 ## Status verifikasi
 
-- `npm test`: 628/628 lulus (1 Jan 2027)
+- `npm test`: 634/634 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -190,4 +196,5 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #152 (aksara Jawa/Sunda), #153 (ringkasan teks), #154 (pantun & puisi),
   #155 (kamus peribahasa), #156 (nama bayi), #157 (kalori/TDEE),
   #158 (air & tidur), #159 (tekanan darah), #160 (subur & kehamilan),
-  #161 (imunisasi anak), #162 (sains anak), #163 (pomodoro & stopwatch)
+  #161 (imunisasi anak), #162 (sains anak), #163 (pomodoro & stopwatch),
+  #164 (hijaiyah)

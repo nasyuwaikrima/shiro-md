@@ -134,6 +134,10 @@ import {
   stopStopwatch,
 } from '../lib/pomodoro.js';
 import {
+  toHijaiyah,
+  getHijaiyahTable,
+} from '../lib/hijaiyah.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -1039,6 +1043,46 @@ export async function handle(ctx) {
           '◉ .stopwatch stop — tampilkan hasil\n' +
           '◉ .stopwatch batal — buang tanpa hasil',
       );
+    }
+
+    // ================= LATIN → HIJAIYAH =================
+    case 'hijaiyah':
+    case 'arab': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Transliterasi Latin → Hijaiyah khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const raw = text.trim();
+      if (raw === 'peta' || raw === 'list' || raw === 'tabel') {
+        const table = getHijaiyahTable();
+        const cons = table.consonants.map((c) => `${c.latin} ${c.char}`).join(' · ');
+        const vowels = table.vowels.map((v) => `${v.latin} ${v.char}`).join(' · ');
+        return reply(
+          `🗺️ *Peta ${table.label}*\n` +
+            `◉ Konsonan: ${cons}\n` +
+            `◉ Vokal: ${vowels}\n` +
+            `◉ Angka: ${table.digits}\n\n` +
+            'Contoh: .hijaiyah assalamualaikum · .hijaiyah batik',
+        );
+      }
+      if (!raw) {
+        return reply(
+          'Format:\n' +
+            '◉ .hijaiyah <teks> — Latin → Hijaiyah\n' +
+            '◉ .hijaiyah peta — peta karakter\n' +
+            'Alias: .arab\n' +
+            'Contoh: .hijaiyah assalamualaikum',
+        );
+      }
+      if (raw.length > 300) {
+        return reply('Maksimal 300 karakter per transliterasi.');
+      }
+      const hasil = toHijaiyah(raw);
+      if (!hasil.trim()) return reply('Teks tidak bisa ditransliterasi.');
+      return reply(`🕌 *Latin → Hijaiyah*\n\n${raw}\n→ ${hasil}\n\n_Ejaan Arab bervariasi; ini transliterasi umum._`);
     }
 
     // ================= RINGKASAN TEKS =================
