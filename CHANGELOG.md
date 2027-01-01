@@ -6,6 +6,9 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Tic-tac-toe lawan bot (`.ttt`, `.tictactoe`)**: papan 3×3, pemain X
+  vs bot O dengan minimax (tak terkalahkan). `.ttt mulai`, `.ttt <1-9>`,
+  `.ttt stop`; sesi per chat hangus 10 menit.
 - **Konversi CSV → JSON/tabel (`.csv`)**: parser CSV lokal dengan
   dukungan kutip & koma di dalam kutip, pemisah koma/titik koma. Baris
   pertama jadi header; output tabel markdown + preview JSON. Maks 50
