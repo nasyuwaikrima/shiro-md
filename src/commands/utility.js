@@ -78,6 +78,16 @@ import {
   formatPuisi,
 } from '../lib/pantun.js';
 import {
+  PERIBAHASA_KIND_LABELS,
+  PERIBAHASA_PAGE_SIZE,
+  resolvePeribahasaKind,
+  searchPeribahasa,
+  randomPeribahasa,
+  peribahasaOfDay,
+  getPeribahasaPage,
+  formatPeribahasa,
+} from '../lib/peribahasa.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -828,6 +838,102 @@ export async function handle(ctx) {
           `"${q.text}"\n— ${q.author}\n\n` +
           `Quote harian · ${q.dateKey}\n` +
           'Ketik .quote acak · .quote <kategori> · .quote list',
+      );
+    }
+
+    // ================= KAMUS PERIBAHASA & UNGKAPAN =================
+    case 'peribahasa':
+    case 'pepatah':
+    case 'ungkapan': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kamus peribahasa & ungkapan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const defaultKind = command === 'ungkapan' ? 'ungkapan' : null;
+      const sub = (args[0] || '').toLowerCase();
+      const help =
+        'Format:\n' +
+        '◉ .peribahasa — peribahasa hari ini (WIB)\n' +
+        '◉ .peribahasa acak [peribahasa|ungkapan] — pilih acak\n' +
+        '◉ .peribahasa <kata kunci> — cari teks/arti\n' +
+        '◉ .peribahasa list [halaman] — daftar kamus\n' +
+        'Alias: .pepatah, .ungkapan';
+      if (sub === 'bantuan' || sub === 'help') return reply(help);
+      if (sub === 'list' || sub === 'daftar' || sub === 'semua') {
+        const page = getPeribahasaPage(args[1] || 1);
+        const rows = page.items
+          .map(
+            (entry, i) =>
+              `${(page.page - 1) * PERIBAHASA_PAGE_SIZE + i + 1}. "${entry.text}" — ${entry.meaning}`,
+          )
+          .join('\n');
+        return reply(
+          `📖 *Kamus Peribahasa & Ungkapan* (${page.page}/${page.totalPages} · ${page.total} entri)\n\n` +
+            `${rows}\n\n` +
+            `Halaman berikut: .peribahasa list ${Math.min(page.totalPages, page.page + 1)} · ` +
+            'Cari: .peribahasa <kata kunci>',
+        );
+      }
+      if (sub === 'acak' || sub === 'random') {
+        const rawKind = args[1] || '';
+        let kind = defaultKind;
+        if (rawKind) {
+          const resolved = resolvePeribahasaKind(rawKind);
+          if (!resolved) {
+            return reply(
+              `Jenis "${rawKind}" tidak dikenal. Pilihan: peribahasa, ungkapan`,
+            );
+          }
+          kind = resolved;
+        }
+        const entry = randomPeribahasa(Math.random, kind);
+        return reply(
+          `${formatPeribahasa(entry)}\n\n_Acak · .peribahasa list · .peribahasa <kata kunci>_`,
+        );
+      }
+      if (!sub) {
+        if (defaultKind === 'ungkapan') {
+          const entry = randomPeribahasa(Math.random, 'ungkapan');
+          return reply(
+            `${formatPeribahasa(entry)}\n\n_Ungkapan acak · .ungkapan <kata kunci> · .peribahasa list_`,
+          );
+        }
+        const entry = peribahasaOfDay(Date.now());
+        const label = PERIBAHASA_KIND_LABELS[entry.kind] || 'Peribahasa';
+        return reply(
+          `📖 *${label} Hari Ini* (${entry.dateKey})\n"${entry.text}"\n\nArtinya: ${entry.meaning}\n\n` +
+            'Ketik .peribahasa acak · .peribahasa list · .peribahasa <kata kunci>',
+        );
+      }
+      if (sub === 'harian' || sub === 'hariini') {
+        const entry = peribahasaOfDay(Date.now(), defaultKind);
+        return reply(
+          `📖 *${PERIBAHASA_KIND_LABELS[entry.kind]} Hari Ini* (${entry.dateKey})\n"${entry.text}"\n\nArtinya: ${entry.meaning}`,
+        );
+      }
+      const query = text.trim();
+      if (query.length > 100) {
+        return reply('Kata kunci maksimal 100 karakter.');
+      }
+      const results = searchPeribahasa(query, { kind: defaultKind, limit: 5 });
+      if (!results.length) {
+        return reply(
+          `Tidak ada peribahasa/ungkapan yang cocok dengan "${query}".\n` +
+            'Coba kata lain atau ketik .peribahasa list',
+        );
+      }
+      const rows = results
+        .map(
+          (entry, i) =>
+            `${i + 1}. ${PERIBAHASA_KIND_LABELS[entry.kind]}: "${entry.text}"\n   Arti: ${entry.meaning}`,
+        )
+        .join('\n');
+      return reply(
+        `🔍 *Hasil: "${query}"* (${results.length} hasil)\n\n${rows}\n\n` +
+          '_Cari kata lain: .peribahasa <kata kunci>_',
       );
     }
 
