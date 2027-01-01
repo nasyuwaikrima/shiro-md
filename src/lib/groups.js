@@ -462,6 +462,63 @@ export function findProduct(id, ref) {
   return items.find((it) => it.id === key || it.name.toLowerCase() === key) || null;
 }
 
+export const ATTENDANCE_CODE_RE = /^[a-z0-9]{3,16}$/;
+export const ATTENDANCE_TITLE_MAX = 80;
+export const ATTENDANCE_MAX_PRESENT = 500;
+
+function sanitizeAttendanceEntry(input) {
+  const jid = String(input?.jid || '').trim().slice(0, 80);
+  if (!jid) return null;
+  const at = Number(input?.at);
+  return {
+    jid,
+    name: String(input?.name || '').trim().slice(0, 60),
+    at: Number.isFinite(at) ? Math.round(at) : 0,
+  };
+}
+
+/** Normalisasi sesi absensi event grup. Return null bila sesi tidak valid. */
+export function sanitizeAttendance(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const code = String(input.code || '').trim().toLowerCase();
+  if (!ATTENDANCE_CODE_RE.test(code)) return null;
+  const startedAt = Number(input.startedAt);
+  const endsAt = Number(input.endsAt);
+  if (!Number.isFinite(startedAt) || !Number.isFinite(endsAt) || endsAt <= startedAt) return null;
+  const seen = new Set();
+  /** @type {Array<{ jid: string, name: string, at: number }>} */
+  const present = [];
+  for (const it of Array.isArray(input.present) ? input.present : []) {
+    const entry = sanitizeAttendanceEntry(it);
+    if (!entry || seen.has(entry.jid)) continue;
+    seen.add(entry.jid);
+    present.push(entry);
+    if (present.length >= ATTENDANCE_MAX_PRESENT) break;
+  }
+  return {
+    code,
+    title: String(input.title || '').trim().slice(0, ATTENDANCE_TITLE_MAX) || 'Absensi',
+    startedAt: Math.round(startedAt),
+    endsAt: Math.round(endsAt),
+    by: String(input.by || '').slice(0, 80),
+    present,
+  };
+}
+
+export function getAttendance(id) {
+  return sanitizeAttendance(getGroup(id)?.attendance);
+}
+
+/** Simpan atau hapus sesi absensi grup (null = hapus). */
+export function setAttendance(id, value) {
+  const g = getGroup(id);
+  const clean = sanitizeAttendance(value);
+  if (clean) g.attendance = clean;
+  else delete g.attendance;
+  save();
+  return clean;
+}
+
 /** AFK status per grup (in-memory + file persistence via groups.json). */
 const afkStore = new Map();
 

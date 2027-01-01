@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Absensi event via kode (`.absen`, `.hadir`)**: admin grup premium
+  membuka sesi `.absen buka <kode> <durasi> <judul>`; member hadir lewat
+  `.absen hadir <kode>` atau `.hadir <kode>`. Rekap `.absen rekap`, tutup
+  `.absen tutup`. Sesi disimpan di `attendance` pada `groups.json`
+  (satu sesi aktif per grup).
 - **Katalog produk & pesanan (`.katalog`, `.order`)**: admin grup premium
   bisa menyimpan produk (`catalog { items }` di groups.json, cap 50 item,
   ikut backup/restore). Member memesan lewat `.order <id> <jumlah>

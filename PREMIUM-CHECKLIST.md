@@ -20,15 +20,30 @@ Gate:
   - Lokasi: `src/lib/groups.js`, `src/commands/group.js`, hook di `src/handler.js`
   - Gate: admin grup + grup premium (`isPremiumGroup`)
   - Data: `faq { enabled, items }` di `groups.json`, ikut backup/restore
-  - Test: `test/unit/faq.test.js` (6 test)
+  - Test: `test/unit/faq.test.js` (6 test), PR #138
+- [x] **Katalog produk & pesanan (`.katalog`, `.order`)** — #66 di katalog
+  - Command: `.katalog add|del|list|clear`, `.order <id> <jumlah> [catatan]`, `.order list|done|cancel`
+  - Lokasi: `src/lib/groups.js`, `src/lib/shop.js`, `src/commands/group.js`
+  - Gate: katalog admin + grup premium; pesan/lihat sendiri bebas member grup premium; daftar & status admin
+  - Data: `catalog { items }` di `groups.json` (cap 50, ikut backup/restore); pesanan di `data/shop-orders.json` (runtime, cap 500)
+  - Test: `test/unit/katalog.test.js` (6 test), PR #140
+- [x] **Absensi event via kode (`.absen`, `.hadir`)** — #62 di katalog
+  - Command: `.absen buka <kode> <durasi> <judul>`, `.absen hadir <kode>` / `.absen <kode>` / `.hadir <kode>`, `.absen rekap`, `.absen tutup`, `.absen` (status)
+  - Lokasi: `src/lib/attendance.js`, `src/lib/groups.js`, `src/commands/group.js`
+  - Gate: grup premium (`isPremiumGroup`); buka/tutup/rekap khusus admin
+  - Data: `attendance` di `groups.json` (satu sesi aktif, hadir unik per JID, cap 500)
+  - Test: `test/unit/absen.test.js` (5 test)
+- [x] **Pengumuman terjadwal (`.announce`)** — #65 di katalog
+  - Command: `.announce <durasi> <teks>`, `.announce every <durasi> <teks>`, `.announce list`, `.announce cancel <id>`
+  - Lokasi: `src/lib/automation.js`, `src/commands/group.js`, tick di `index.js`
+  - Gate: admin grup + grup premium (`isPremiumGroup`)
+  - Data: `data/automation.json`
+  - Test: `test/unit/automation.test.js` (4 test) — sudah ada sebelum katalog, terverifikasi
 
 ## Antrean berikutnya
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Katalog produk & pemesanan via bot (#66)
-- [ ] Absensi event via kode (#62)
-- [ ] Pengumuman terjadwal (#65)
 - [ ] Statistik chat grup lanjutan (#60)
 - [ ] Word cloud & laporan mingguan grup (#61)
 - [ ] Formulir pendaftaran via chat / wizard (#63)
@@ -37,7 +52,7 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
 ## Status verifikasi
 
-- `npm test`: 482/482 lulus (31 Des 2026)
+- `npm test`: 493/493 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
-  #137 (kalkulator premium), #138 (FAQ auto-reply)
+  #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan)

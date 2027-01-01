@@ -38,6 +38,7 @@ import {
   CATALOG_MAX_ITEMS,
   CATALOG_NAME_MAX,
   CATALOG_NOTE_MAX,
+  getAttendance,
   getAfkStatus,
   setAfkStatus,
   clearAfkStatus,
@@ -124,6 +125,7 @@ import { getUser, toggleMention, pakaiKuotaMingguan, setQuietUser } from '../lib
 import { quotaOf } from '../lib/subscription.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
 import { createOrder, listOrders, updateOrderStatus } from '../lib/shop.js';
+import { openAttendance, closeAttendance, markAttendance } from '../lib/attendance.js';
 import { botName, thumbnail } from '../config.js';
 import { box, styleContext } from '../lib/style.js';
 import { ALERT_THUMBS } from '../lib/alert.js';
@@ -877,6 +879,128 @@ export async function handle(ctx) {
           (order.note ? `◉ Catatan: ${order.note}\n` : '') +
           'Admin akan memproses pesanan ini.',
       );
+    }
+
+    // ================= ABSENSI EVENT =================
+    case 'absen':
+    case 'hadir': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Absensi event');
+
+      const sub = (args[0] || '').toLowerCase();
+      const helpAbsen =
+        'Format:\n' +
+        '◉ .absen buka <kode> <durasi> <judul> — khusus admin\n' +
+        '◉ .absen hadir <kode> — catat kehadiran\n' +
+        '◉ .absen rekap — daftar hadir (admin)\n' +
+        '◉ .absen tutup — tutup sesi (admin)\n' +
+        'Durasi: 15m, 2h, atau angka menit (1–720)';
+
+      const catatHadir = (kode) => {
+        if (!kode) return reply('Sertakan kode absensi.\nContoh: .absen hadir abc123');
+        const hasil = markAttendance(m.chat, {
+          code: kode,
+          jid: ctx.senderPn || m.sender,
+          name: ctx.pushname || '',
+        });
+        if (hasil.status === 'none') {
+          return reply('Belum ada absensi aktif di grup ini.\nAdmin: .absen buka <kode> <durasi> <judul>');
+        }
+        if (hasil.status === 'expired') {
+          return reply(`Absensi "${hasil.record?.title || 'ini'}" sudah berakhir.`);
+        }
+        if (hasil.status === 'wrong') {
+          return reply('Kode absensi salah. Cek kode di pengumuman admin.');
+        }
+        if (hasil.status === 'duplicate') {
+          return reply(`Kamu sudah tercatat hadir (${hasil.record?.present.length ?? 0} orang).`);
+        }
+        return reply(`✅ Hadir tercatat: ${ctx.pushname || 'Kamu'} (${hasil.total} orang).`);
+      };
+
+      if (command === 'hadir' || sub === 'hadir' || sub === 'isi') {
+        return catatHadir(command === 'hadir' ? args[0] : args[1]);
+      }
+
+      if (!sub || sub === 'status') {
+        const rec = getAttendance(m.chat);
+        if (!rec) return reply(`Belum ada absensi aktif.\n${helpAbsen}`);
+        if (Date.now() >= rec.endsAt) {
+          return reply(
+            `📋 Absensi "${rec.title}" sudah berakhir · ${rec.present.length} hadir.\n` +
+              'Admin: .absen buka <kode> <durasi> <judul>',
+          );
+        }
+        const sisa = Math.max(0, Math.ceil((rec.endsAt - Date.now()) / 60000));
+        return reply(
+          `📋 Absensi: *${rec.title}*\n` +
+            `Kode: ${rec.code}\n` +
+            `Sisa: ${sisa} menit · Hadir: ${rec.present.length} orang\n` +
+            `Cara hadir: .absen hadir ${rec.code}`,
+        );
+      }
+
+      if (sub === 'rekap') {
+        if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+        const rec = getAttendance(m.chat);
+        if (!rec) return reply('Belum ada sesi absensi.');
+        const lines = rec.present.map((p, i) => `${i + 1}. ${p.name || p.jid.split('@')[0]}`);
+        const statusTeks = Date.now() >= rec.endsAt ? 'sudah berakhir' : 'aktif';
+        return reply(
+          `🧾 Rekap absensi: *${rec.title}* (${statusTeks})\n` +
+            `Kode: ${rec.code} · Hadir: ${rec.present.length} orang\n` +
+            (lines.length ? lines.join('\n') : 'Belum ada yang hadir.'),
+        );
+      }
+
+      const adminSub = ['buka', 'mulai', 'start', 'tutup', 'close', 'selesai'].includes(sub);
+      if (!adminSub) return catatHadir(sub);
+
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+
+      if (sub === 'tutup' || sub === 'close' || sub === 'selesai') {
+        const rec = closeAttendance(m.chat);
+        if (!rec) return reply('Tidak ada sesi absensi aktif.');
+        const lines = rec.present.map((p, i) => `${i + 1}. ${p.name || p.jid.split('@')[0]}`);
+        return reply(
+          `✅ Absensi "${rec.title}" ditutup · ${rec.present.length} hadir.` +
+            (lines.length ? `\n${lines.join('\n')}` : ''),
+        );
+      }
+
+      if (sub === 'buka' || sub === 'mulai' || sub === 'start') {
+        const kode = args[1];
+        const durasiToken = args[2];
+        const judul = args.slice(3).join(' ').trim();
+        const menitLangsung = /^\d+$/.test(String(durasiToken || '')) ? Number(durasiToken) : null;
+        const parsed = menitLangsung == null ? parseDuration(durasiToken) : menitLangsung * 60_000;
+        const menit = parsed == null || parsed === undefined ? NaN : Math.ceil(parsed / 60_000);
+        if (!kode || !durasiToken || !Number.isFinite(menit)) {
+          return reply(
+            `Format: .absen buka <kode> <durasi> <judul>\n` +
+              `Contoh: .absen buka rapat 2h Rapat Anggota\n${helpAbsen}`,
+          );
+        }
+        const rec = openAttendance(m.chat, {
+          code: kode,
+          minutes: menit,
+          title: judul,
+          by: ctx.senderPn || m.sender,
+        });
+        if (!rec) {
+          return reply(
+            'Gagal membuka absensi. Cek kode (3–16 huruf/angka), durasi (1–720 menit), atau masih ada sesi aktif.\n' +
+              'Tutup dulu: .absen tutup',
+          );
+        }
+        return reply(
+          `📋 Absensi dibuka: *${rec.title}*\n` +
+            `Kode: *${rec.code}* · Durasi: ${menit} menit\n` +
+            `Member hadir: .absen hadir ${rec.code}`,
+        );
+      }
+
+      return catatHadir(sub);
     }
 
     // ================= FAQ AUTO-REPLY =================

@@ -152,6 +152,7 @@ const CONFIG_COMMAND = [
   { aliases: ['faq'], label: 'FAQ auto-reply', cmd: '.faq on|off|add|del|list|clear' },
   { aliases: ['katalog', 'produk'], label: 'Katalog produk', cmd: '.katalog add|del|list|clear' },
   { aliases: ['order', 'pesan'], label: 'Pesanan katalog', cmd: '.order <id> <jumlah> | list | done | cancel' },
+  { aliases: ['absen', 'hadir'], label: 'Absensi event', cmd: '.absen buka|hadir|rekap|tutup' },
   { aliases: ['entrysecurity'], label: 'Keamanan member masuk', cmd: '.entrysecurity verification|restrict|cooldown|antiraid|threshold|window' },
   { aliases: ['smartmoderation'], label: 'Smart moderation', cmd: '.smartmod on|off|ai|escalate|threshold' },
   { aliases: ['locked'], label: 'Kunci config grup', cmd: '.grouplock on|off' },
