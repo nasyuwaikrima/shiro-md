@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Kalkulator kalori/TDEE & target berat (`.kalori`, `.tdee`, `.bmr`)** — #108 di katalog
+  - Command: `.kalori bmr <berat> <tinggi> <umur> <l|p>`, `.kalori tdee ... <aktivitas>`, `.kalori target ... <turun|tetap|naik>`; alias `.bmr`, `.tdee`
+  - Lokasi: `src/lib/kalori.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: rumus Mifflin-St Jeor lokal; 5 faktor aktivitas (1,2–1,9); target turun −500/tetap 0/naik +300 kalori dengan estimasi kg/minggu; peringatan di bawah batas aman (1.500 l / 1.200 p); disclaimer edukasi
+  - Test: `test/unit/kalori.test.js` (7 test)
 - [x] **Generator nama bayi & arti (`.namabayi`)** — #104 di katalog
   - Command: `.namabayi` (5 nama acak), `.namabayi l|p [awalan] [1-10]`, `.namabayi cari <kata>`, `.namabayi bantuan`; alias `.babyname`
   - Lokasi: `src/lib/nama-bayi.js`, `src/commands/utility.js`
@@ -134,11 +140,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Kalkulator kalori/TDEE & target berat (#108)
+- [ ] Kebutuhan air & tidur harian (#109)
 
 ## Status verifikasi
 
-- `npm test`: 590/590 lulus (1 Jan 2027)
+- `npm test`: 597/597 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -146,4 +152,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #145 (zona waktu), #146 (kalender), #147 (quote harian), #148 (primbon),
   #149 (shared blacklist), #150 (tools teks), #151 (trivia & fakta),
   #152 (aksara Jawa/Sunda), #153 (ringkasan teks), #154 (pantun & puisi),
-  #155 (kamus peribahasa), #156 (nama bayi)
+  #155 (kamus peribahasa), #156 (nama bayi), #157 (kalori/TDEE)
