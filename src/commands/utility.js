@@ -245,6 +245,13 @@ import {
   formatMood,
 } from '../lib/mood.js';
 import {
+  DOMPET_KATEGORI,
+  dompetCatat,
+  dompetLaporan,
+  dompetReset,
+  formatDompet,
+} from '../lib/dompet.js';
+import {
   csvToJson,
   formatCsvResult,
 } from '../lib/csv-json.js';
@@ -2325,6 +2332,54 @@ export async function handle(ctx) {
       const hariToken = sub === 'status' || !sub ? args[1] : sub;
       const r = ringkasanMood(id, { hari: parseAngka(hariToken || 7) });
       return reply(formatMood(r));
+    }
+
+    // ================= DOMPET KEUANGAN PRIBADI =================
+    case 'dompet':
+    case 'keuangan': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Dompet keuangan pribadi khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'masuk' || sub === 'keluar') {
+          const l = dompetCatat(id, {
+            tipe: sub,
+            jumlah: parseAngka(args[1]),
+            kategori: (args[2] || 'lain').toLowerCase(),
+            catatan: args.slice(3).join(' '),
+          });
+          return reply(
+            `${sub === 'masuk' ? '📈' : '📉'} *Tercatat ${sub}*\n` +
+              `◉ Jumlah: Rp ${l.mutasi.jumlah.toLocaleString('id-ID')}\n` +
+              `◉ Kategori: ${l.mutasi.kategori}\n` +
+              `◉ Saldo sekarang: Rp ${l.saldo.toLocaleString('id-ID')}`,
+          );
+        }
+        if (sub === 'reset') {
+          return reply(
+            dompetReset(id) ? 'Data dompet dihapus.' : 'Belum ada data dompet.',
+          );
+        }
+        if (sub === 'bantuan' || sub === 'help' || !sub) {
+          return reply(
+            'Format:\n' +
+              '◉ .dompet masuk <jumlah> [kategori] [catatan]\n' +
+              '◉ .dompet keluar <jumlah> [kategori] [catatan]\n' +
+              `◉ Kategori: ${DOMPET_KATEGORI.join(', ')}\n` +
+              '◉ .dompet laporan · .dompet reset\n' +
+              'Contoh: .dompet keluar 25000 makan bakso',
+          );
+        }
+        return reply(formatDompet(dompetLaporan(id)));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
     }
 
     // ================= WORD COUNTER & KETERBACAAN =================

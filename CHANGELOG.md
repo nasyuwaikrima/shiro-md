@@ -6,6 +6,12 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Dompet keuangan pribadi (`.dompet`, `.keuangan`)**: catat masuk/
+  keluar per pengguna — `.dompet masuk <jumlah> [kategori] [catatan]`,
+  `.dompet keluar <jumlah> [kategori] [catatan]` (kategori: makan,
+  transport, belanja, tagihan, hiburan, lain), `.dompet laporan` (saldo +
+  rekap kategori bulan WIB + 5 mutasi terakhir), `.dompet reset`.
+  Tersimpan di data/dompet.json (aman restart). Memenuhi #71.
 - **Pengingat berulang (`.ingat`, `.pengingat`)**: `.ingat <menit> <teks>`
   (sekali jalan), `.ingat ulang <menit> <teks>` (berulang), preset
   kesehatan `.ingat air|obat|kontrol [menit]`, `.ingat list`, `.ingat

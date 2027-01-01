@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Dompet keuangan pribadi (`.dompet`, `.keuangan`)** — #71 di katalog
+  - Command: `.dompet masuk|keluar <jumlah> [kategori] [catatan]`, `.dompet laporan`, `.dompet reset`, `.dompet bantuan`
+  - Lokasi: `src/lib/dompet.js`, `src/paths.js` (`DOMPET_DB`), `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: per pengguna di `data/dompet.json` via JsonStore (aman restart); kategori makan/transport/belanja/tagihan/hiburan/lain; laporan saldo + rekap kategori bulan WIB + 5 mutasi terakhir (maks 50 tx)
+  - Test: `test/unit/dompet.test.js` (6 test)
 - [x] **Pengingat minum air/obat & kontrol kesehatan (`.ingat`, `.pengingat`)** — #110 & #120 di katalog
   - Command: `.ingat <menit> <teks>`, `.ingat ulang <menit> <teks>`, `.ingat air|obat|kontrol [menit]`, `.ingat list`, `.ingat hapus <id|semua>`
   - Lokasi: `src/lib/pengingat.js`, `src/paths.js` (`REMINDERS_DB`), `src/commands/utility.js`, tick eksekusi di `src/index.js`
@@ -318,7 +324,7 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
 ## Status verifikasi
 
-- `npm test`: 742/742 lulus (1 Jan 2027)
+- `npm test`: 748/748 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -335,4 +341,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #174 (rundown & surat), #175 (kartu generator), #176 (dzikir counter),
   #177 (ASCII art), #178 (PPh/PPN/THR), #179 (CSV), #180 (sitasi),
   #181 (tic-tac-toe), #182 (palet warna), #183 (tabungan), #184 (pengingat),
-  #185 (mood tracker)
+  #185 (mood tracker), #186 (dompet)
