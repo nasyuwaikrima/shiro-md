@@ -6,6 +6,10 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Kategori tekanan darah (`.tensi`)**: edukasi lokal. `.tensi
+  <sistolik>/<diastolik> [nadi]` mengelompokkan bacaan ke 5 kategori
+  (normal, elevated, hipertensi stage 1-2, krisis) dengan catatan tindak
+  lanjut dan disclaimer bukan diagnosis. Alias `.tekanandarah`.
 - **Kebutuhan air & tidur harian (`.air`, `.tidur`)**: edukasi ringan
   lokal. `.air <berat kg> [aktivitas]` menghitung kebutuhan air harian
   (±33 ml/kg + bonus aktivitas, dibulatkan 50 ml, dalam gelas @250 ml),

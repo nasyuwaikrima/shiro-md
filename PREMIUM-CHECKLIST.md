@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Kategori tekanan darah (`.tensi`)** — #111 di katalog
+  - Command: `.tensi <sistolik>/<diastolik> [nadi]`; alias `.tekanandarah`
+  - Lokasi: `src/lib/tekanan-darah.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: klasifikasi lokal 5 kategori (normal, elevated, stage 1-2, krisis) dari nilai tertinggi sistolik/diastolik; validasi rentang 50-300/30-200 mmHg dan nadi 20-250 bpm; disclaimer bukan diagnosis
+  - Test: `test/unit/tekanan-darah.test.js` (4 test)
 - [x] **Kebutuhan air & tidur harian (`.air`, `.tidur`)** — #109 di katalog
   - Command: `.air <berat kg> [aktivitas]`, `.tidur <umur>`; alias `.hidrasi`, `.minum`, `.jamtidur`
   - Lokasi: `src/lib/air-tidur.js`, `src/commands/utility.js`
@@ -146,11 +152,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Kategori tekanan darah edukasi (#111)
+- [ ] Kalkulator masa subur/kehamilan (#112)
 
 ## Status verifikasi
 
-- `npm test`: 602/602 lulus (1 Jan 2027)
+- `npm test`: 606/606 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -159,4 +165,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #149 (shared blacklist), #150 (tools teks), #151 (trivia & fakta),
   #152 (aksara Jawa/Sunda), #153 (ringkasan teks), #154 (pantun & puisi),
   #155 (kamus peribahasa), #156 (nama bayi), #157 (kalori/TDEE),
-  #158 (air & tidur)
+  #158 (air & tidur), #159 (tekanan darah)
