@@ -6,6 +6,24 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Wave 7 katalog premium — 62 fitur lokal baru** (PR #194):
+  Toko online (#515-#530): `.domain`, `.roas`, `.budgetiklan`,
+  `.biayapacking`, `.deskripsitoko`, `.sk`, `.privasi`, `.luncur`,
+  `.hargalangganan`, `.refund`, `.followup`, `.liveselling`,
+  `.patuh`, `.faqtemplate`, `.afiliasi`, `.afiliasilink`, grup
+  `.lead`, `.rekaplead`, `.forecast`. Sekolah (#531-#545): grup
+  `.presensi`, `.nilai`, `.jadwalguru`, `.pelanggaran`, `.proker`,
+  `.perpus`, `.pinjambuku`; user `.kartuujian`, `.undanganwali`,
+  `.rapor`, `.proposal`, `.ipk`, `.kuliah`, `.ujiankul`,
+  `.surataktif`, `.sastra`. Sastra & menulis (#546-#560):
+  `.majas`, `.istilahsastra`, `.haiku`, `.senryu`, `.intrinsik`,
+  `.drama`, `.pidato`, `.kutipan`, `.padanan`, `.baca`, `.bukurekom`,
+  `.bukuringkas`, `.esaibeasiswa`, `.bacacepat`, `.pustaka`,
+  `.namapena`. Keluarga & sehat (#561-#576): `.lansia`,
+  `.obatlansia`, `.infeksi`, `.stimulasi`, `.imundewasa`,
+  `.gizihamil`, `.anc`, `.persalinan`, `.tumbuhkel`, `.pubertas`,
+  `.screentime`, `.tersedak`, `.sekolahsiap`, `.nifas`, `.terapi`,
+  `.alergikel`.
 - **Wave 6 katalog premium — 73 fitur lokal baru** (PR #193):
   Devkit generator (#437-#455): `.gitignore`, `.dockerfile`, `.curl`,
   `.robots`, `.sitemap`, `.htmlcek`, `.csscek`, `.json2ts`,

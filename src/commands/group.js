@@ -95,6 +95,31 @@ import {
   formatTitipanSaldo,
 } from '../lib/syariah.js';
 import {
+  presensiCatat,
+  presensiRekap,
+  presensiHapus,
+  nilaiCatat,
+  nilaiRanking,
+  nilaiHapus,
+  jadwalGuru,
+  jadwalBentrok,
+  jadwalGuruHapus,
+  jadwalGuruList,
+  pelanggaranCatat,
+  pelanggaranStatus,
+  pelanggaranHapus,
+  prokerTambah,
+  prokerUpdate,
+  prokerList,
+  prokerHapus,
+  bukuAdd,
+  bukuList,
+  bukuHapus,
+  bukuPinjam,
+  bukuKembali,
+  bukuTelat,
+} from '../lib/sekolah.js';
+import {
   turnamenBuat,
   turnamenLapor,
   turnamenStatus,
@@ -1929,6 +1954,157 @@ export async function handle(ctx) {
         return reply(formatTitipanSaldo(titipanSaldo(m.chat, (text || '').trim() === 'titipan' ? '' : (args[1] || '').trim() || undefined)));
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .titipan masuk|keluar <nama> <nominal> [ket] | saldo [nama] | hapus <id>`);
+      }
+    }
+
+    // ================= SEKOLAH (GRUP) =================
+    case 'presensi': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Presensi kelas');
+      const sub = (args[0] || 'rekap').toLowerCase();
+      try {
+        if (sub === 'hapus') {
+          const r = presensiHapus(m.chat, args[1] || '');
+          return reply(`🗑️ Presensi ${r.tanggal} dihapus (${r.dihapus} siswa).`);
+        }
+        if (sub === 'catat') {
+          const r = presensiCatat(m.chat, args[1] || '', args.slice(2).join(' ').split(',').map((s) => s.trim()).filter(Boolean));
+          return reply(`📋 *Presensi ${r.tanggal}*: ${r.hadir} hadir, ${r.sakit} sakit, ${r.izin} izin, ${r.alfa} alfa (${r.jumlahSiswa} siswa).\nRekap: .presensi rekap ${r.tanggal}`);
+        }
+        return reply(presensiRekap(m.chat, sub === 'rekap' ? args[1] || undefined : undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .presensi catat <YYYY-MM-DD> <nama[, nama=sakit|izin|alfa]> | rekap [tanggal] | hapus <tanggal>`);
+      }
+    }
+
+    case 'nilai': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Rekap nilai kelas');
+      const sub = (args[0] || 'ranking').toLowerCase();
+      try {
+        if (sub === 'catat') {
+          const r = nilaiCatat(m.chat, { nama: args[1] || '', mapel: args[2] || '', nilai: parseAngka(args[3] || '') ?? 0 });
+          return reply(`✏️ ${r.nama} — ${r.mapel}: ${r.nilai}${r.diperbarui ? ' (diperbarui)' : ''}`);
+        }
+        if (sub === 'hapus') {
+          const r = nilaiHapus(m.chat, args[1] || '', args[2] || undefined);
+          return reply(`🗑️ Nilai ${r.nama} dihapus.`);
+        }
+        return reply(nilaiRanking(m.chat, sub === 'ranking' ? args[1] || undefined : undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .nilai catat <nama> <mapel> <nilai> | ranking [mapel] | hapus <nama> [mapel]`);
+      }
+    }
+
+    case 'jadwalguru': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Jadwal guru');
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'add') {
+          const r = jadwalGuru(m.chat, {
+            guru: args[1] || '',
+            hari: (args[2] || '').toLowerCase(),
+            jamMulai: args[3] || '',
+            jamSelesai: args[4] || '',
+            kelas: args[5] || '',
+          });
+          return reply(`🗓️ Slot *${r.guru}* — ${r.hari} ${r.jamMulai}-${r.jamSelesai} (${r.kelas}) tersimpan. ID: \`${r.id}\``);
+        }
+        if (sub === 'bentrok') return reply(jadwalBentrok(m.chat).teks);
+        if (sub === 'hapus') {
+          jadwalGuruHapus(m.chat, args[1] || '');
+          return reply('🗑️ Slot jadwal dihapus.');
+        }
+        const r = jadwalGuruList(m.chat, sub === 'list' ? undefined : undefined);
+        return reply(r.teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .jadwalguru add <guru> <hari> <jam mulai> <jam selesai> <kelas> | bentrok | list | hapus <id>`);
+      }
+    }
+
+    case 'pelanggaran': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Poin pelanggaran');
+      const sub = (args[0] || 'status').toLowerCase();
+      try {
+        if (sub === 'catat') {
+          const r = /** @type {Record<string, any>} */ (pelanggaranCatat(m.chat, { nama: args[1] || '', jenis: args.slice(2).join(' ') }));
+          return reply(`⚠️ ${r.nama} dicatat: ${r.jenis} (+${r.poin} poin).\nCek total: .pelanggaran status ${r.nama}`);
+        }
+        if (sub === 'hapus') {
+          pelanggaranHapus(m.chat, args[1] || '');
+          return reply('🗑️ Catatan pelanggaran dihapus.');
+        }
+        return reply(pelanggaranStatus(m.chat, args[1] || '').teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .pelanggaran catat <nama> <jenis> | status <nama> | hapus <id>`);
+      }
+    }
+
+    case 'proker': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Program kerja OSIS');
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'add') {
+          const r = prokerTambah(m.chat, {
+            nama: args[1] || '',
+            bidang: args[2] || 'Umum',
+            penanggung: args[3] || '',
+          });
+          return reply(`📋 *${r.nama}* (${r.bidang}) — PIC ${r.penanggung}. ID: \`${r.id}\``);
+        }
+        if (sub === 'update') {
+          const r = prokerUpdate(m.chat, args[1] || '', (args[2] || 'jalan').toLowerCase());
+          return reply(`🔄 *${r.nama}* → status ${r.status}.`);
+        }
+        if (sub === 'hapus') {
+          prokerHapus(m.chat, args[1] || '');
+          return reply('🗑️ Program kerja dihapus.');
+        }
+        return reply(prokerList(m.chat, sub === 'list' ? undefined : undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .proker add <nama> <bidang> <penanggung> | update <id> <rencana|jalan|selesai> | list | hapus <id>`);
+      }
+    }
+
+    case 'perpus': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Perpustakaan sekolah');
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'add') {
+          const r = bukuAdd(m.chat, { judul: args[1] || '', penulis: args[2] || undefined, jumlah: parseAngka(args[3] || '') ?? 1 });
+          return reply(`📚 *${r.judul}* (${r.penulis || '-'}) × ${r.jumlah} terdaftar. Tersedia: ${r.tersedia}`);
+        }
+        if (sub === 'hapus') {
+          bukuHapus(m.chat, args[1] || '');
+          return reply('🗑️ Buku dihapus dari inventaris.');
+        }
+        return reply(bukuList(m.chat, sub === 'list' ? undefined : args.slice(1).join(' ')).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .perpus add <judul> [penulis] [jumlah] | list [kata] | hapus <judul>`);
+      }
+    }
+
+    case 'pinjambuku': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Peminjaman buku');
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'pinjam') {
+          const r = bukuPinjam(m.chat, args[1] || '', args[2] || '', args[3] ? parseAngka(args[3]) ?? undefined : undefined);
+          return reply(`📖 *${args[1]}* dipinjam ${args[2]} — jatuh tempo ${r.jatuhTempo}.`);
+        }
+        if (sub === 'kembali') {
+          const r = bukuKembali(m.chat, args[1] || '', args[2] || '');
+          return reply(`📥 *${args[1]}* kembali${r.telat ? ` — telat ${r.telatHari} hari` : ' tepat waktu'}. Terima kasih!`);
+        }
+        if (sub === 'telat') return reply(bukuTelat(m.chat).teks);
+        return reply('Format: .pinjambuku pinjam <judul> <nama> [hari] | kembali <judul> <nama> | telat');
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
       }
     }
 

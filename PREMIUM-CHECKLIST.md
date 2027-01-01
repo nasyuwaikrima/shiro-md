@@ -10,6 +10,34 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Wave 7 — 62 fitur katalog sekaligus (PR #194)** — semuanya lokal:
+  - Toko online 2 (#515-#530): `.domain`, `.roas`, `.budgetiklan`,
+    `.biayapacking`, `.deskripsitoko`, `.sk`, `.privasi`, `.luncur`,
+    `.hargalangganan`, `.refund`, `.followup`, `.liveselling`,
+    `.patuh`, `.faqtemplate`, `.afiliasi`, `.afiliasilink` — lib
+    `toko2.js`; grup `.lead`, `.rekaplead`, `.forecast` (`lead.json`,
+    `penjualan.json`)
+  - Sekolah (#531-#545): grup `.presensi`, `.nilai`, `.jadwalguru`,
+    `.pelanggaran`, `.proker`, `.perpus`, `.pinjambuku`;
+    user `.kartuujian` (PDF), `.undanganwali`, `.rapor`,
+    `.proposal`, `.ipk`, `.kuliah`, `.ujiankul`, `.surataktif`,
+    `.sastra` — lib `sekolah.js` (`presensi.json`, `nilai.json`,
+    `jadwalguru.json`, `pelanggaran.json`, `proker.json`,
+    `perpus.json`, `kuliah.json`)
+  - Sastra & menulis (#546-#560): `.majas`, `.istilahsastra`,
+    `.haiku`, `.senryu`, `.intrinsik`, `.drama`, `.pidato`,
+    `.kutipan`, `.padanan`, `.baca`, `.bukurekom`, `.bukuringkas`,
+    `.esaibeasiswa`, `.bacacepat`, `.pustaka`, `.namapena` — lib
+    `sastra.js` (`bacaan.json`, `pustaka.json`)
+  - Keluarga & sehat (#561-#576): `.lansia`, `.obatlansia`,
+    `.infeksi`, `.stimulasi`, `.imundewasa`, `.gizihamil`, `.anc`,
+    `.persalinan`, `.tumbuhkel`, `.pubertas`, `.screentime`,
+    `.tersedak`, `.sekolahsiap`, `.nifas`, `.terapi`, `.alergikel`
+    — lib `keluarga.js` (`obat.json`, `hamil.json`, `tumbuh.json`,
+    `screen.json`, `terapi.json`, `alergi.json`)
+  - Test: `toko2`, `sekolah` + `sekolah-commands`, `sastra`,
+    `keluarga` + `keluarga-commands` (+ perintah toko2 tercakup di
+    test lib & command utilitas)
 - [x] **Wave 6 — 73 fitur katalog sekaligus (PR #193)** — semuanya lokal:
   - Devkit generator a (#437-#445): `.gitignore`, `.dockerfile`,
     `.curl`, `.robots`, `.sitemap`, `.htmlcek`, `.csscek`,
@@ -533,7 +561,7 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
 ## Status verifikasi
 
-- `npm test`: 1481/1481 lulus (1 Jan 2027)
+- `npm test`: 1585/1585 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
