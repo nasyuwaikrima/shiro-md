@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Zona waktu & waktu dunia (`.zona`)**: pengguna premium melihat waktu
+  Indonesia (WIB/WITA/WIT + UTC) via `.zona`, jam kota besar dunia via
+  `.zona dunia`, atau zona tertentu via `.zona Tokyo` / `.zona +8` /
+  `.zona Asia/Jakarta` (alias kota/negara, offset tetap, nama IANA; selisih
+  dari WIB sadar DST). Murni lokal lewat `Intl`, tanpa jaringan.
 - **Formulir pendaftaran via chat (`.form`, `.formulir`)**: admin grup
   premium membuat formulir multi-pertanyaan (`.form buat <judul> |
   <tanya 1> | ...`, maks 8). Member mengisi bertahap lewat `.form isi`

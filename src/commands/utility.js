@@ -17,6 +17,14 @@ import {
 } from '../lib/premium-calc.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
 import {
+  getZoneInfo,
+  indonesiaTime,
+  worldTime,
+  suggestZones,
+  formatClock,
+  WIB_ZONE,
+} from '../lib/timezone.js';
+import {
   addReminder,
   listReminders,
   cancelReminder,
@@ -371,6 +379,78 @@ export async function handle(ctx) {
         reply(`❌ ${err.message}`);
       }
       return true;
+    }
+
+    // ================= ZONA WAKTU =================
+    case 'zona':
+    case 'zona-waktu':
+    case 'timezone':
+    case 'waktudunia': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Zona waktu & waktu dunia khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const now = Date.now();
+      const sub = (args[0] || '').toLowerCase();
+
+      if (!args.length) {
+        const rows = indonesiaTime(now).map((z) =>
+          z.city
+            ? `◉ ${z.code.padEnd(4)} · ${z.city.padEnd(9)}: ${z.clock.time}`
+            : `◉ ${z.code.padEnd(4)}${' '.repeat(11)}: ${z.clock.time}`,
+        );
+        return reply(
+          '🕒 *Waktu Indonesia*\n' +
+            `${rows.join('\n')}\n` +
+            `◉ Tanggal: ${formatClock(WIB_ZONE, now).date}\n\n` +
+            'Ketik .zona <kota> — contoh: .zona Tokyo · .zona +8\n' +
+            'Daftar kota dunia: .zona dunia',
+        );
+      }
+
+      if (sub === 'dunia' || sub === 'world') {
+        const rows = worldTime(now).map(
+          (z) => `◉ ${z.city.padEnd(12)} ${z.clock.time} · ${z.diffFromWib}`,
+        );
+        return reply(`🌍 *Waktu Dunia*\n${rows.join('\n')}`);
+      }
+
+      const info = getZoneInfo(text, now);
+      if (info.ok) {
+        const diff =
+          info.diffFromWib === 'sama dengan WIB'
+            ? info.diffFromWib
+            : `${info.diffFromWib} dari WIB ${formatClock(WIB_ZONE, now).time}`;
+        return reply(
+          `🕒 *${info.label}*\n` +
+            `◉ Waktu   : ${info.clock.timeWithSeconds}\n` +
+            `◉ Tanggal : ${info.clock.date}\n` +
+            `◉ Selisih : ${diff}`,
+        );
+      }
+
+      if (args.length > 1) {
+        const each = args
+          .map((a) => ({ raw: a, info: getZoneInfo(a, now) }))
+          .filter((x) => x.info.ok);
+        if (each.length) {
+          const rows = each.map((x) => {
+            const i = x.info;
+            return `◉ ${i.label}: ${i.clock.time} · ${i.clock.date}`;
+          });
+          return reply(`🌍 *Waktu Dunia*\n${rows.join('\n')}`);
+        }
+      }
+
+      const saran = suggestZones(text);
+      return reply(
+        `Zona "${text}" tidak dikenali.` +
+          (saran.length ? `\nMungkin maksudmu: ${saran.join(', ')}` : '') +
+          '\nContoh: .zona Tokyo · .zona New York · .zona London · .zona +8 · .zona Asia/Jakarta',
+      );
     }
 
     // ================= CUACA =================
