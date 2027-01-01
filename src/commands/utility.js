@@ -203,6 +203,16 @@ import {
   renderKartu,
 } from '../lib/kartu.js';
 import {
+  DZIKIR_TARGET_DEFAULT,
+  DZIKIR_TARGET_MAX,
+  dzikirMulai,
+  dzikirTambah,
+  dzikirKurang,
+  dzikirReset,
+  dzikirStatus,
+  formatDzikir,
+} from '../lib/dzikir.js';
+import {
   PDF_CACHE_MAX,
   PDF_SPLIT_MAX_PAGES,
   cachePdf,
@@ -1836,6 +1846,58 @@ export async function handle(ctx) {
         return reply(
           `🎨 *${KARTU_JENIS[kartu.jenis]}* selesai — PNG 1080×1080.\n` +
             'Ulangi: .kartu list · Jenis lain: .kartu <jenis> <teks>',
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= DZIKIR / TASBIH COUNTER =================
+    case 'dzikir':
+    case 'tasbih': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Dzikir & tasbih counter khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'mulai' || sub === 'start') {
+          const s = dzikirMulai(id, {
+            target: args[1] ?? DZIKIR_TARGET_DEFAULT,
+            zikir: args[2] ?? 'subhanallah',
+          });
+          return reply(`📿 *Dzikir dimulai — target ${s.target} ${s.zikir}*\n\n${formatDzikir(s)}`);
+        }
+        if (sub === 'kurang' || sub === 'minus') {
+          const s = dzikirKurang(id, { jumlah: args[1] ?? 1 });
+          return reply(formatDzikir(s));
+        }
+        if (sub === 'reset') {
+          const s = dzikirReset(id);
+          return reply(`♻️ Hitungan direset.\n\n${formatDzikir(s)}`);
+        }
+        if (sub === 'status') {
+          return reply(formatDzikir(dzikirStatus(id)));
+        }
+        if (/^\d+$/.test(sub)) {
+          const s = dzikirTambah(id, { jumlah: Number(sub) });
+          return reply(formatDzikir(s));
+        }
+        if (!sub || sub === 'tambah' || sub === 'plus') {
+          const s = dzikirTambah(id, { jumlah: 1 });
+          return reply(formatDzikir(s));
+        }
+        return reply(
+          'Format:\n' +
+            '◉ .dzikir — tambah 1 hitungan\n' +
+            '◉ .dzikir 10 — tambah 10\n' +
+            `◉ .dzikir mulai [target 1-${DZIKIR_TARGET_MAX}] [zikir] — sesi baru\n` +
+            '◉ .dzikir kurang [n] · .dzikir reset · .dzikir status\n' +
+            'Alias: .tasbih',
         );
       } catch (err) {
         return reply(`❌ ${err.message}`);
