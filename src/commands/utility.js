@@ -116,6 +116,13 @@ import {
 } from '../lib/subur.js';
 import { jadwalImunisasi } from '../lib/imunisasi.js';
 import {
+  SAINS_KATEGORI,
+  resolveKategori,
+  listKategori,
+  randomEksperimen,
+  formatEksperimen,
+} from '../lib/sains-anak.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -873,6 +880,51 @@ export async function handle(ctx) {
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }
+    }
+
+    // ================= EKSPERIMEN SAINS ANAK =================
+    case 'sains':
+    case 'eksperimen': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Eksperimen sains anak khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      const help =
+        'Format:\n' +
+        '◉ .sains — eksperimen acak\n' +
+        `◉ .sains <kategori> — ${Object.keys(SAINS_KATEGORI).join(', ')}\n` +
+        '◉ .sains list — daftar kategori\n' +
+        'Alias: .eksperimen';
+      if (sub === 'bantuan' || sub === 'help') return reply(help);
+      if (sub === 'list' || sub === 'kategori') {
+        const rows = listKategori()
+          .map((k) => `◉ ${k.key} — ${k.label} (${k.jumlah} eksperimen)`)
+          .join('\n');
+        return reply(
+          `🔬 *Kategori Eksperimen*\n${rows}\n\n` +
+            'Ketik .sains <kategori> · .sains untuk acak',
+        );
+      }
+      if (sub) {
+        const key = resolveKategori(sub);
+        if (!key) {
+          return reply(
+            `Kategori "${sub}" tidak dikenal.\nPilihan: ${Object.keys(SAINS_KATEGORI).join(', ')}`,
+          );
+        }
+        const item = randomEksperimen(key);
+        return reply(
+          `${formatEksperimen(item)}\n\n_Acak dari ${SAINS_KATEGORI[key]} · .sains ${sub} lagi · .sains list_`,
+        );
+      }
+      const item = randomEksperimen(null);
+      return reply(
+        `${formatEksperimen(item)}\n\n_Acak · .sains <kategori> · .sains list_`,
+      );
     }
 
     // ================= RINGKASAN TEKS =================

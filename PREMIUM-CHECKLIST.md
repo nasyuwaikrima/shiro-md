@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Eksperimen sains anak (`.sains`)** — #105 di katalog
+  - Command: `.sains`, `.sains <kategori>`, `.sains list`, `.sains bantuan`; alias `.eksperimen`
+  - Lokasi: `src/lib/sains-anak.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: data tanam 8 eksperimen (fisika, kimia, biologi, udara & cuaca — 2 per kategori) dengan bahan rumah, langkah bernomor, penjelasan sains, dan catatan aman; tanpa jaringan
+  - Test: `test/unit/sains-anak.test.js` (5 test)
 - [x] **Jadwal imunisasi anak (`.imunisasi`, `.vaksin`)** — #113 di katalog
   - Command: `.imunisasi <tanggal lahir anak>`; alias `.vaksin`
   - Lokasi: `src/lib/imunisasi.js`, `src/commands/utility.js`
@@ -164,11 +170,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Eksperimen sains anak (#105)
+- [ ] Timer Pomodoro & stopwatch (#106)
 
 ## Status verifikasi
 
-- `npm test`: 616/616 lulus (1 Jan 2027)
+- `npm test`: 621/621 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -178,4 +184,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #152 (aksara Jawa/Sunda), #153 (ringkasan teks), #154 (pantun & puisi),
   #155 (kamus peribahasa), #156 (nama bayi), #157 (kalori/TDEE),
   #158 (air & tidur), #159 (tekanan darah), #160 (subur & kehamilan),
-  #161 (imunisasi anak)
+  #161 (imunisasi anak), #162 (sains anak)
