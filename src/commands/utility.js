@@ -138,6 +138,17 @@ import {
   getHijaiyahTable,
 } from '../lib/hijaiyah.js';
 import {
+  SOAL_JENJANG,
+  SOAL_MAPEL,
+  resolveJenjang,
+  resolveMapel,
+  listSoalKategori,
+  startSoalSession,
+  getSoalSession,
+  clearSoalSession,
+  checkSoalAnswer,
+} from '../lib/soal.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -1083,6 +1094,121 @@ export async function handle(ctx) {
       const hasil = toHijaiyah(raw);
       if (!hasil.trim()) return reply('Teks tidak bisa ditransliterasi.');
       return reply(`🕌 *Latin → Hijaiyah*\n\n${raw}\n→ ${hasil}\n\n_Ejaan Arab bervariasi; ini transliterasi umum._`);
+    }
+
+    // ================= BANK SOAL LATIHAN SEKOLAH =================
+    case 'soal':
+    case 'latihan': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Bank soal latihan sekolah khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      const listReply = () => {
+        const rows = listSoalKategori()
+          .map(
+            (j) =>
+              `◉ ${j.jenjang} — ${j.label} (${j.total} soal): ${j.mapel
+                .map((m) => `${m.key} ${m.jumlah}`)
+                .join(', ')}`,
+          )
+          .join('\n');
+        return reply(
+          `📚 *Kategori Soal*\n${rows}\n\n` +
+            'Ketik .soal sd · .soal smp matematika · .soal jawab <A-D>',
+        );
+      };
+      const handleAnswer = (rawAnswer) => {
+        const session = getSoalSession(m.chat);
+        if (!session) {
+          return reply('Tidak ada soal aktif di chat ini. Mulai: .soal');
+        }
+        if (!rawAnswer.trim()) {
+          return reply('Jawab dengan .soal jawab <A-D> atau teks opsinya.');
+        }
+        const res = checkSoalAnswer(session.soal, rawAnswer);
+        if (!res) {
+          return reply('Jawaban tidak dikenali. Pilih A, B, C, D, atau tulis teks opsinya.');
+        }
+        clearSoalSession(m.chat);
+        const lines = [
+          res.correct ? '✅ *Benar!*' : '❌ *Salah.*',
+          `Jawaban: ${res.answerLetter}. ${res.answerText}`,
+        ];
+        if (!res.correct) lines.push(`Jawabanmu: ${res.letter}. ${res.text}`);
+        if (res.explain) lines.push('', res.explain);
+        lines.push('', 'Latihan lagi: .soal · Pilih jenjang: .soal list');
+        return reply(lines.join('\n'));
+      };
+      const startSoal = (rawJenjang, rawMapel) => {
+        let jenjang = null;
+        let mapel = null;
+        const jInput = String(rawJenjang || '').trim();
+        if (jInput) {
+          jenjang = resolveJenjang(jInput);
+          if (!jenjang) {
+            return reply(
+              `Jenjang "${jInput}" tidak dikenal.\nPilihan: ${Object.keys(SOAL_JENJANG).join(', ')}`,
+            );
+          }
+        }
+        const mInput = String(rawMapel || '').trim();
+        if (mInput) {
+          mapel = resolveMapel(mInput);
+          if (!mapel) {
+            return reply(
+              `Mapel "${mInput}" tidak dikenal.\nPilihan: ${Object.keys(SOAL_MAPEL).join(', ')}`,
+            );
+          }
+        }
+        const aktif = getSoalSession(m.chat);
+        if (aktif) {
+          return reply(
+            '🎯 *Masih ada soal yang belum dijawab*\n' +
+              `${aktif.soal.question}\n\n` +
+              `${aktif.soal.options.map((o, i) => `${'ABCD'[i]}. ${o}`).join('\n')}\n\n` +
+              'Jawab: .soal jawab <A-D> · Batalkan: .soal batal',
+          );
+        }
+        const session = startSoalSession(m.chat, { jenjang, mapel });
+        if (!session) {
+          return reply('Belum ada soal untuk kombinasi itu. Coba .soal list');
+        }
+        return reply(
+          `🎯 *Soal ${SOAL_JENJANG[session.soal.jenjang]} — ${SOAL_MAPEL[session.soal.mapel]}*\n` +
+            `${session.soal.question}\n\n` +
+            `${session.soal.options.map((o, i) => `${'ABCD'[i]}. ${o}`).join('\n')}\n\n` +
+            'Jawab: .soal jawab <A-D|teks> · Batalkan: .soal batal\n' +
+            'Waktu: 10 menit',
+        );
+      };
+
+      if (sub === 'jawab' || sub === 'answer') {
+        return handleAnswer(args.slice(1).join(' '));
+      }
+      if (sub === 'batal' || sub === 'stop') {
+        return reply(
+          clearSoalSession(m.chat)
+            ? 'Sesi soal dibatalkan.'
+            : 'Tidak ada soal aktif di chat ini.',
+        );
+      }
+      if (sub === 'list' || sub === 'kategori') return listReply();
+      if (sub === 'bantuan' || sub === 'help') {
+        return reply(
+          'Format:\n' +
+            '◉ .soal — soal acak semua jenjang\n' +
+            '◉ .soal <jenjang> [mapel] — SD/SMP/SMA · matematika/ipa/ips/bahasa\n' +
+            '◉ .soal jawab <A-D|teks> — jawab soal aktif\n' +
+            '◉ .soal batal — batalkan sesi\n' +
+            '◉ .soal list — daftar kategori\n' +
+            'Alias: .latihan',
+        );
+      }
+      return startSoal(args[0], args[1]);
     }
 
     // ================= RINGKASAN TEKS =================
