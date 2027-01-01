@@ -6,6 +6,14 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Tools teks premium (`.json`, `.diff`, `.regex`, `.md`, `.case`)**:
+  semua lokal tanpa jaringan. `.json [min] <json>` memformat/minify JSON
+  (bisa reply pesan JSON); `.diff <lama> | <baru>` diff per baris berbasis
+  LCS (bisa reply pesan lama); `.regex /pola/flags <teks>` atau
+  `.regex <pola> | <teks>` menguji regex dengan indeks & grup;
+  `.md <markdown>` mengubah markdown ke teks polos; `.case <mode> <teks>`
+  beserta alias `.upper`, `.lower`, `.judul`, `.snake`, `.kebab`,
+  `.camel`, `.pascal`, `.toggle`. Khusus pengguna premium.
 - **Shared blacklist antar grup (`.blacklist`)**: admin grup premium
   mengelola daftar blacklist bersama lintas grup (`.blacklist
   add|del|cek|list`, `.blacklist on|off`). Store di

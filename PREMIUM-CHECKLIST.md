@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Tools teks: JSON, diff, regex, markdown, case (`.json`, `.diff`, `.regex`, `.md`, `.case`)** — #27 di katalog
+  - Command: `.json [min] <json>`, `.diff <lama> | <baru>`, `.regex /pola/flags <teks>` / `<pola> | <teks>`, `.md <markdown>`, `.case <mode> <teks>`; alias `.markdown`, `.upper`, `.lower`, `.judul`, `.title`, `.sentence`, `.snake`, `.kebab`, `.camel`, `.pascal`, `.toggle`
+  - Lokasi: `src/lib/text-tools.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: murni lokal (tanpa jaringan); diff LCS per baris (cap 400 baris), regex cap 50 match, bisa ambil teks dari reply
+  - Test: `test/unit/text-tools.test.js` (9 test)
 - [x] **Shared blacklist antar grup (`.blacklist`)** — #67 di katalog
   - Command: `.blacklist` (status), `.blacklist on|off`, `.blacklist add <tag/reply/nomor> [alasan]`, `.blacklist del|cek <target>`, `.blacklist list` (alias `.sblacklist`)
   - Lokasi: `src/lib/shared-blacklist.js`, `src/lib/groups.js`, `src/commands/group.js`, hook di `src/handler.js`
@@ -92,11 +98,14 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Tools teks: JSON format, diff, regex, markdown, case (#27)
+- [ ] Trivia & fakta harian (#30)
 
 ## Status verifikasi
 
-- `npm test`: 537/537 lulus (1 Jan 2027)
+- `npm test`: 546/546 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
-  #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan)
+  #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
+  #141 (absensi), #142 (statistik chat), #143 (word cloud), #144 (formulir),
+  #145 (zona waktu), #146 (kalender), #147 (quote harian), #148 (primbon),
+  #149 (shared blacklist), #150 (tools teks)
