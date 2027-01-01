@@ -24,6 +24,7 @@
     "@whiskeysockets/baileys": "^7.3.1",
     "archiver": "^8.0.0",
     "axios": "^1.23.0",
+    "bwip-js": "^4.11.4",
     "chalk": "^6.0.1",
     "cheerio": "^1.2.0",
     "file-type": "^22.4.0",
@@ -33,6 +34,7 @@
     "pdf-lib": "^1.17.1",
     "pino": "^10.4.0",
     "sharp": "^0.35.6",
+    "yaml": "^2.9.1",
     "yt-search": "^2.13.1"
   },
   "devDependencies": {

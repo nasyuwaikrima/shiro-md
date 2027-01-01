@@ -10,6 +10,30 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Label harga & barcode produk (`.barcode`, `.label`)** — #54 di katalog
+  - Command: `.barcode <kode>`, `.label <nama> | <harga> | <kode> [| toko]`
+  - Lokasi: `src/lib/label-harga.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: barcode CODE128 via bwip-js (maks 40 karakter ASCII); label 600×360 via sharp (header toko, nama, harga merah, barcode); kirim PNG
+  - Test: `test/unit/tools-ekstra.test.js` (8 test gabungan 4 toolkit)
+- [x] **Generator CV PDF (`.cv`)** — #91 di katalog
+  - Command: `.cv nama | posisi | kontak | ringkasan | pengalaman1;pengalaman2 | pendidikan | skill1,skill2`
+  - Lokasi: `src/lib/cv-pdf.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: pdf-lib A4 satu halaman ATS-friendly (Helvetica, aksen amber, bungkus teks otomatis, 8 pengalaman maks); kirim dokumen PDF
+  - Test: `test/unit/tools-ekstra.test.js`
+- [x] **Konverter charset/encoding (`.charset`)** — #196 di katalog
+  - Command: `.charset <teks>` (semua encoding), `.charset decode <hex|latin1|base64|codepoint> <data>`
+  - Lokasi: `src/lib/charset-convert.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: Buffer Node lokal — utf8/latin1/hex/base64/codepoint dua arah, validasi HEX & codepoint; batas 200 karakter
+  - Test: `test/unit/tools-ekstra.test.js`
+- [x] **Konverter JSON ↔ YAML (`.yaml`, `.toyaml`)** — #183 di katalog
+  - Command: `.yaml <yaml>` → JSON, `.toyaml <json>` → YAML
+  - Lokasi: `src/lib/yaml-convert.js` (paket `yaml`), `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: parse/stringify paket yaml lokal; validasi ketat; batas 10.000 karakter; output blok kode
+  - Test: `test/unit/tools-ekstra.test.js`
 - [x] **Latihan pernapasan/relaksasi (`.napas`)** — #117 di katalog
   - Command: `.napas tenang|478|relax|energik`, `.napas list` (alias kotak/tidur/relaksasi)
   - Lokasi: `src/lib/napas.js`, `src/commands/utility.js`
@@ -326,11 +350,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Konverter charset/encoding (#196)
+- [ ] Toolkit gambar lanjutan: memesan custom (tersisa katalog butuh jaringan/dep berat)
 
 ## Status verifikasi
 
-- `npm test`: 752/752 lulus (1 Jan 2027)
+- `npm test`: 760/760 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -347,4 +371,5 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #174 (rundown & surat), #175 (kartu generator), #176 (dzikir counter),
   #177 (ASCII art), #178 (PPh/PPN/THR), #179 (CSV), #180 (sitasi),
   #181 (tic-tac-toe), #182 (palet warna), #183 (tabungan), #184 (pengingat),
-  #185 (mood tracker), #186 (dompet), #187 (napas)
+  #185 (mood tracker), #186 (dompet), #187 (napas), #188 (barcode/label),
+  #189 (CV PDF), #190 (charset), #191 (JSON↔YAML)
