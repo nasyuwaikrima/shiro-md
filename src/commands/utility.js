@@ -34,6 +34,7 @@ import {
   wetonFromDate,
   parseWetonInput,
   cekKecocokan,
+  formatDateId,
 } from '../lib/calendar-id.js';
 import {
   QUOTE_CATEGORIES,
@@ -108,6 +109,11 @@ import {
   kebutuhanTidur,
 } from '../lib/air-tidur.js';
 import { klasifikasiTekanan } from '../lib/tekanan-darah.js';
+import {
+  SIKLUS_DEFAULT,
+  masaSubur,
+  infoKehamilan,
+} from '../lib/subur.js';
 import {
   formatJson,
   diffLines,
@@ -764,6 +770,61 @@ export async function handle(ctx) {
         if (t.pulse !== null) lines.push(`◉ Nadi    : ${t.pulse} bpm`);
         lines.push('', '_Edukasi umum, bukan diagnosis. Bila keluhan berlanjut, periksa ke tenaga medis._');
         return reply(lines.join('\n'));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= MASA SUBUR & KEHAMILAN =================
+    case 'subur':
+    case 'masasubur':
+    case 'kehamilan': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalkulator masa subur & kehamilan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const isHamilCmd = command === 'kehamilan';
+      const sub = (args[0] || '').toLowerCase();
+      const hamil = isHamilCmd || sub === 'kehamilan' || sub === 'hpl' || sub === 'hamil';
+      const help =
+        'Format:\n' +
+        `◉ .subur <tanggal hpht> [siklus ${SIKLUS_DEFAULT}] — perkiraan masa subur\n` +
+        '◉ .kehamilan <tanggal hpht> — HPL & usia kandungan\n' +
+        '◉ Tanggal: DD-MM-YYYY atau YYYY-MM-DD\n' +
+        'Contoh: .subur 01-01-2027 · .subur 01-01-2027 30 · .kehamilan 01-12-2026';
+      if (!args.length || sub === 'bantuan' || sub === 'help') return reply(help);
+      const dateToken = hamil && !isHamilCmd ? args[1] : args[0];
+      const parts = parseDateInput(dateToken);
+      if (!parts) {
+        return reply(
+          `Tanggal "${dateToken || '?'}" tidak dikenal. Gunakan DD-MM-YYYY atau YYYY-MM-DD.\n\n${help}`,
+        );
+      }
+      try {
+        if (hamil) {
+          const k = infoKehamilan(parts, { now: Date.now() });
+          return reply(
+            '🤰 *Estimasi Kehamilan*\n' +
+              `◉ HPHT  : ${formatDateId(k.hpht)}\n` +
+              `◉ HPL   : ${formatDateId(k.hpl)} (Naegele, 280 hari)\n` +
+              `◉ Usia kandungan: ${k.usiaKehamilan.minggu} minggu ${k.usiaKehamilan.hari} hari (trimester ${k.trimester})\n` +
+              `◉ Sisa  : ±${k.sisaHari} hari menuju HPL\n\n` +
+              '_Edukasi umum; USG lebih akurat. Bukan diagnosis._',
+          );
+        }
+        const siklus = args[1] !== undefined ? parseAngka(args[1]) : SIKLUS_DEFAULT;
+        const s = masaSubur(parts, { cycleDays: siklus, now: Date.now() });
+        return reply(
+          '🌸 *Perkiraan Masa Subur*\n' +
+            `◉ HPHT        : ${formatDateId(s.hpht)} (siklus ${s.cycleDays} hari)\n` +
+            `◉ Ovulasi     : ${formatDateId(s.ovulasi)}\n` +
+            `◉ Masa subur  : ${formatDateId(s.suburAwal).split(', ').pop()} - ${formatDateId(s.suburAkhir).split(', ').pop()} (${s.jendelaHari} hari)\n` +
+            `◉ Haid berikut: ${formatDateId(s.haidBerikut).split(', ').pop()}\n\n` +
+            '_Edukasi kalender, bukan jaminan — pola tiap orang berbeda._',
+        );
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }

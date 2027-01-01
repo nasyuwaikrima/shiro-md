@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Kalkulator masa subur & kehamilan (`.subur`, `.kehamilan`)** — #112 di katalog
+  - Command: `.subur <hpht> [siklus 20-45]`, `.kehamilan <hpht>`, `.subur kehamilan <hpht>`; alias `.masasubur`
+  - Lokasi: `src/lib/subur.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: kalender lokal — ovulasi = siklus − 14 hari luteal, jendela subur 7 hari, haid berikutnya; HPL Naegele 280 hari, usia kandungan minggu/hari, trimester 1-3; HPHT masa depan ditolak; disclaimer edukasi
+  - Test: `test/unit/subur.test.js` (5 test)
 - [x] **Kategori tekanan darah (`.tensi`)** — #111 di katalog
   - Command: `.tensi <sistolik>/<diastolik> [nadi]`; alias `.tekanandarah`
   - Lokasi: `src/lib/tekanan-darah.js`, `src/commands/utility.js`
@@ -152,11 +158,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Kalkulator masa subur/kehamilan (#112)
+- [ ] Jadwal imunisasi anak (#113)
 
 ## Status verifikasi
 
-- `npm test`: 606/606 lulus (1 Jan 2027)
+- `npm test`: 611/611 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -165,4 +171,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #149 (shared blacklist), #150 (tools teks), #151 (trivia & fakta),
   #152 (aksara Jawa/Sunda), #153 (ringkasan teks), #154 (pantun & puisi),
   #155 (kamus peribahasa), #156 (nama bayi), #157 (kalori/TDEE),
-  #158 (air & tidur), #159 (tekanan darah)
+  #158 (air & tidur), #159 (tekanan darah), #160 (subur & kehamilan)

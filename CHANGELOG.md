@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Kalkulator masa subur & kehamilan (`.subur`, `.kehamilan`)**: edukasi
+  kalender lokal. `.subur <hpht> [siklus 20-45]` memperkirakan ovulasi,
+  jendela subur 7 hari, dan haid berikutnya; `.kehamilan <hpht>` menghitung
+  HPL (Naegele, 280 hari), usia kandungan per minggu/hari, trimester, dan
+  sisa hari. Alias `.masasubur`.
 - **Kategori tekanan darah (`.tensi`)**: edukasi lokal. `.tensi
   <sistolik>/<diastolik> [nadi]` mengelompokkan bacaan ke 5 kategori
   (normal, elevated, hipertensi stage 1-2, krisis) dengan catatan tindak
