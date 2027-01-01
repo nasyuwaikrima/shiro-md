@@ -6,6 +6,12 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Transliterasi aksara Jawa/Sunda (`.aksara`)**: konversi dua arah
+  lokal tanpa jaringan. `.aksara jawa <teks>` / `.aksara sunda <teks>`
+  mengubah Latin ke aksara (suku kata, sandhangan vokal, angka, gugus
+  konsonan, tanda final ng/r/h), sedangkan teks aksara Jawa/Sunda yang
+  dikirim otomatis dibaca jadi Latin. `.aksara peta [jawa|sunda]` menampilkan
+  peta karakter. Alias `.jawa`, `.sunda`.
 - **Trivia, fakta harian & kuis (`.trivia`, `.kuis`)**: pengguna premium
   mendapat fakta harian deterministik per tanggal WIB dari bank lokal 6
   kategori (`.trivia`, `.trivia <kategori>`, `.trivia acak [kategori]`,

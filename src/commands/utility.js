@@ -55,6 +55,14 @@ import {
   formatQuizOptions,
 } from '../lib/trivia.js';
 import {
+  SCRIPT_LABELS,
+  resolveScript,
+  detectScript,
+  toAksara,
+  fromAksara,
+  getAksaraTable,
+} from '../lib/aksara.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -917,6 +925,69 @@ export async function handle(ctx) {
           `Fakta harian · ${fact.dateKey}\n` +
           'Ketik .trivia acak · .trivia kuis · .trivia list',
       );
+    }
+
+    // ================= AKSARA JAWA / SUNDA =================
+    case 'aksara':
+    case 'jawa':
+    case 'sunda': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Transliterasi aksara Jawa & Sunda khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const help =
+        'Format:\n' +
+        '◉ .aksara jawa <teks> — Latin → aksara Jawa\n' +
+        '◉ .aksara sunda <teks> — Latin → aksara Sunda\n' +
+        '◉ .aksara <teks> — default aksara Jawa\n' +
+        '◉ .aksara peta [jawa|sunda] — peta karakter\n' +
+        '◉ Kirim tulisan aksara Jawa/Sunda → otomatis dibaca jadi Latin\n' +
+        'Alias: .jawa <teks>, .sunda <teks>\n' +
+        'Contoh: .aksara jawa aku · .aksara sunda sunda';
+      let script = command === 'sunda' ? 'sunda' : 'jawa';
+      let raw = text.trim();
+      if (command === 'aksara') {
+        const first = (args[0] || '').toLowerCase();
+        if (first === 'peta' || first === 'list' || first === 'tabel') {
+          const targetInput = args[1] || 'jawa';
+          const target = resolveScript(targetInput);
+          if (!target) {
+            return reply(`Aksara "${targetInput}" tidak dikenal. Pilihan: jawa, sunda`);
+          }
+          const table = getAksaraTable(target);
+          const cons = table.consonants.map((c) => `${c.latin} ${c.char}`).join(' · ');
+          const vowels = table.vowels.map((v) => `${v.latin} ${v.char}`).join(' · ');
+          const finals = table.finals.map((f) => `${f.latin} ${f.char}`).join(' · ');
+          return reply(
+            `🗺️ *Peta ${table.label}*\n` +
+              `◉ Konsonan: ${cons}\n` +
+              `◉ Vokal: ${vowels}\n` +
+              `◉ Final: ${finals}\n\n` +
+              'Contoh: .aksara jawa aku · .aksara sunda sunda',
+          );
+        }
+        if (first === 'bantuan' || first === 'help') return reply(help);
+        const resolved = resolveScript(first);
+        if (resolved) {
+          script = resolved;
+          raw = args.slice(1).join(' ').trim();
+        }
+      }
+      if (!raw && quoted?.text) raw = String(quoted.text).trim();
+      if (!raw) return reply(help);
+      if (raw.length > 300) {
+        return reply('Maksimal 300 karakter per transliterasi.');
+      }
+      const detected = detectScript(raw);
+      const arah = detected
+        ? `${SCRIPT_LABELS[detected]} → Latin`
+        : `Latin → ${SCRIPT_LABELS[script]}`;
+      const hasil = detected ? fromAksara(raw) : toAksara(raw, script);
+      if (!hasil.trim()) return reply('Teks tidak bisa ditransliterasi.');
+      return reply(`🔤 *${arah}*\n\n${raw} → ${hasil}`);
     }
 
     // ================= PRIMBON & KECOCOKAN WETON =================
