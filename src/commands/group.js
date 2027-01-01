@@ -39,6 +39,11 @@ import {
   CATALOG_NAME_MAX,
   CATALOG_NOTE_MAX,
   getAttendance,
+  getForm,
+  setForm,
+  FORM_TITLE_MAX,
+  FORM_FIELD_MAX,
+  FORM_MAX_FIELDS,
   getAfkStatus,
   setAfkStatus,
   clearAfkStatus,
@@ -128,6 +133,7 @@ import { createOrder, listOrders, updateOrderStatus } from '../lib/shop.js';
 import { openAttendance, closeAttendance, markAttendance } from '../lib/attendance.js';
 import { chatStats, weeklyReport } from '../lib/chat-stats.js';
 import { renderWordCloudPng } from '../lib/wordcloud.js';
+import { startForm, cancelForm } from '../lib/forms.js';
 import { botName, thumbnail } from '../config.js';
 import { box, styleContext } from '../lib/style.js';
 import { ALERT_THUMBS } from '../lib/alert.js';
@@ -1009,6 +1015,127 @@ export async function handle(ctx) {
         { quoted: m },
       );
       return true;
+    }
+
+    // ================= FORMULIR PENDAFTARAN =================
+    case 'form':
+    case 'formulir': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Formulir pendaftaran');
+
+      const sub = (args[0] || '').toLowerCase();
+      const jid = ctx.senderPn || m.sender;
+      const helpForm =
+        'Format:\n' +
+        '◉ .form buat <judul> | <pertanyaan 1> | <pertanyaan 2> — khusus admin\n' +
+        '◉ .form isi — mulai isi formulir aktif\n' +
+        '◉ .form batal — batalkan pengisian\n' +
+        '◉ .form lihat | buka | tutup | hasil | hapus — khusus admin';
+
+      if (sub === 'isi' || sub === 'mulai') {
+        const res = startForm(m.chat, { jid, name: ctx.pushname || '' });
+        if (res.status === 'no-form') {
+          return reply('Belum ada formulir di grup ini.\nAdmin: .form buat <judul> | <pertanyaan>');
+        }
+        if (res.status === 'closed') return reply(`Formulir "${res.title}" sedang ditutup.`);
+        const pembuka = res.status === 'already'
+          ? 'Kamu masih mengisi formulir ini.'
+          : `📝 *${res.title}* (${res.total} pertanyaan)\nKirim "batal" untuk membatalkan.`;
+        return reply(`${pembuka}\n\nSoal ${res.number}/${res.total}: ${res.question}`);
+      }
+
+      if (sub === 'batal') {
+        return reply(
+          cancelForm(m.chat, jid)
+            ? '❌ Pengisian formulir dibatalkan.'
+            : 'Tidak ada formulir yang sedang kamu isi.',
+        );
+      }
+
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+
+      if (!sub || sub === 'lihat' || sub === 'status') {
+        const form = getForm(m.chat);
+        if (!form) return reply(`Belum ada formulir.\n${helpForm}`);
+        const fields = form.fields.map((f, i) => `${i + 1}. ${f}`).join('\n');
+        return reply(
+          `📋 *${form.title}* — ${form.open ? 'BUKA' : 'TUTUP'}\n` +
+            `Respons: ${form.responses.length} pendaftar\n\n${fields}\n\n` +
+            'Isi: .form isi · Hasil: .form hasil',
+        );
+      }
+
+      if (sub === 'buat' || sub === 'baru') {
+        const parts = args.slice(1).join(' ').split('|').map((s) => s.trim());
+        const title = parts[0] || '';
+        const fields = parts.slice(1).filter(Boolean);
+        if (!title || !fields.length) {
+          return reply(
+            'Format: .form buat <judul> | <pertanyaan 1> | <pertanyaan 2>\n' +
+              'Contoh: .form buat Peserta | Nama lengkap | Nomor WA | Asal kota',
+          );
+        }
+        if (title.length > FORM_TITLE_MAX) {
+          return reply(`Judul maksimal ${FORM_TITLE_MAX} karakter.`);
+        }
+        if (fields.length > FORM_MAX_FIELDS) {
+          return reply(`Maksimal ${FORM_MAX_FIELDS} pertanyaan.`);
+        }
+        if (fields.some((f) => f.length > FORM_FIELD_MAX)) {
+          return reply(`Tiap pertanyaan maksimal ${FORM_FIELD_MAX} karakter.`);
+        }
+        const form = setForm(m.chat, {
+          title,
+          fields,
+          open: true,
+          createdAt: Date.now(),
+          responses: [],
+        });
+        if (!form) return reply('Gagal membuat formulir.');
+        return reply(
+          `✅ Formulir dibuat: *${form.title}* (${form.fields.length} pertanyaan).\n` +
+            'Member mulai: .form isi',
+        );
+      }
+
+      if (sub === 'buka' || sub === 'tutup') {
+        const form = getForm(m.chat);
+        if (!form) return reply('Belum ada formulir. Buat dulu: .form buat <judul> | <pertanyaan>');
+        const open = sub === 'buka';
+        setForm(m.chat, { ...form, open });
+        return reply(
+          open
+            ? `✅ Formulir "${form.title}" dibuka — member bisa .form isi.`
+            : `🔒 Formulir "${form.title}" ditutup — jawaban baru tidak diterima.`,
+        );
+      }
+
+      if (sub === 'hasil' || sub === 'rekap') {
+        const form = getForm(m.chat);
+        if (!form) return reply('Belum ada formulir.');
+        if (!form.responses.length) return reply(`Belum ada pendaftar untuk "${form.title}".`);
+        const tampil = form.responses.slice(0, 10).map((r, i) => {
+          const identitas = r.name ? `${r.name} (@${r.jid.split('@')[0]})` : `@${r.jid.split('@')[0]}`;
+          const jawaban = form.fields
+            .map((f, idx) => `   ${idx + 1}) ${f}: ${r.answers[idx] || '-'}`)
+            .join('\n');
+          return `${i + 1}. ${identitas}\n${jawaban}`;
+        });
+        const sisa = form.responses.length - tampil.length;
+        return reply(
+          `📋 Pendaftar *${form.title}* (${form.responses.length}):\n` +
+            `${tampil.join('\n')}` +
+            (sisa > 0 ? `\n… dan ${sisa} pendaftar lain` : ''),
+        );
+      }
+
+      if (sub === 'hapus') {
+        if (!getForm(m.chat)) return reply('Belum ada formulir.');
+        setForm(m.chat, null);
+        return reply('🗑️ Formulir dan semua jawabannya dihapus.');
+      }
+
+      return reply(`Subcommand tidak dikenal.\n${helpForm}`);
     }
 
     // ================= ABSENSI EVENT =================

@@ -519,6 +519,92 @@ export function setAttendance(id, value) {
   return clean;
 }
 
+export const FORM_TITLE_MAX = 80;
+export const FORM_FIELD_MAX = 120;
+export const FORM_ANSWER_MAX = 300;
+export const FORM_MAX_FIELDS = 8;
+export const FORM_MAX_RESPONSES = 200;
+
+/** Normalisasi formulir pendaftaran grup. Return null bila tidak valid. */
+export function sanitizeForm(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const title = String(input.title || '').trim().slice(0, FORM_TITLE_MAX);
+  const fields = (Array.isArray(input.fields) ? input.fields : [])
+    .map((f) => String(f ?? '').trim().slice(0, FORM_FIELD_MAX))
+    .filter(Boolean)
+    .slice(0, FORM_MAX_FIELDS);
+  if (!title || !fields.length) return null;
+  const seen = new Set();
+  /** @type {Array<{ jid: string, name: string, answers: string[], at: number }>} */
+  const responses = [];
+  for (const raw of Array.isArray(input.responses) ? input.responses : []) {
+    const jid = String(raw?.jid || '').trim().slice(0, 80);
+    if (!jid || seen.has(jid)) continue;
+    seen.add(jid);
+    const answers = (Array.isArray(raw?.answers) ? raw.answers : [])
+      .slice(0, fields.length)
+      .map((a) => String(a ?? '').trim().slice(0, FORM_ANSWER_MAX));
+    while (answers.length < fields.length) answers.push('');
+    const at = Number(raw?.at);
+    responses.push({
+      jid,
+      name: String(raw?.name || '').trim().slice(0, 60),
+      answers,
+      at: Number.isFinite(at) ? Math.round(at) : 0,
+    });
+    if (responses.length >= FORM_MAX_RESPONSES) break;
+  }
+  const createdAt = Number(input.createdAt);
+  return {
+    title,
+    fields,
+    open: input.open === true,
+    createdAt: Number.isFinite(createdAt) ? Math.round(createdAt) : 0,
+    responses,
+  };
+}
+
+export function getForm(id) {
+  return sanitizeForm(getGroup(id)?.form);
+}
+
+/** Simpan atau hapus formulir grup (null = hapus). */
+export function setForm(id, value) {
+  const g = getGroup(id);
+  const clean = sanitizeForm(value);
+  if (clean) g.form = clean;
+  else delete g.form;
+  save();
+  return clean;
+}
+
+/** Simpan jawaban pendaftar — satu respons per JID (kirim ulang = perbarui). */
+export function saveFormResponse(id, { jid, name = '', answers, now = Date.now() }) {
+  const form = getForm(id);
+  if (!form || !form.open || !jid) return null;
+  const rawAnswers = Array.isArray(answers) ? answers : [];
+  if (rawAnswers.length < form.fields.length) return null;
+  const entry = {
+    jid: String(jid).slice(0, 80),
+    name: String(name || '').trim().slice(0, 60),
+    answers: rawAnswers
+      .slice(0, form.fields.length)
+      .map((a) => String(a ?? '').trim().slice(0, FORM_ANSWER_MAX)),
+    at: Number.isFinite(Number(now)) ? Math.round(Number(now)) : Date.now(),
+  };
+  const idx = form.responses.findIndex((r) => r.jid === entry.jid);
+  let updated = false;
+  if (idx >= 0) {
+    form.responses[idx] = entry;
+    updated = true;
+  } else {
+    if (form.responses.length >= FORM_MAX_RESPONSES) return null;
+    form.responses.push(entry);
+  }
+  const saved = setForm(id, form);
+  return { updated, count: saved?.responses.length ?? form.responses.length, entry };
+}
+
 /** AFK status per grup (in-memory + file persistence via groups.json). */
 const afkStore = new Map();
 

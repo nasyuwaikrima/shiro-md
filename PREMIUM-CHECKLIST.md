@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Formulir pendaftaran via chat / wizard (`.form`)** — #63 di katalog
+  - Command: `.form buat <judul> | <tanya 1> | <tanya 2>`, `.form isi`, `.form batal`, `.form lihat|buka|tutup|hasil|hapus` (alias `.formulir`)
+  - Lokasi: `src/lib/groups.js` (`sanitizeForm`), `src/lib/forms.js` (wizard sesi 5 menit), `src/commands/group.js`, hook di `src/handler.js`
+  - Gate: grup premium (`isPremiumGroup`); buat/kelola khusus admin, isi bebas member
+  - Data: `form { title, fields, open, responses }` di `groups.json` (maks 8 pertanyaan, 200 pendaftar, dedupe per JID)
+  - Test: `test/unit/form.test.js` (4 test)
 - [x] **Kalkulator premium (`.hitung`)** — #25 di katalog
   - Subcommand: `zakat`, `cicilan`, `bmi`, `diskon`
   - Lokasi: `src/lib/premium-calc.js`, `src/commands/utility.js`
@@ -56,13 +62,12 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Formulir pendaftaran via chat / wizard (#63)
 - [ ] Zona waktu & waktu dunia (`.zona`, #68)
 - [ ] Kalender Hijriah/Jawa/weton + libur nasional (#26)
 
 ## Status verifikasi
 
-- `npm test`: 503/503 lulus (1 Jan 2027)
+- `npm test`: 507/507 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan)

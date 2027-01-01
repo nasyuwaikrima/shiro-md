@@ -156,6 +156,7 @@ const CONFIG_COMMAND = [
   { aliases: ['statistik', 'chatstats'], label: 'Statistik chat grup', cmd: '.statistik [1-30 hari]' },
   { aliases: ['wordcloud', 'wc'], label: 'Word cloud grup', cmd: '.wordcloud [1-30 hari]' },
   { aliases: ['laporan'], label: 'Laporan mingguan grup', cmd: '.laporan [1-30 hari]' },
+  { aliases: ['form', 'formulir'], label: 'Formulir pendaftaran', cmd: '.form buat|isi|lihat|hasil|tutup|hapus' },
   { aliases: ['entrysecurity'], label: 'Keamanan member masuk', cmd: '.entrysecurity verification|restrict|cooldown|antiraid|threshold|window' },
   { aliases: ['smartmoderation'], label: 'Smart moderation', cmd: '.smartmod on|off|ai|escalate|threshold' },
   { aliases: ['locked'], label: 'Kunci config grup', cmd: '.grouplock on|off' },
