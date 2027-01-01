@@ -154,6 +154,8 @@ const CONFIG_COMMAND = [
   { aliases: ['order', 'pesan'], label: 'Pesanan katalog', cmd: '.order <id> <jumlah> | list | done | cancel' },
   { aliases: ['absen', 'hadir'], label: 'Absensi event', cmd: '.absen buka|hadir|rekap|tutup' },
   { aliases: ['statistik', 'chatstats'], label: 'Statistik chat grup', cmd: '.statistik [1-30 hari]' },
+  { aliases: ['wordcloud', 'wc'], label: 'Word cloud grup', cmd: '.wordcloud [1-30 hari]' },
+  { aliases: ['laporan'], label: 'Laporan mingguan grup', cmd: '.laporan [1-30 hari]' },
   { aliases: ['entrysecurity'], label: 'Keamanan member masuk', cmd: '.entrysecurity verification|restrict|cooldown|antiraid|threshold|window' },
   { aliases: ['smartmoderation'], label: 'Smart moderation', cmd: '.smartmod on|off|ai|escalate|threshold' },
   { aliases: ['locked'], label: 'Kunci config grup', cmd: '.grouplock on|off' },

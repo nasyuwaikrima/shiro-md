@@ -39,6 +39,12 @@ Gate:
   - Gate: admin grup + grup premium (`isPremiumGroup` / organisasi)
   - Data: `data/chat-stats.json` (lokal, tanpa isi pesan, retensi 30 hari)
   - Test: `test/unit/chat-stats.test.js` (5 test)
+- [x] **Word cloud & laporan mingguan (`.wordcloud`, `.laporan`)** — #61 di katalog
+  - Command: `.wordcloud [1-30 hari]` (alias `.wc`) mengirim PNG word cloud; `.laporan [1-30 hari]` merangkum pesan, join/keluar, insiden, command, jam aktif, pengirim teratas, kata populer
+  - Lokasi: `src/lib/wordcloud.js`, `src/lib/chat-stats.js` (`weeklyReport`), `src/commands/group.js`
+  - Gate: admin grup + grup premium (`isPremiumGroup` / organisasi)
+  - Data: membaca `data/chat-stats.json` dan `data/analytics.json`
+  - Test: `test/unit/wordcloud.test.js` (5 test)
 - [x] **Pengumuman terjadwal (`.announce`)** — #65 di katalog
   - Command: `.announce <durasi> <teks>`, `.announce every <durasi> <teks>`, `.announce list`, `.announce cancel <id>`
   - Lokasi: `src/lib/automation.js`, `src/commands/group.js`, tick di `index.js`
@@ -50,14 +56,13 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Word cloud & laporan mingguan grup (#61)
 - [ ] Formulir pendaftaran via chat / wizard (#63)
 - [ ] Zona waktu & waktu dunia (`.zona`, #68)
 - [ ] Kalender Hijriah/Jawa/weton + libur nasional (#26)
 
 ## Status verifikasi
 
-- `npm test`: 498/498 lulus (1 Jan 2027)
+- `npm test`: 503/503 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan)

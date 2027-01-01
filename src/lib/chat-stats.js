@@ -6,6 +6,7 @@
 
 import { CHAT_STATS_DB } from '../paths.js';
 import { JsonStore } from '../infrastructure/storage/json-store.js';
+import { analyticsSummary } from './analytics-store.js';
 
 export const CHAT_STATS_RETENTION_DAYS = 30;
 const DAY = 86_400_000;
@@ -179,6 +180,19 @@ export function chatStats(chat, { days = 7, now = Date.now() } = {}) {
     topSenders: topSenders(chat, { days: n, limit: 10, now }),
     topHours: topHours(chat, { days: n, now }),
     topWords: topWords(chat, { days: n, limit: 15, now }),
+  };
+}
+
+/** Laporan mingguan grup — gabungan statistik chat + agregat aktivitas. */
+export function weeklyReport(chat, { days = 7, now = Date.now() } = {}) {
+  const s = chatStats(chat, { days, now });
+  const a = analyticsSummary(chat, { days, now });
+  return {
+    ...s,
+    commands: a.commands,
+    joins: a.joins,
+    leaves: a.leaves,
+    incidents: a.incidents,
   };
 }
 

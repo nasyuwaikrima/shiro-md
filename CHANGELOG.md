@@ -6,6 +6,9 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Word cloud & laporan mingguan (`.wordcloud`, `.laporan`)**: admin grup
+  premium bisa membuat PNG word cloud dari kata populer (`.wordcloud [hari]`)
+  dan laporan ringkas aktivitas grup (`.laporan [hari]`).
 - **Statistik chat grup (`.statistik`)**: admin grup premium melihat total
   pesan, member aktif, jam tersibuk (WIB), top pengirim, dan kata populer
   untuk 1–30 hari terakhir. Data lokal di `data/chat-stats.json` tanpa
