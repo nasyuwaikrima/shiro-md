@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Cek ejaan & kata baku (`.ejaan`, `.baku`)**: bank lokal 60+ pasangan
+  nonbaku → baku yang sering salah (apotik→apotek, resiko→risiko,
+  dimana→di mana, kerjasama→kerja sama, dll). `.ejaan <teks>` menampilkan
+  daftar perbaikan dan versi teks yang sudah dibetulkan; bisa reply pesan.
+  Tanpa jaringan, disclaimer cek KBBI.
 - **Kamus sinonim & antonim (`.sinonim`, `.antonim`, `.tesaurus`)**: bank
   lokal 40 kata umum beserta sinonim, antonim, dan contoh kalimat.
   Pencarian cocok lewat kata, sinonim, atau antonim; kalau tidak ada,

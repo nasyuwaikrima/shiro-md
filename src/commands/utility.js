@@ -155,6 +155,11 @@ import {
   formatTesaurus,
 } from '../lib/tesaurus.js';
 import {
+  KATA_BAKU,
+  cekEjaan,
+  perbaikiEjaan,
+} from '../lib/ejaan.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -1254,6 +1259,44 @@ export async function handle(ctx) {
       return reply(
         `${formatTesaurus(entry, { fokus })}${cocokText}\n\n` +
           `_Bank lokal — cek KBBI untuk makna lengkap._`,
+      );
+    }
+
+    // ================= CEK EJAAN & KATA BAKU =================
+    case 'ejaan':
+    case 'baku': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Cek ejaan & kata baku khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      let raw = text.trim();
+      if (raw === 'bantuan' || raw === 'help') raw = '';
+      if (!raw && quoted?.text) raw = String(quoted.text).trim();
+      if (!raw) {
+        return reply(
+          'Format:\n' +
+            '◉ .ejaan <teks> — cek kata nonbaku\n' +
+            '◉ Reply pesan lalu .ejaan — cek pesan itu\n' +
+            `Bank lokal: ${Object.keys(KATA_BAKU).length} pasangan nonbaku → baku\n` +
+            'Contoh: .ejaan silahkan ke apotik dibeli obyeck',
+        );
+      }
+      if (raw.length > 1000) {
+        return reply('Maksimal 1000 karakter per pemeriksaan.');
+      }
+      const hasil = cekEjaan(raw);
+      if (!hasil.length) {
+        return reply(`✅ *Ejaan sudah baku*\n\n${raw}\n\n_Bank lokal ${Object.keys(KATA_BAKU).length} pasangan — cek KBBI untuk kata lain._`);
+      }
+      const rows = hasil.map((h) => `◉ ${h.nonbaku} → ${h.baku}`).join('\n');
+      const teksPerbaikan = perbaikiEjaan(raw);
+      return reply(
+        `✍️ *Cek Ejaan* (${hasil.length} perbaikan)\n${rows}\n\n` +
+          `Perbaikan:\n${teksPerbaikan}\n\n` +
+          '_Bank lokal EYD — cek KBBI untuk kata lain._',
       );
     }
 
