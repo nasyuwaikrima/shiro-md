@@ -6,6 +6,10 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Latihan pernapasan terpandu (`.napas`)**: 4 pola lokal (kotak/box,
+  4-7-8, relaksasi cepat, coherent breathing) dengan langkah berhitung
+  detik + jumlah ronde. `.napas <pola>`, `.napas list`; disclaimer
+  edukasi ringan.
 - **Dompet keuangan pribadi (`.dompet`, `.keuangan`)**: catat masuk/
   keluar per pengguna — `.dompet masuk <jumlah> [kategori] [catatan]`,
   `.dompet keluar <jumlah> [kategori] [catatan]` (kategori: makan,
