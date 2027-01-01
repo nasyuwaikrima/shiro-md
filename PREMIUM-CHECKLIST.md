@@ -33,6 +33,12 @@ Gate:
   - Gate: grup premium (`isPremiumGroup`); buka/tutup/rekap khusus admin
   - Data: `attendance` di `groups.json` (satu sesi aktif, hadir unik per JID, cap 500)
   - Test: `test/unit/absen.test.js` (5 test)
+- [x] **Statistik chat grup lanjutan (`.statistik`)** — #60 di katalog
+  - Command: `.statistik [1-30 hari]` — total pesan, member aktif, jam aktif WIB, top pengirim, kata populer
+  - Lokasi: `src/lib/chat-stats.js`, hook di `src/handler.js`, command di `src/commands/group.js`, sweep di `src/index.js`
+  - Gate: admin grup + grup premium (`isPremiumGroup` / organisasi)
+  - Data: `data/chat-stats.json` (lokal, tanpa isi pesan, retensi 30 hari)
+  - Test: `test/unit/chat-stats.test.js` (5 test)
 - [x] **Pengumuman terjadwal (`.announce`)** — #65 di katalog
   - Command: `.announce <durasi> <teks>`, `.announce every <durasi> <teks>`, `.announce list`, `.announce cancel <id>`
   - Lokasi: `src/lib/automation.js`, `src/commands/group.js`, tick di `index.js`
@@ -44,7 +50,6 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Statistik chat grup lanjutan (#60)
 - [ ] Word cloud & laporan mingguan grup (#61)
 - [ ] Formulir pendaftaran via chat / wizard (#63)
 - [ ] Zona waktu & waktu dunia (`.zona`, #68)
@@ -52,7 +57,7 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
 ## Status verifikasi
 
-- `npm test`: 493/493 lulus (1 Jan 2027)
+- `npm test`: 498/498 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan)

@@ -126,6 +126,7 @@ import { quotaOf } from '../lib/subscription.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
 import { createOrder, listOrders, updateOrderStatus } from '../lib/shop.js';
 import { openAttendance, closeAttendance, markAttendance } from '../lib/attendance.js';
+import { chatStats } from '../lib/chat-stats.js';
 import { botName, thumbnail } from '../config.js';
 import { box, styleContext } from '../lib/style.js';
 import { ALERT_THUMBS } from '../lib/alert.js';
@@ -878,6 +879,48 @@ export async function handle(ctx) {
           `◉ Total  : Rp ${order.total.toLocaleString('id-ID')}\n` +
           (order.note ? `◉ Catatan: ${order.note}\n` : '') +
           'Admin akan memproses pesanan ini.',
+      );
+    }
+
+    // ================= STATISTIK CHAT =================
+    case 'statistik':
+    case 'chatstats': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat) && !ctx.organization) {
+        return tolakGrupFree(alert, 'Statistik chat');
+      }
+      const mDays = String(args[0] || '7').toLowerCase().match(/^(\d{1,2})d?$/);
+      const days = mDays ? Number(mDays[1]) : NaN;
+      if (!Number.isInteger(days) || days < 1 || days > 30) {
+        return reply('Format: .statistik [1-30 hari]\nContoh: .statistik 7');
+      }
+      const s = chatStats(m.chat, { days });
+      if (!s.trackingSince) {
+        return reply(
+          `Belum ada data chat ${days} hari terakhir.\n` +
+            'Statistik mulai tercatat setelah fitur ini aktif di grup.',
+        );
+      }
+      const jam = s.topHours
+        .slice(0, 4)
+        .map((h) => `${String(h.hour).padStart(2, '0')}:00 (${h.count})`)
+        .join(', ') || '—';
+      const pengirim = s.topSenders
+        .slice(0, 5)
+        .map((x, i) => `${i + 1}. ${x.name || x.jid.split('@')[0]} — ${x.count} pesan`)
+        .join('\n') || '—';
+      const kata = s.topWords
+        .slice(0, 10)
+        .map((w) => `${w.word} (${w.count})`)
+        .join(', ') || '—';
+      return reply(
+        `📊 *Statistik chat (${days} hari)*\n` +
+          `Periode: ${s.from} s/d ${s.to}\n` +
+          `Total pesan: ${s.messages} · member aktif: ${s.uniqueSenders} · hari aktif: ${s.activeDays}\n\n` +
+          `🕒 Jam aktif: ${jam}\n\n` +
+          `🏆 Pengirim teratas:\n${pengirim}\n\n` +
+          `💬 Kata populer: ${kata}`,
       );
     }
 

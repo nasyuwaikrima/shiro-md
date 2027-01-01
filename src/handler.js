@@ -34,6 +34,7 @@ import { isQuietHours, resolveGroupOrg } from './lib/organization.js';
 import { can as canPermission } from './lib/permissions.js';
 import { isNewMemberRestricted } from './lib/entry-security.js';
 import { recordMessage, recordCommand } from './lib/analytics-store.js';
+import { recordChatMessage } from './lib/chat-stats.js';
 import {
   evaluate as evaluateGuardian,
   guardianActive,
@@ -158,7 +159,14 @@ export default async function handler(sock, m) {
     const q = text;
 
     // Analitik agregat (M10): hanya grup aktif, angka tanpa isi/identitas.
-    if (m.isGroup && guardianActive(m.chat)) recordMessage(m.chat);
+    if (m.isGroup && guardianActive(m.chat)) {
+      recordMessage(m.chat);
+      recordChatMessage(m.chat, {
+        sender: senderPn || sender,
+        name: m.pushName || '',
+        text: body,
+      });
+    }
 
     // ---- Ban enforcement (fase 6) ----
     // User banned ditolak di sini — SEBELUM group metadata & user DB

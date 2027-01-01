@@ -39,6 +39,7 @@ data/subscriptions.json
 data/orders.json
 data/shop-orders.json
 data/analytics.json
+data/chat-stats.json
 data/policies.json
 data/entry.json
 data/automation.json
