@@ -6,6 +6,16 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Pencatat utang/piutang (`.utang`, `.piutang`)**: `.utang tambah
+  <jumlah> <nama> [tempo hari]`, `.utang lunas <id>`, `.utang hapus
+  <id|semua>`, `.utang` — rekap total aktif + jatuh tempo. Tersimpan di
+  data/utang.json (aman restart). Memenuhi #75.
+- **Fidyah & qadha puasa (`.fidyah`, `.qadha`)**: takaran beras 2,5 kg/
+  hari × harga beras (bisa kustom), alternatif uang, dan pengingat
+  qadha. Memenuhi #127.
+- **Kalender puasa sunnah (`.puasa [hari]`)**: Ayyamul Bidh, Senin/Kamis,
+  Tarwiyah, Arafah, Tasu'a/Asyura dihitung dari Hijriah Umm al-Qura
+  dalam 1-365 hari ke depan. Memenuhi #128.
 - **Label harga & barcode produk (`.barcode`, `.label`)**: barcode
   CODE128 PNG via bwip-js + label harga rapi (nama, harga merah, barcode)
   via sharp. `.barcode <kode>`, `.label <nama> | <harga> | <kode> [|
