@@ -83,6 +83,18 @@ import {
   formatIuran,
 } from '../lib/toko.js';
 import {
+  arisanBuat,
+  arisanPeserta,
+  arisanPutar,
+  arisanStatus,
+  arisanTutup,
+  formatArisanStatus,
+  titipanCatat,
+  titipanSaldo,
+  titipanHapus,
+  formatTitipanSaldo,
+} from '../lib/syariah.js';
+import {
   turnamenBuat,
   turnamenLapor,
   turnamenStatus,
@@ -1862,6 +1874,61 @@ export async function handle(ctx) {
         return reply(`📈 Data ${r.bulan}: ${r.jumlahMember} member${r.diperbarui ? ' (diperbarui)' : ''}. Laporan: .pertumbuhan laporan`);
       } catch (err) {
         return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= ARISAN & TITIPAN =================
+    case 'arisan': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Arisan keluarga');
+      const sub = (args[0] || 'status').toLowerCase();
+      try {
+        if (sub === 'buat') {
+          const nama = (args[1] || '').trim();
+          const anggota = parseAngka(args[2] || '') ?? 0;
+          const iuran = parseAngka(args[3] || '') ?? 0;
+          const r = arisanBuat(m.chat, { nama, jumlahAnggota: anggota, iuranRupiah: iuran });
+          return reply(`🎯 *Arisan ${r.nama}* dibuat — ${anggota} anggota, iuran Rp ${Number(iuran).toLocaleString('id-ID')}/periode.\nDaftar peserta: .arisan ikut <nama>`);
+        }
+        if (sub === 'ikut') {
+          const r = /** @type {Record<string, any>} */ (arisanPeserta(m.chat, (args[1] || '').trim()));
+          return reply(`✅ ${r.nama} ikut arisan (${r.totalPeserta}).`);
+        }
+        if (sub === 'putar') {
+          const r = arisanPutar(m.chat, (args[1] || '').trim());
+          return reply(`🎉 *${r.nama}* dapat giliran arisan periode ini!`);
+        }
+        if (sub === 'tutup') {
+          arisanTutup(m.chat);
+          return reply('🏁 Arisan ditutup. Buat lagi: .arisan buat <nama> <anggota> <iuran>');
+        }
+        return reply(formatArisanStatus(arisanStatus(m.chat)));
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .arisan buat <nama> <anggota> <iuran> | ikut <nama> | putar <nama> | status | tutup`);
+      }
+    }
+
+    case 'titipan': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Titipan keluarga');
+      const sub = (args[0] || 'saldo').toLowerCase();
+      try {
+        if (sub === 'masuk' || sub === 'keluar') {
+          const r = titipanCatat(m.chat, {
+            nama: (args[1] || '').trim(),
+            keterangan: args.slice(3).join(' '),
+            rupiah: parseAngka(args[2] || '') ?? 0,
+            arah: sub,
+          });
+          return reply(`💰 Titipan ${sub}: ${r.nama} Rp ${Number(r.rupiah).toLocaleString('id-ID')}${r.keterangan ? ` (${r.keterangan})` : ''}`);
+        }
+        if (sub === 'hapus') {
+          titipanHapus(m.chat, args[1] || '');
+          return reply('🗑️ Entri titipan dihapus.');
+        }
+        return reply(formatTitipanSaldo(titipanSaldo(m.chat, (text || '').trim() === 'titipan' ? '' : (args[1] || '').trim() || undefined)));
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .titipan masuk|keluar <nama> <nominal> [ket] | saldo [nama] | hapus <id>`);
       }
     }
 

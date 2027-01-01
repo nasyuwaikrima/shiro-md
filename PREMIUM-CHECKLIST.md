@@ -10,6 +10,41 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Wave 6 — 73 fitur katalog sekaligus (PR #193)** — semuanya lokal:
+  - Devkit generator a (#437-#445): `.gitignore`, `.dockerfile`,
+    `.curl`, `.robots`, `.sitemap`, `.htmlcek`, `.csscek`,
+    `.json2ts`, `.json2qs`, `.qs2json`, `.slug`, `.urlinfo` — lib
+    `devkit3.js`
+  - Devkit web & encode (#446-#455): `.metaseo`, `.gambarcek`,
+    `.gambaroptim`, `.svg2png`, `.mermaid`, `.telpon`, `.lorem`,
+    `.terbilang`, `.terbilangrp`, `.romawi`, `.b32`, `.b58`,
+    `.rot13`, `.envkit` — lib `devkit4.js` (sharp)
+  - Rumah tangga (#456-#469): `.perkakas`, `.ukuranbaju`,
+    `.jahitdasar`, `.diy`, `.listrikaman`, `.furnitur`,
+    `.tararuang`, `.koleksi`, `.tanamhias`, `.alatmasak`,
+    `.panensimpan`, `.resepsaya`, `.jadwalbersih`, `.declutter`,
+    `.panganaman` — lib `rumah2.js` (`koleksi.json`,
+    `tanamhias.json`, `resepsaya.json`)
+  - Trip & gaya hidup hijau (#470-#484): `.galon`, `.lpg`,
+    `.travel`, `.tempuh`, `.visa`, `.bandara`, `.hujan`,
+    `.evakuasi`, `.listrikhemat`, `.listrikbanding`, `.kompos`,
+    `.daurulang`, `.hijau`, `.anakchecklist` — lib `trip2.js`
+    (`jurnal.json`, `aksihijau.json`)
+  - Game tebak 3 (#486-#500): `.tebakmakanan`, `.tebakprofesi`,
+    `.tebakfilm`, `.tebaklogo`, `.tebakhewan`, `.tebakkabkota`,
+    `.tebakcampur`, `.tebaktahun`, `.higherlower`, `.anagram`,
+    `.rantai`, `.dadu`, `.koin`, `.whoami` — lib `game3.js`
+  - Syariah & dana (#501-#514): `.murabahah`, `.mudharabah`,
+    `.zakattani`, `.zakatternak`, `.zakatku`, `.wasiat`,
+    `.qurban`, `.sedekahku`, `.investsyariah`, `.ribacek`,
+    `.tabungankuliah`, `.nafkah`, `.biayasekolah`, grup
+    `.arisan`, `.titipan` — lib `syariah.js` (`zakat.json`,
+    `sedekah.json`, `investsyariah.json`, `arisan.json`,
+    `titipan.json`)
+  - Test: `devkit3` + `devkit3-commands`, `devkit4` +
+    `devkit4-commands`, `rumah2` + `rumah2-commands`, `trip2` +
+    `trip2-commands`, `game3` + `game3-commands`, `syariah` +
+    `syariah-commands`
 - [x] **Wave 5 — 60 fitur katalog sekaligus (PR #192)** — semuanya lokal:
   - Edukasi & bahasa (#346-#352): `.kbi`, `.jawabkbi`, `.latihaksara`,
     `.jawabaksara`, `.kamujawa`, `.kamussunda`, `.kamudll`,
@@ -491,14 +526,14 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Wave 6+: sisanya pool lokal (±300 nomor) — scan per kluster
+- [ ] Wave 7+: sisanya pool lokal (±238 nomor) — scan per kluster
 - [ ] Butuh mesin eksternal (engine tidak tersedia di sandbox): OCR
   `tesseract.js` (#23), transkripsi `whisper.cpp` (#49), ffmpeg video
   (#147 #148)
 
 ## Status verifikasi
 
-- `npm test`: 1350/1350 lulus (1 Jan 2027)
+- `npm test`: 1481/1481 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),

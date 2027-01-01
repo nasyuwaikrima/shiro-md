@@ -6,6 +6,27 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Wave 6 katalog premium — 73 fitur lokal baru** (PR #193):
+  Devkit generator (#437-#455): `.gitignore`, `.dockerfile`, `.curl`,
+  `.robots`, `.sitemap`, `.htmlcek`, `.csscek`, `.json2ts`,
+  `.json2qs`, `.qs2json`, `.slug`, `.urlinfo`, `.metaseo`,
+  `.gambarcek`, `.gambaroptim`, `.svg2png`, `.mermaid`, `.telpon`,
+  `.lorem`, `.terbilang`, `.terbilangrp`, `.romawi`, `.b32`, `.b58`,
+  `.rot13`, `.envkit`. Rumah tangga (#456-#469): `.perkakas`,
+  `.ukuranbaju`, `.jahitdasar`, `.diy`, `.listrikaman`, `.furnitur`,
+  `.tararuang`, `.koleksi`, `.tanamhias`, `.alatmasak`, `.panensimpan`,
+  `.resepsaya`, `.jadwalbersih`, `.declutter`, `.panganaman`. Trip &
+  hijau (#470-#484): `.galon`, `.lpg`, `.travel`, `.tempuh`, `.visa`,
+  `.bandara`, `.hujan`, `.evakuasi`, `.listrikhemat`,
+  `.listrikbanding`, `.kompos`, `.daurulang`, `.hijau`,
+  `.anakchecklist`. Game tebak (#486-#500): `.tebakmakanan`,
+  `.tebakprofesi`, `.tebakfilm`, `.tebaklogo`, `.tebakhewan`,
+  `.tebakkabkota`, `.tebakcampur`, `.tebaktahun`, `.higherlower`,
+  `.anagram`, `.rantai`, `.dadu`, `.koin`, `.whoami`. Syariah &
+  dana (#501-#514): `.murabahah`, `.mudharabah`, `.zakattani`,
+  `.zakatternak`, `.zakatku`, `.wasiat`, `.qurban`, `.sedekahku`,
+  `.investsyariah`, `.ribacek`, `.tabungankuliah`, `.nafkah`,
+  `.biayasekolah`, grup `.arisan` & `.titipan`.
 - **Wave 5 katalog premium — 60 fitur lokal baru** (PR #192):
   Edukasi & bahasa: kuis PUEBI (`.kbi`, `.jawabkbi` #346), latihan
   aksara Jawa (`.latihaksara`, `.jawabaksara` #347), kamus Jawa
