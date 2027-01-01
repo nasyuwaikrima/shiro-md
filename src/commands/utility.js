@@ -238,6 +238,11 @@ import {
   formatPapan,
 } from '../lib/tictactoe.js';
 import {
+  PALET_MAX,
+  paletWarna,
+  formatPalet,
+} from '../lib/palet-warna.js';
+import {
   PDF_CACHE_MAX,
   PDF_SPLIT_MAX_PAGES,
   cachePdf,
@@ -2114,6 +2119,36 @@ export async function handle(ctx) {
           '◉ .ttt <1-9> — langkahmu (X)\n' +
           '◉ .ttt stop — berhenti',
       );
+    }
+
+    // ================= PALET WARNA DARI GAMBAR =================
+    case 'palet': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Palet warna khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const raw = text.trim();
+      if (!raw && !mime) {
+        return reply(
+          'Format:\n' +
+            `◉ Kirim/quote gambar lalu .palet [3-${PALET_MAX}]\n` +
+            'Contoh: .palet 6',
+        );
+      }
+      if (!mime || !/^image\//.test(mime)) {
+        return reply('Kirim/quote gambar dulu, lalu ketik .palet [3-8].');
+      }
+      try {
+        const p = await paletWarna(await downloadMedia(sock, quoted), {
+          jumlah: raw || 5,
+        });
+        return reply(`${formatPalet(p)}\n\n_Lokal via sharp — cocok untuk referensi desain._`);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
     }
 
     // ================= WORD COUNTER & KETERBACAAN =================
