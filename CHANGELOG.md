@@ -6,6 +6,35 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Wave 3 katalog premium — 57 fitur lokal baru** (PR #190):
+  UMKM: profit reseller (`.reseller` #233), langganan (`.langganan`
+  #234), caption promo (`.caption` #235), nama usaha (`.namausaha`
+  #236), katalog PDF (`.katalogpdf` #237), poster diskon
+  (`.posterdiskon` #238), template CS (`.cs` #239), kalender konten
+  (`.konten` #240), SOP (`.sop` #241), wa.me+QR (`.walink` #242),
+  BEP & omzet (`.bep` #243), email B2B (`.emailb2b` #244). Dana:
+  renovasi (`.renovasi` #224), budgeting (`.budget` #225), dana
+  darurat (`.danadarurat` #226), asuransi jiwa (`.asuransijiwa`
+  #227), denda pajak (`.dendapajak` #228), kartu kredit
+  (`.kreditkartu` #229), pernikahan (`.nikah` #231), pensiun
+  (`.pensiun` #232), rumah jual/beli (`.rumahbiaya` #263). Investasi:
+  dividen (`.dividen` #301), SBN (`.sbn` #302), DCA (`.dca` #303),
+  risk/reward (`.rr` #304), jurnal trading (`.jurnal` #305), position
+  sizing (`.sizing` #306), emas (`.emas` #307), snowball/avalanche
+  (`.lunasin` #308), inflasi (`.inflasi` #309), net worth
+  (`.networth` #310), KUR (`.kur` #313). Karier: kamus IT (`.it`
+  #245), TPS CPNS (`.tps` #246), TOEFL mini (`.toefl` #247), outline
+  esai (`.outline` #248), jadwal belajar (`.belajar` #249), jurusan
+  (`.jurusan` #250), wawancara (`.wawancara` #251), surat motivasi &
+  rekomendasi (`.motivasi`, `.rekomendasi` #252). Sehat: 1RM
+  (`.1rm` #253), tantangan (`.tantangan` #254), meal kalori
+  (`.mealkalori` #255), obat (`.obat` #256), IMT anak (`.imtanak`
+  #257), tidur (`.tidursehat` #258), alergi (`.alergi` #259), zona
+  detak (`.detak` #260). Trip & properti: servis (`.servis` #261-#262),
+  inspeksi bekas (`.inspeksi` #266), pindahan (`.pindah` #264),
+  keamanan rumah (`.rumahaman` #265), bahan bangunan (`.bahan` #267),
+  itinerary (`.itinerary` #269), packing (`.packing` #270), budget
+  liburan (`.liburan` #271), bea cukai (`.beacukai` #275).
 - **Wave 2 katalog premium — 45 fitur lokal baru** (PR #189):
   Komunitas grup: turnamen bracket (`.turnamen` #166), poin & ranking
   (`.poin` #172), jadwal piket (`.piket` #173), tiket helpdesk
