@@ -10,6 +10,30 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Wave 3 — 57 fitur katalog sekaligus (PR #190)** — semuanya lokal:
+  - UMKM (#233-#244): `.reseller`, `.langganan`, `.caption`,
+    `.namausaha`, `.katalogpdf`, `.posterdiskon`, `.cs`, `.konten`,
+    `.sop`, `.walink`, `.bep`, `.emailb2b` — lib `umkm.js`
+    (`umkm.json`)
+  - Dana pribadi (#224 #225 #226 #227 #228 #229 #231 #232 #263):
+    `.renovasi`, `.budget`, `.danadarurat`, `.asuransijiwa`,
+    `.dendapajak`, `.kreditkartu`, `.nikah`, `.pensiun`, `.rumahbiaya`
+    — lib `dana.js`
+  - Investasi (#301-#310 #313): `.dividen`, `.sbn`, `.dca`, `.rr`,
+    `.jurnal` (`trading-journal.json`), `.sizing`, `.emas`, `.lunasin`,
+    `.inflasi`, `.networth`, `.kur` — lib `investasi.js`
+  - Karier & edukasi (#245-#252): `.it`, `.tps`, `.toefl`, `.outline`,
+    `.belajar`, `.jurusan`, `.wawancara`, `.motivasi`, `.rekomendasi`
+    — lib `karier.js`
+  - Sehat lanjutan (#253-#260): `.1rm`, `.tantangan`, `.mealkalori`,
+    `.obat`, `.imtanak`, `.tidursehat`, `.alergi`, `.detak` — lib
+    `sehat2.js`
+  - Trip & properti (#261 #262 #264-#267 #269-#271 #275): `.servis`,
+    `.inspeksi`, `.pindah`, `.rumahaman`, `.bahan`, `.itinerary`,
+    `.packing`, `.liburan`, `.beacukai` — lib `trip.js`
+  - Test: `umkm` + `umkm-commands`, `dana` + `dana-commands`,
+    `investasi` + `investasi-commands`, `karier` + `karier-commands`,
+    `sehat2` + `sehat2-commands`, `trip` + `trip-commands`
 - [x] **Wave 2 — 45 fitur katalog sekaligus (PR #189)** — semuanya lokal:
   - Komunitas grup (#166 #172-#182): `.turnamen`, `.poin`, `.piket`,
     `.tiket`, `.kartu`, `.referral`, `.welcome`, `.pasif`, `.export`,
@@ -415,14 +439,14 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Wave 3+: sisanya pool lokal (±477 nomor) — scan per kluster
+- [ ] Wave 4+: sisanya pool lokal (±420 nomor) — scan per kluster
 - [ ] Butuh mesin eksternal (engine tidak tersedia di sandbox): OCR
   `tesseract.js` (#23), transkripsi `whisper.cpp` (#49), ffmpeg video
   (#147 #148)
 
 ## Status verifikasi
 
-- `npm test`: 1018/1018 lulus (1 Jan 2027)
+- `npm test`: 1126/1126 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
