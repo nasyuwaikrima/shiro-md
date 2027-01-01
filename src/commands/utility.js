@@ -160,6 +160,17 @@ import {
   perbaikiEjaan,
 } from '../lib/ejaan.js';
 import {
+  DONGENG,
+  resolveDongeng,
+  randomDongeng,
+  startDongengSession,
+  getDongengSession,
+  clearDongengSession,
+  paragrafLanjutan,
+  formatBab,
+  formatListDongeng,
+} from '../lib/dongeng.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -1297,6 +1308,83 @@ export async function handle(ctx) {
         `✍️ *Cek Ejaan* (${hasil.length} perbaikan)\n${rows}\n\n` +
           `Perbaikan:\n${teksPerbaikan}\n\n` +
           '_Bank lokal EYD — cek KBBI untuk kata lain._',
+      );
+    }
+
+    // ================= DONGENG ANAK =================
+    case 'dongeng':
+    case 'cerita': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Dongeng anak khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'list' || sub === 'daftar' || !sub) {
+        if (!sub) {
+          const aktif = getDongengSession(m.chat);
+          if (aktif) {
+            return reply(
+              `📖 *Bacaan belum selesai*: ${aktif.judul}\n` +
+                'Lanjut: .dongeng lanjut · Berhenti: .dongeng stop · Daftar: .dongeng list',
+            );
+          }
+        }
+        return reply(formatListDongeng());
+      }
+      if (sub === 'bantuan' || sub === 'help') {
+        return reply(
+          'Format:\n' +
+            '◉ .dongeng list — daftar dongeng\n' +
+            '◉ .dongeng acak — mulai dongeng acak\n' +
+            '◉ .dongeng <judul|nomor> — mulai dongeng pilihan\n' +
+            '◉ .dongeng lanjut — bagian berikutnya\n' +
+            '◉ .dongeng stop — berhenti membaca\n' +
+            'Alias: .cerita',
+        );
+      }
+      if (sub === 'lanjut' || sub === 'next') {
+        const lanjut = paragrafLanjutan(m.chat);
+        if (!lanjut) {
+          return reply('Tidak ada bacaan aktif. Mulai: .dongeng <judul|nomor> · Daftar: .dongeng list');
+        }
+        if (lanjut.selesai) {
+          return reply(
+            `🎉 *${lanjut.judul} — Tamat!*\n\nDongeng lain: .dongeng list · Acak: .dongeng acak`,
+          );
+        }
+        const story = resolveDongeng(lanjut.judul);
+        if (!story) {
+          clearDongengSession(m.chat);
+          return reply('Bacaan tidak ditemukan lagi. Mulai: .dongeng list');
+        }
+        return reply(formatBab(story, lanjut.index));
+      }
+      if (sub === 'stop' || sub === 'batal') {
+        return reply(
+          clearDongengSession(m.chat)
+            ? 'Bacaan dihentikan.'
+            : 'Tidak ada bacaan aktif di chat ini.',
+        );
+      }
+      /** @type {any} */
+      let story = null;
+      if (sub === 'acak' || sub === 'random') {
+        story = randomDongeng();
+      } else {
+        story = resolveDongeng(text.trim());
+        if (!story) {
+          return reply(
+            `Dongeng "${text.trim()}" tidak ditemukan.\n` +
+              'Daftar: .dongeng list · Acak: .dongeng acak',
+          );
+        }
+      }
+      startDongengSession(m.chat, { judul: story.judul });
+      return reply(
+        `${formatBab(story, 0)}\n\n_Jadwal baca hangus 30 menit bila tidak dilanjutkan._`,
       );
     }
 
