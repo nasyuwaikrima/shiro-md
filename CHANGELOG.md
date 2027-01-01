@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Ringkasan materi pelajaran (`.materi`, `.pelajaran`)**: bank tanam 10
+  topik SD/SMP/SMA (fotosintesis, siklus air, tata surya, proklamasi,
+  Perang Dunia 2, bangun datar, persamaan kuadrat, teks eksposisi, hukum
+  Newton, sistem pencernaan) berupa rangkuman poin bernomor.
+  `.materi <topik|nomor>`, `.materi list`.
 - **Dongeng anak (`.dongeng`, `.cerita`)**: bank lokal 6 cerita (fabel,
   nusantara, moral) yang dikirim bertahap per bagian. `.dongeng <judul|
   nomor>` mulai baca, `.dongeng lanjut` ke bagian berikutnya sampai tamat,
