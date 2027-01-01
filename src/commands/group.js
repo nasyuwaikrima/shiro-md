@@ -178,6 +178,13 @@ import {
   talikasihHapus,
 } from '../lib/islam4.js';
 import {
+  kuesionerBuat,
+  kuesionerJawab,
+  kuesionerRekap,
+  kuesionerTutup,
+  kuesionerHapus,
+} from '../lib/riset.js';
+import {
   turnamenBuat,
   turnamenLapor,
   turnamenStatus,
@@ -2544,6 +2551,36 @@ export async function handle(ctx) {
         return reply(talikasihRekap(m.chat).teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .talikasih catat <nama> | <Rp> | [sumbangan|tali_kasih|amplop] | rekap | hapus <id>`);
+      }
+    }
+
+    // ================= KUESIONER (GRUP) =================
+    case 'kuesioner': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Kuesioner grup');
+      const sub = (args[0] || 'rekap').toLowerCase();
+      try {
+        if (sub === 'buat') {
+          const [judul, pertanyaanRaw] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = /** @type {Record<string, any>} */ (kuesionerBuat(m.chat, { judul: judul || '', pertanyaan: (pertanyaanRaw || '').split(';').map((s) => s.trim()).filter(Boolean) }));
+          return reply(`📋 *Kuesioner ${r.judul}*\n◉ ${r.pertanyaan.length} pertanyaan, skala 1-5\nJawab: .kuesioner jawab <nama> | <skala1 skala2 ...>`);
+        }
+        if (sub === 'jawab') {
+          const [nama, jawabanRaw] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = /** @type {Record<string, any>} */ (kuesionerJawab(m.chat, nama || '', (jawabanRaw || '').split(/[\s,]+/).map((s) => parseAngka(s) ?? 0)));
+          return reply(r.teks || `✅ ${r.nama ?? nama} — jawaban tercatat (${Array.isArray(r.jawaban) ? r.jawaban.length : 0} pertanyaan).`);
+        }
+        if (sub === 'tutup') {
+          const r = kuesionerTutup(m.chat);
+          return reply(r.teks);
+        }
+        if (sub === 'hapus') {
+          kuesionerHapus(m.chat);
+          return reply('🗑️ Kuesioner dihapus. Buat lagi: .kuesioner buat <judul> | <p1;p2>');
+        }
+        return reply(kuesionerRekap(m.chat).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .kuesioner buat <judul> | <p1;p2;p3> | jawab <nama> | <skala...> | rekap | tutup | hapus`);
       }
     }
 
