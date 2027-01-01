@@ -96,6 +96,13 @@ import {
   formatNamaBayiList,
 } from '../lib/nama-bayi.js';
 import {
+  ACTIVITY_LEVELS,
+  GOALS,
+  resolveActivity,
+  resolveGoal,
+  analyzeKalori,
+} from '../lib/kalori.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -554,6 +561,118 @@ export async function handle(ctx) {
         );
       }
       return reply(`🔤 *Ubah Kapitalisasi* (${mode})\n\n${out}`);
+    }
+
+    // ================= KALKULATOR KALORI & TDEE =================
+    case 'kalori':
+    case 'tdee':
+    case 'bmr': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalkulator kalori, TDEE & target berat khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      let mode;
+      /** @type {string[]} */
+      let rest = [];
+      if (command === 'bmr' || command === 'tdee') {
+        mode = command;
+        rest = args;
+      } else {
+        const sub = (args[0] || '').toLowerCase();
+        if (sub === 'bmr' || sub === 'tdee' || sub === 'target') {
+          mode = sub;
+          rest = args.slice(1);
+        }
+      }
+      const fmt = (n) => n.toLocaleString('id-ID');
+      const help =
+        'Format:\n' +
+        '◉ .kalori bmr <berat> <tinggi> <umur> <l|p>\n' +
+        '◉ .kalori tdee <berat> <tinggi> <umur> <l|p> <aktivitas>\n' +
+        '◉ .kalori target <berat> <tinggi> <umur> <l|p> <aktivitas> <turun|tetap|naik>\n' +
+        `◉ Aktivitas: ${Object.keys(ACTIVITY_LEVELS).join(', ')}\n` +
+        `◉ Tujuan: ${Object.keys(GOALS).join(', ')}\n` +
+        'Contoh: .kalori bmr 70 170 25 l · .kalori target 70 170 25 l sedang turun';
+      if (!mode) return reply(help);
+      const gender = resolveGender(rest[3]);
+      if (!gender) {
+        return reply(`Jenis kelamin harus l atau p.\n\n${help}`);
+      }
+      const activity = mode === 'bmr' ? null : rest[4];
+      if (mode !== 'bmr') {
+        const key = resolveActivity(activity);
+        if (!key) {
+          return reply(
+            `Aktivitas "${activity || '?'}" tidak dikenal.\n` +
+              `Pilihan: ${Object.keys(ACTIVITY_LEVELS).join(', ')}`,
+          );
+        }
+      }
+      const goal = mode === 'target' ? rest[5] : null;
+      if (mode === 'target' && !resolveGoal(goal)) {
+        return reply(
+          `Tujuan "${goal || '?'}" tidak dikenal.\n` +
+            `Pilihan: ${Object.keys(GOALS).join(', ')}`,
+        );
+      }
+      const angka = rest.slice(0, 3).map(parseAngka);
+      try {
+        const res = analyzeKalori({
+          weightKg: angka[0],
+          heightCm: angka[1],
+          ageYears: angka[2],
+          gender,
+          activity,
+          goal: mode === 'target' ? goal : null,
+        });
+        const profil = `${GENDER_LABELS[gender]} · ${fmt(angka[0])} kg · ${fmt(angka[1])} cm · ${fmt(angka[2])} th`;
+        if (mode === 'bmr') {
+          return reply(
+            `🔥 *BMR (Mifflin-St Jeor)*\n` +
+              `◉ Profil : ${profil}\n` +
+              `◉ BMR    : ${fmt(res.bmr)} kalori/hari\n\n` +
+              'BMR = kebutuhan saat istirahat total.\n' +
+              `Lanjut: .kalori tdee ${rest[0]} ${rest[1]} ${rest[2]} ${rest[3]} <aktivitas>\n\n` +
+              '_Edukasi umum, bukan saran medis._',
+          );
+        }
+        const t = /** @type {NonNullable<ReturnType<typeof analyzeKalori>['tdee']>} */ (res.tdee);
+        const tdeLine =
+          `◉ BMR      : ${fmt(res.bmr)} kalori/hari\n` +
+          `◉ Aktivitas: ${t.activity} (×${String(t.factor).replace('.', ',')})\n` +
+          `◉ TDEE     : ${fmt(t.calories)} kalori/hari`;
+        if (mode === 'tdee') {
+          return reply(
+            `⚡ *TDEE*\n◉ Profil : ${profil}\n${tdeLine}\n\n` +
+              `Target: .kalori target ${rest.slice(0, 5).join(' ')} <turun|tetap|naik>\n\n` +
+              '_Edukasi umum, bukan saran medis._',
+          );
+        }
+        const target = /** @type {NonNullable<ReturnType<typeof analyzeKalori>['target']>} */ (res.target);
+        const deltaText = target.delta === 0 ? '±0/hari' : `${target.delta > 0 ? '+' : ''}${target.delta}/hari`;
+        const minggu =
+          target.weeklyKg === 0
+            ? null
+            : `◉ Estimasi: ±${Math.abs(target.weeklyKg).toLocaleString('id-ID')} kg/minggu`;
+        const lines = [
+          `🎯 *Target Kalori*`,
+          `◉ Profil : ${profil}`,
+          tdeLine,
+          `◉ Tujuan : ${target.label} (${deltaText})`,
+          `◉ Saran  : ${fmt(target.calories)} kalori/hari`,
+        ];
+        if (minggu) lines.push(minggu);
+        if (target.belowSafe) {
+          lines.push(`⚠️ Di bawah batas aman (${fmt(target.safeMin || 0)} kalori/hari) — konsultasi ahli gizi.`);
+        }
+        lines.push('', '_Edukasi umum, bukan saran medis._');
+        return reply(lines.join('\n'));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
     }
 
     // ================= RINGKASAN TEKS =================

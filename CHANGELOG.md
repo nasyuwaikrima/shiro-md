@@ -6,6 +6,12 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Kalkulator kalori/TDEE & target berat (`.kalori`, `.tdee`, `.bmr`)**:
+  BMR rumus Mifflin-St Jeor, TDEE dengan 5 level aktivitas, dan target
+  kalori harian untuk tujuan turun/tetap/naik beserta estimasi perubahan
+  berat per minggu. `.kalori bmr <berat> <tinggi> <umur> <l|p>`,
+  `.kalori tdee ... <aktivitas>`, `.kalori target ... <turun|tetap|naik>`;
+  ada peringatan saat target di bawah batas aman. Alias `.bmr`, `.tdee`.
 - **Generator nama bayi & arti (`.namabayi`)**: kamus lokal 80 nama
   (40 laki-laki, 40 perempuan) beserta artinya. `.namabayi` memberi 5
   nama acak tanpa duplikat, `.namabayi l|p [awalan] [1-10]` memfilter
