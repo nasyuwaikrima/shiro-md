@@ -6,6 +6,13 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Formulir pendaftaran via chat (`.form`, `.formulir`)**: admin grup
+  premium membuat formulir multi-pertanyaan (`.form buat <judul> |
+  <tanya 1> | ...`, maks 8). Member mengisi bertahap lewat `.form isi`
+  dengan wizard di memori (timeout 5 menit, ketik `batal` untuk berhenti,
+  kirim ulang memperbarui jawaban). Admin melihat `.form lihat`, `.form
+  hasil`, `.form buka|tutup`, `.form hapus`. Definisi + respons tersimpan
+  di `form` pada `groups.json` (cap 200 pendaftar).
 - **Word cloud & laporan mingguan (`.wordcloud`, `.laporan`)**: admin grup
   premium bisa membuat PNG word cloud dari kata populer (`.wordcloud [hari]`)
   dan laporan ringkas aktivitas grup (`.laporan [hari]`).

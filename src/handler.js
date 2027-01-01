@@ -26,6 +26,7 @@ import {
   cekJawabanAsotika,
 } from './lib/games-extra.js';
 import { castVote, hasVoted, getActiveVote } from './lib/engagement.js';
+import { answerForm } from './lib/forms.js';
 import { tanyaShiro, teksDariMention, bolehTanya } from './lib/ai.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
 import { effectiveBotMode, getAfkStatus, getFaqReply } from './lib/groups.js';
@@ -404,6 +405,35 @@ export default async function handler(sock, m) {
     // bebas tanpa prefix — dicek paling awal. Salah → lolos sebagai
     // obrolan biasa; benar → reward dikirim & sesi ditutup. ----
     if (prefix === '') {
+      // ---- Formulir pendaftaran: jawaban wizard ditangkap sebelum hook
+      // teks bebas lain supaya jawaban tidak kebaca sebagai game/vote. ----
+      if (isGroup) {
+        const res = answerForm(m.chat, {
+          jid: senderPn || m.sender,
+          name: pushname,
+          text: m.body || '',
+        });
+        if (res) {
+          if (res.status === 'next' || res.status === 'empty') {
+            await reply(`Soal ${res.number}/${res.total}: ${res.question}`);
+          } else if (res.status === 'done') {
+            await reply(
+              `✅ Jawaban formulir *${res.title}* tersimpan` +
+                `${res.updated ? ' (diperbarui)' : ''}. Terima kasih, ${pushname}!`,
+            );
+          } else if (res.status === 'cancelled') {
+            await reply('❌ Pengisian formulir dibatalkan.');
+          } else if (res.status === 'expired') {
+            await reply(
+              `⏱️ Sesi formulir *${res.title}* kedaluwarsa. Mulai lagi dengan .form isi.`,
+            );
+          } else if (res.status === 'closed') {
+            await reply(`🔒 Formulir *${res.title}* sudah ditutup.`);
+          }
+          return;
+        }
+      }
+
       const win = cekJawaban(ctx);
       if (win) {
         await reply(
