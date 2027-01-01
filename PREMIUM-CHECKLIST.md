@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Pencatat target tabungan (`.tabungan`, `.nabung`)** — #82 di katalog
+  - Command: `.tabungan mulai <target> [nama]`, `.tabungan set <jumlah> [catatan]`, `.tabungan tarik <jumlah> [catatan]`, `.tabungan status`, `.tabungan reset`; alias `.nabung`
+  - Lokasi: `src/lib/tabungan.js`, `src/paths.js` (`TABUNGAN_DB`), `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: per pengguna tersimpan di `data/tabungan.json` via JsonStore (aman restart); target 10.000-100 jt; progress bar persen, sisa, mutasi 3 terakhir
+  - Test: `test/unit/tabungan.test.js` (5 test)
 - [x] **Palet warna dari gambar (`.palet`)** — #143 di katalog
   - Command: kirim/quote gambar lalu `.palet [3-8]` (default 5)
   - Lokasi: `src/lib/palet-warna.js`, `src/commands/utility.js`
@@ -296,11 +302,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Pengingat minum air & obat (#110)
+- [ ] Latihan pernapasan terpandu (#117)
 
 ## Status verifikasi
 
-- `npm test`: 729/729 lulus (1 Jan 2027)
+- `npm test`: 734/734 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -316,4 +322,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #171 (toolkit PDF), #172 (toolkit gambar), #173 (splitbill/hpp/investasi),
   #174 (rundown & surat), #175 (kartu generator), #176 (dzikir counter),
   #177 (ASCII art), #178 (PPh/PPN/THR), #179 (CSV), #180 (sitasi),
-  #181 (tic-tac-toe), #182 (palet warna)
+  #181 (tic-tac-toe), #182 (palet warna), #183 (tabungan)

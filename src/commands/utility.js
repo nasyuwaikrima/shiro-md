@@ -221,6 +221,16 @@ import {
   gambarKeAscii,
 } from '../lib/ascii-art.js';
 import {
+  TABUNGAN_TARGET_MIN,
+  TABUNGAN_TARGET_MAX,
+  tabunganMulai,
+  tabunganSetor,
+  tabunganTarik,
+  tabunganStatus,
+  tabunganHapus,
+  formatTabungan,
+} from '../lib/tabungan.js';
+import {
   csvToJson,
   formatCsvResult,
 } from '../lib/csv-json.js';
@@ -2146,6 +2156,55 @@ export async function handle(ctx) {
           jumlah: raw || 5,
         });
         return reply(`${formatPalet(p)}\n\n_Lokal via sharp — cocok untuk referensi desain._`);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= PENCATAT TARGET TABUNGAN =================
+    case 'tabungan':
+    case 'nabung': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Pencatat target tabungan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'mulai' || sub === 'start') {
+          const target = args[1];
+          if (!target) return reply(`Format: .tabungan mulai <target ${TABUNGAN_TARGET_MIN}-${TABUNGAN_TARGET_MAX}> [nama]`);
+          const s = tabunganMulai(id, {
+            target: parseAngka(target),
+            nama: args.slice(2).join(' '),
+          });
+          return reply(`💰 *Target tabungan dibuat*\n\n${formatTabungan(s)}`);
+        }
+        if (sub === 'set' || sub === 'setor') {
+          const s = tabunganSetor(id, {
+            jumlah: parseAngka(args[1]),
+            catatan: args.slice(2).join(' '),
+          });
+          return reply(formatTabungan(s));
+        }
+        if (sub === 'tarik') {
+          const s = tabunganTarik(id, {
+            jumlah: parseAngka(args[1]),
+            catatan: args.slice(2).join(' '),
+          });
+          return reply(formatTabungan(s));
+        }
+        if (sub === 'reset' || sub === 'hapus') {
+          return reply(
+            tabunganHapus(id)
+              ? 'Data tabungan dihapus. Mulai lagi: .tabungan mulai <target>'
+              : 'Belum ada data tabungan.',
+          );
+        }
+        return reply(formatTabungan(tabunganStatus(id)));
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }

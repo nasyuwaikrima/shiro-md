@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Pencatat target tabungan (`.tabungan`, `.nabung`)**: saldo per
+  pengguna tersimpan di data/tabungan.json (aman restart). `.tabungan
+  mulai <target> [nama]`, `.tabungan set <jumlah> [catatan]`, `.tabungan
+  tarik <jumlah> [catatan]`, `.tabungan status`, `.tabungan reset`;
+  progress bar + mutasi terakhir.
 - **Palet warna dari gambar (`.palet`)**: ekstrak 3-8 warna dominan via
   sharp (kuantisasi bucket RGB + rata-rata per bucket), tampil sebagai
   hex + rgb + porsi persen. Kirim/quote gambar lalu `.palet [jumlah]`.
