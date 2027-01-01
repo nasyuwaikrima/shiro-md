@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Dongeng anak (`.dongeng`, `.cerita`)**: bank lokal 6 cerita (fabel,
+  nusantara, moral) yang dikirim bertahap per bagian. `.dongeng <judul|
+  nomor>` mulai baca, `.dongeng lanjut` ke bagian berikutnya sampai tamat,
+  `.dongeng list` daftar, `.dongeng acak`, `.dongeng stop`; sesi hangus
+  30 menit.
 - **Cek ejaan & kata baku (`.ejaan`, `.baku`)**: bank lokal 60+ pasangan
   nonbaku → baku yang sering salah (apotik→apotek, resiko→risiko,
   dimana→di mana, kerjasama→kerja sama, dll). `.ejaan <teks>` menampilkan

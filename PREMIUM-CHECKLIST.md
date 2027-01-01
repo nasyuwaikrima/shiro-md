@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Dongeng anak (`.dongeng`, `.cerita`)** — #99 di katalog
+  - Command: `.dongeng list`, `.dongeng <judul|nomor>`, `.dongeng acak`, `.dongeng lanjut`, `.dongeng stop`; alias `.cerita`
+  - Lokasi: `src/lib/dongeng.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: bank tanam 6 dongeng (Kancil dan Buaya, Semut dan Merpati, Timun Mas, Danau Toba, Malin Kundang, Semut Berpunggung Sempit) 3 bagian per cerita; sesi baca per chat TTL 30 menit, kirim bertahap per bagian
+  - Test: `test/unit/dongeng.test.js` (6 test)
 - [x] **Cek ejaan & kata baku (`.ejaan`, `.baku`)** — #95 di katalog (alternatif bank tanam EYD, tanpa scrape)
   - Command: `.ejaan <teks>`, reply pesan lalu `.ejaan`; alias `.baku`; batas 1000 karakter
   - Lokasi: `src/lib/ejaan.js`, `src/commands/utility.js`
@@ -200,11 +206,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Dongeng anak data tanam (#99)
+- [ ] Ringkasan materi pelajaran data tanam (#100)
 
 ## Status verifikasi
 
-- `npm test`: 651/651 lulus (1 Jan 2027)
+- `npm test`: 657/657 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -215,4 +221,5 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #155 (kamus peribahasa), #156 (nama bayi), #157 (kalori/TDEE),
   #158 (air & tidur), #159 (tekanan darah), #160 (subur & kehamilan),
   #161 (imunisasi anak), #162 (sains anak), #163 (pomodoro & stopwatch),
-  #164 (hijaiyah), #165 (bank soal), #166 (tesaurus), #167 (ejaan baku)
+  #164 (hijaiyah), #165 (bank soal), #166 (tesaurus), #167 (ejaan baku),
+  #168 (dongeng anak)
