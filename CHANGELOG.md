@@ -6,6 +6,12 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Generator pantun & puisi lokal (`.pantun`, `.puisi`)**: pengguna
+  premium mendapat pantun 4 baris dengan rima sampiran-isi yang cocok
+  dari 6 tema (cinta, persahabatan, sekolah, alam, lucu, nasihat) plus
+  puisi bebas 4 baris. `.pantun [tema] [1-5]`, `.pantun acak [1-5]`,
+  `.pantun list`, `.puisi [tema]`, `.pantun puisi [tema]`; alias `.sajak`.
+  Semua template lokal, tanpa jaringan.
 - **Ringkasan teks panjang heuristik (`.ringkas`)**: pengguna premium
   mendapat ringkasan ekstraktif lokal (tanpa jaringan/AI) dari teks
   panjang atau pesan yang di-reply. `.ringkas [1-10] <teks>` memilih

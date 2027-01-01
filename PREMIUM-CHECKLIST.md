@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Generator pantun & puisi lokal (`.pantun`, `.puisi`)** — #98 di katalog
+  - Command: `.pantun [tema] [1-5]`, `.pantun acak [1-5]`, `.pantun list`, `.pantun bantuan`, `.pantun puisi [tema]`, `.puisi [tema]`, `.puisi list`; alias `.sajak`
+  - Lokasi: `src/lib/pantun.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: template lokal 6 tema (cinta, persahabatan, sekolah, alam, lucu, nasihat); 4 paket rima pantun (ai-an, ang-i, u-a, ar-a) dengan sampiran & isi terpisah; 2 puisi 4 baris per tema; tanpa jaringan; batch maks 5
+  - Test: `test/unit/pantun.test.js` (7 test)
 - [x] **Ringkasan teks panjang heuristik (`.ringkas`)** — #48 di katalog
   - Command: `.ringkas [1-10] <teks>` (default 3 kalimat); alias `.ringkasan`, `.rangkum`, `.summarize`; bisa reply pesan panjang
   - Lokasi: `src/lib/summarize.js`, `src/commands/utility.js`
@@ -116,15 +122,15 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Generator pantun/puisi lokal (#98)
+- [ ] Kamus peribahasa & ungkapan lokal (#103)
 
 ## Status verifikasi
 
-- `npm test`: 568/568 lulus (1 Jan 2027)
+- `npm test`: 575/575 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
   #141 (absensi), #142 (statistik chat), #143 (word cloud), #144 (formulir),
   #145 (zona waktu), #146 (kalender), #147 (quote harian), #148 (primbon),
   #149 (shared blacklist), #150 (tools teks), #151 (trivia & fakta),
-  #152 (aksara Jawa/Sunda), #153 (ringkasan teks)
+  #152 (aksara Jawa/Sunda), #153 (ringkasan teks), #154 (pantun & puisi)

@@ -67,6 +67,17 @@ import {
   summarizeText,
 } from '../lib/summarize.js';
 import {
+  PANTUN_THEMES,
+  PANTUN_MAX_BATCH,
+  resolvePantunTheme,
+  listPantunThemes,
+  generatePantun,
+  generatePantunBatch,
+  generatePuisi,
+  formatPantun,
+  formatPuisi,
+} from '../lib/pantun.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -817,6 +828,104 @@ export async function handle(ctx) {
           `"${q.text}"\n— ${q.author}\n\n` +
           `Quote harian · ${q.dateKey}\n` +
           'Ketik .quote acak · .quote <kategori> · .quote list',
+      );
+    }
+
+    // ================= PANTUN & PUISI =================
+    case 'pantun':
+    case 'puisi':
+    case 'sajak': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Generator pantun & puisi khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const isPuisiCmd = command === 'puisi' || command === 'sajak';
+      const help =
+        'Format:\n' +
+        '◉ .pantun [tema] [1-5] — pantun 4 baris\n' +
+        '◉ .pantun acak — tema acak\n' +
+        '◉ .puisi [tema] — puisi bebas\n' +
+        '◉ .pantun list — daftar tema\n' +
+        'Alias: .puisi, .sajak\n' +
+        'Contoh: .pantun cinta · .pantun sekolah 3 · .puisi alam';
+      const listReply = () => {
+        const rows = listPantunThemes().map((t) => `◉ ${t.key} — ${t.label}`);
+        return reply(
+          `📚 *Tema Pantun & Puisi*\n${rows.join('\n')}\n\n` +
+            'Ketik .pantun <tema> · .puisi <tema> · .pantun list',
+        );
+      };
+      const themeError = (input) =>
+        `Tema "${input}" tidak dikenal.\n` +
+        `Pilihan: ${Object.keys(PANTUN_THEMES).join(', ')}`;
+
+      if (isPuisiCmd) {
+        const sub = (args[0] || '').toLowerCase();
+        if (sub === 'list' || sub === 'tema') return listReply();
+        if (sub === 'bantuan' || sub === 'help') return reply(help);
+        let theme = null;
+        if (sub && sub !== 'acak' && sub !== 'random') {
+          theme = resolvePantunTheme(sub);
+          if (!theme) return reply(themeError(args[0]));
+        }
+        const poem = generatePuisi(theme);
+        if (!poem) return reply('Puisi tidak tersedia.');
+        return reply(
+          `${formatPuisi(poem)}\n\n_Puisi lokal acak · .puisi <tema> · .pantun list_`,
+        );
+      }
+
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'list' || sub === 'tema' || sub === 'kategori') return listReply();
+      if (sub === 'bantuan' || sub === 'help') return reply(help);
+      if (sub === 'puisi' || sub === 'sajak') {
+        const rawTheme = args[1] || '';
+        let theme = null;
+        if (rawTheme && rawTheme.toLowerCase() !== 'acak') {
+          theme = resolvePantunTheme(rawTheme);
+          if (!theme) return reply(themeError(rawTheme));
+        }
+        const poem = generatePuisi(theme);
+        if (!poem) return reply('Puisi tidak tersedia.');
+        return reply(
+          `${formatPuisi(poem)}\n\n_Puisi lokal acak · .puisi <tema> · .pantun list_`,
+        );
+      }
+      if (!sub) {
+        const poem = generatePantun(null);
+        return reply(
+          `${formatPantun(poem)}\n\n_Buat lagi: .pantun · Pilih tema: .pantun list_`,
+        );
+      }
+      if (sub === 'acak' || sub === 'random') {
+        const rawCount = args[1] || '1';
+        const count = /^\d+$/.test(rawCount) ? Number(rawCount) : 1;
+        const batch = generatePantunBatch(null, count);
+        if (!batch) return reply('Pantun tidak tersedia.');
+        const body = batch
+          .map((poem, i) => `${formatPantun(poem)}${i < batch.length - 1 ? '\n\n' : ''}`)
+          .join('');
+        return reply(`${body}\n\n_Tema acak · .pantun list`);
+      }
+      const theme = resolvePantunTheme(sub);
+      if (!theme) return reply(themeError(args[0]));
+      let count = 1;
+      if (args[1] !== undefined) {
+        if (!/^\d+$/.test(args[1])) {
+          return reply(`Jumlah "${args[1]}" tidak valid. Isi angka 1-${PANTUN_MAX_BATCH}.`);
+        }
+        count = Math.min(PANTUN_MAX_BATCH, Math.max(1, Number(args[1])));
+      }
+      const batch = generatePantunBatch(theme, count);
+      if (!batch) return reply('Pantun tidak tersedia.');
+      const body = batch
+        .map((poem, i) => `${formatPantun(poem)}${i < batch.length - 1 ? '\n\n' : ''}`)
+        .join('');
+      return reply(
+        `${body}\n\n_Buat lagi: .pantun ${theme} · Tema lain: .pantun list_`,
       );
     }
 
