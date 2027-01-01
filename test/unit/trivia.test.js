@@ -289,11 +289,11 @@ test('.trivia kuis: mulai, masih aktif, jawab benar/salah, invalid, batal', asyn
 
   await withRand(0, async () => {
     const chat = 't-kuis-2@g.us';
-    const mulai = ctxTrivia('kuis sains', {}, chat);
+    const mulai = ctxTrivia('trivia kuis sains', {}, chat);
     await utility.handle(mulai.ctx);
     assert.match(mulai.sent.reply[0], /Kuis Trivia — Sains/);
 
-    const salah = ctxTrivia('kuis jawab b', {}, chat);
+    const salah = ctxTrivia('trivia jawab b', {}, chat);
     await utility.handle(salah.ctx);
     assert.match(salah.sent.reply[0], /Salah/);
     assert.match(salah.sent.reply[0], /Jawaban: A\. Merkurius/);
