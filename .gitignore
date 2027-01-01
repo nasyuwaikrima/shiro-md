@@ -37,6 +37,7 @@ data/incidents.json
 data/coins.json
 data/subscriptions.json
 data/orders.json
+data/shop-orders.json
 data/analytics.json
 data/policies.json
 data/entry.json

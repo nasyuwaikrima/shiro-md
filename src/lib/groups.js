@@ -399,6 +399,69 @@ export function getFaqReply(id, text) {
   return matchFaq(text, faq.items)?.answer ?? null;
 }
 
+export const CATALOG_MAX_ITEMS = 50;
+export const CATALOG_NAME_MAX = 60;
+export const CATALOG_NOTE_MAX = 120;
+
+function slugProduk(name) {
+  const s = String(name || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 30);
+  return s || 'produk';
+}
+
+/** Normalisasi katalog produk grup — id unik dari nama, harga bulat >= 0. */
+export function sanitizeCatalog(input) {
+  const src = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const raw = Array.isArray(src.items) ? src.items : [];
+  const seen = new Set();
+  /** @type {Array<{ id: string, name: string, price: number, note: string }>} */
+  const items = [];
+  for (const it of raw) {
+    const name = String(it?.name || '').trim().slice(0, CATALOG_NAME_MAX);
+    const price = Math.round(Number(it?.price));
+    if (!name || !Number.isFinite(price) || price < 0) continue;
+    let id = String(it?.id || slugProduk(name)).trim().toLowerCase().slice(0, 30) || slugProduk(name);
+    let n = 2;
+    while (seen.has(id)) id = `${slugProduk(name)}-${n++}`.slice(0, 30);
+    seen.add(id);
+    items.push({
+      id,
+      name,
+      price,
+      note: String(it?.note || '').trim().slice(0, CATALOG_NOTE_MAX),
+    });
+    if (items.length >= CATALOG_MAX_ITEMS) break;
+  }
+  return { items };
+}
+
+/** Set katalog produk grup (merge sebagian — pola setFaq). */
+export function setCatalog(id, patch) {
+  const g = getGroup(id);
+  const cur = sanitizeCatalog(g.catalog);
+  const merged = { ...cur, ...(patch && typeof patch === 'object' ? patch : {}) };
+  g.catalog = sanitizeCatalog(merged);
+  save();
+  return g.catalog;
+}
+
+export function getCatalog(id) {
+  return sanitizeCatalog(getGroup(id)?.catalog);
+}
+
+/** Cari produk berdasarkan id (case-insensitive) atau nama persis. */
+export function findProduct(id, ref) {
+  const key = String(ref || '').trim().toLowerCase();
+  if (!key) return null;
+  const items = getCatalog(id).items;
+  return items.find((it) => it.id === key || it.name.toLowerCase() === key) || null;
+}
+
 /** AFK status per grup (in-memory + file persistence via groups.json). */
 const afkStore = new Map();
 
@@ -461,7 +524,7 @@ export const BACKUP_KEYS = [
   'antilink', 'antilinkStrict', 'antispam', 'antiflood', 'punishment',
   'mediaControl', 'customWelcome', 'customGoodbye', 'quietStart',
   'quietEnd', 'botMode', 'rules', 'locked', 'entrySecurity', 'smartModeration',
-  'wordFilter', 'faq',
+  'wordFilter', 'faq', 'catalog',
 ];
 
 /** Backup konfigurasi SHIRO grup (JSON-safe) untuk restore/migrasi. */
@@ -516,6 +579,10 @@ export function importGroupBackup(id, backup) {
     } else if (k === 'faq') {
       if (v && typeof v === 'object' && !Array.isArray(v)) {
         g.faq = sanitizeFaq(v);
+      }
+    } else if (k === 'catalog') {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        g.catalog = sanitizeCatalog(v);
       }
     }
   }
