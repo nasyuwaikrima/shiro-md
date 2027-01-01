@@ -10,6 +10,18 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Konversi CSV → JSON/tabel (`.csv`)** — #87 di katalog
+  - Command: `.csv <data csv>` — baris pertama jadi header
+  - Lokasi: `src/lib/csv-json.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: parser CSV lokal (kutip ganda, koma di dalam kutip, pemisah ,/;); output tabel markdown + preview JSON; batas 50 baris / 20 kolom / 10.000 karakter
+  - Test: `test/unit/csv-sitasi.test.js` (8 test gabungan dengan .sitasi)
+- [x] **Pembuat sitasi/daftar pustaka (`.sitasi`, `.kutip`)** — #107 di katalog (alternatif manual, tanpa DOI lookup)
+  - Command: `.sitasi apa|mla|chicago <penulis> | <tahun> | <judul> | <sumber>`, tanpa jenis = ketiga gaya; `.sitasi list`
+  - Lokasi: `src/lib/sitasi.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: template APA 7 / MLA 9 / Chicago 17 lokal; nama dibalik otomatis + inisial (APA); field maks 120 karakter; validasi field wajib
+  - Test: `test/unit/csv-sitasi.test.js`
 - [x] **Kalkulator PPh/PPN/THR prorata (`.hitung`)** — #80 di katalog
   - Command: `.hitung ppn <harga> [persen]`, `.hitung pph <bruto_setahun>`, `.hitung thr <gaji> <masa_kerja>`
   - Lokasi: `src/lib/premium-calc.js` (`ppn`, `pph21`, `thrProrata`), `src/commands/utility.js`
@@ -272,11 +284,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Konversi CSV ke tabel/JSON (#87)
+- [ ] Tic-tac-toe lawan bot (#158)
 
 ## Status verifikasi
 
-- `npm test`: 710/710 lulus (1 Jan 2027)
+- `npm test`: 718/718 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -291,4 +303,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #168 (dongeng anak), #169 (materi pelajaran), #170 (word counter),
   #171 (toolkit PDF), #172 (toolkit gambar), #173 (splitbill/hpp/investasi),
   #174 (rundown & surat), #175 (kartu generator), #176 (dzikir counter),
-  #177 (ASCII art), #178 (PPh/PPN/THR)
+  #177 (ASCII art), #178 (PPh/PPN/THR), #179 (CSV), #180 (sitasi)

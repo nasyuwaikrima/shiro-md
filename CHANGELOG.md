@@ -6,6 +6,14 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Konversi CSV → JSON/tabel (`.csv`)**: parser CSV lokal dengan
+  dukungan kutip & koma di dalam kutip, pemisah koma/titik koma. Baris
+  pertama jadi header; output tabel markdown + preview JSON. Maks 50
+  baris / 20 kolom / 10.000 karakter.
+- **Pembuat sitasi/daftar pustaka (`.sitasi`, `.kutip`)**: format APA 7,
+  MLA 9, dan Chicago 17 dari metadata yang diketik (penulis, tahun,
+  judul, sumber). `.sitasi apa ...` untuk satu gaya atau tanpa jenis
+  untuk ketiganya sekaligus; nama dibalik otomatis + inisial.
 - **PPh/PPN/THR prorata (`.hitung`)**: tiga subcommand pajak & tunjangan —
   `.hitung ppn <harga> [persen]` (default PPN 11%), `.hitung pph
   <bruto_setahun>` (PPh 21 progresif artikel 17 dengan rincian per
