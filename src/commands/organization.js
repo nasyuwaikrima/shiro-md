@@ -157,6 +157,7 @@ const CONFIG_COMMAND = [
   { aliases: ['wordcloud', 'wc'], label: 'Word cloud grup', cmd: '.wordcloud [1-30 hari]' },
   { aliases: ['laporan'], label: 'Laporan mingguan grup', cmd: '.laporan [1-30 hari]' },
   { aliases: ['form', 'formulir'], label: 'Formulir pendaftaran', cmd: '.form buat|isi|lihat|hasil|tutup|hapus' },
+  { aliases: ['blacklist', 'sblacklist'], label: 'Blacklist bersama antar grup', cmd: '.blacklist on|off|add|del|cek|list' },
   { aliases: ['entrysecurity'], label: 'Keamanan member masuk', cmd: '.entrysecurity verification|restrict|cooldown|antiraid|threshold|window' },
   { aliases: ['smartmoderation'], label: 'Smart moderation', cmd: '.smartmod on|off|ai|escalate|threshold' },
   { aliases: ['locked'], label: 'Kunci config grup', cmd: '.grouplock on|off' },

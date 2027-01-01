@@ -53,7 +53,18 @@ import {
   removeFromWhitelist,
   isWhitelisted,
   listPremiumGroups,
+  isSharedBlacklistEnabled,
+  setSharedBlacklist,
 } from '../lib/groups.js';
+import {
+  addSharedBan,
+  getSharedBan,
+  removeSharedBan,
+  listSharedBans,
+  countSharedBans,
+  normalizeSharedTarget,
+  MAX_SHARED_BANS,
+} from '../lib/shared-blacklist.js';
 import { analyzeRisk, DEFAULT_SMART_MODERATION } from '../lib/smart-moderation.js';
 import { listOrganizationGroupIds } from '../lib/organization.js';
 import {
@@ -2624,6 +2635,143 @@ export async function handle(ctx) {
       if (!getGroupBan(m.chat, target)) return reply('Member itu tidak dibanned di grup ini.');
       unbanMember(m.chat, target, { by: ctx.senderPn || m.sender });
       return reply(`✅ Ban internal @${target.split('@')[0]} dicabut.`);
+    }
+
+    // ================= SHARED BLACKLIST ANTAR GRUP =================
+    case 'blacklist':
+    case 'sblacklist': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat) && !ctx.organization) {
+        return tolakGrupFree(alert, 'Blacklist bersama');
+      }
+      if (!boleh('config')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      const sub = (args[0] || '').toLowerCase();
+      const helpBl =
+        'Format:\n' +
+        '◉ .blacklist — status grup ini\n' +
+        '◉ .blacklist on|off — aktifkan/nonaktifkan di grup ini\n' +
+        '◉ .blacklist add <@tag/reply/nomor> [alasan] — tambah ke daftar bersama\n' +
+        '◉ .blacklist del <@tag/reply/nomor> — hapus dari daftar\n' +
+        '◉ .blacklist cek <@tag/reply/nomor> — cek entri\n' +
+        '◉ .blacklist list — daftar tersimpan';
+
+      const targetFromContext = async () => {
+        let raw = m.mentionedJid?.[0] || m.quoted?.sender || null;
+        if (!raw && args[1]) raw = args[1].replace(/^@/, '');
+        if (!raw) return null;
+        let jid = String(raw);
+        if (jid.endsWith('@lid')) {
+          try {
+            const pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(jid);
+            if (pn) jid = pn;
+          } catch {
+            // biarkan LID tersimpan apa adanya bila mapping belum tersedia
+          }
+        }
+        return normalizeSharedTarget(jid);
+      };
+
+      if (!sub || sub === 'status') {
+        const aktif = isSharedBlacklistEnabled(m.chat);
+        return reply(
+          '🚫 *Blacklist Bersama Antar Grup*\n' +
+            `◉ Status grup ini: ${aktif ? 'AKTIF' : 'NONAKTIF'}\n` +
+            `◉ Total entri: ${countSharedBans()} (maks ${MAX_SHARED_BANS})\n\n` +
+            (aktif
+              ? 'Member terdaftar tidak bisa memakai command bot di grup ini (admin & owner dikecualikan).'
+              : 'Aktifkan dengan .blacklist on bila admin sudah paham risiko false positive.') +
+            `\n\n${helpBl}`,
+        );
+      }
+
+      if (sub === 'on' || sub === 'off') {
+        const on = sub === 'on';
+        setSharedBlacklist(m.chat, on);
+        return reply(
+          on
+            ? '✅ Blacklist bersama AKTIF di grup ini.\nMember terdaftar tidak bisa memakai command bot (admin & owner dikecualikan).\n⚠️ Verifikasi dulu setiap entri — risiko false positive.\nKelola: .blacklist add|del|list'
+            : '🔕 Blacklist bersama dinonaktifkan di grup ini. Daftar global tetap tersimpan.',
+        );
+      }
+
+      if (sub === 'add' || sub === 'tambah') {
+        const hasCtxTarget = Boolean(m.mentionedJid?.[0] || m.quoted?.sender);
+        const reasonStart = hasCtxTarget && !/^@?\d{6,}$/.test(args[1] || '') ? 1 : 2;
+        const reason = args.slice(reasonStart).join(' ').trim() || 'tanpa alasan';
+        const target = await targetFromContext();
+        if (!target) {
+          return reply(
+            'Siapa yang mau ditambahkan? Tag, reply pesannya, atau tulis nomornya.\n' +
+              'Contoh: .blacklist add 08123456789 spam link',
+          );
+        }
+        if (botNumber && target === normalizeSharedTarget(botNumber)) {
+          return reply('Bot tidak bisa ditambahkan ke blacklist bersama.');
+        }
+        const existed = Boolean(getSharedBan(target));
+        const rec = addSharedBan(target, {
+          reason,
+          by: ctx.senderPn || m.sender,
+          sourceChat: m.chat,
+          sourceName: groupName || m.chat,
+        });
+        if (!rec) return reply('Target tidak valid.');
+        const aktif = isSharedBlacklistEnabled(m.chat);
+        return reply(
+          `🚫 @${rec.jid.split('@')[0]} ${existed ? 'diperbarui di' : 'masuk'} blacklist bersama.\n` +
+            `◉ Alasan: ${rec.reason}\n` +
+            `◉ Sumber: ${rec.sourceName || 'grup ini'}\n` +
+            `◉ Status di grup ini: ${aktif ? 'aktif' : 'belum aktif — jalankan .blacklist on'}`,
+        );
+      }
+
+      if (sub === 'del' || sub === 'hapus' || sub === 'remove') {
+        const target = await targetFromContext();
+        if (!target) return reply('Siapa yang mau dihapus? Tag, reply, atau tulis nomornya.');
+        const ok = removeSharedBan(target, { by: ctx.senderPn || m.sender });
+        return reply(
+          ok
+            ? `✅ @${target.split('@')[0]} dihapus dari blacklist bersama.`
+            : 'Nomor itu tidak ada di blacklist bersama.',
+        );
+      }
+
+      if (sub === 'cek' || sub === 'check') {
+        const target = await targetFromContext();
+        if (!target) return reply('Siapa yang mau dicek? Tag, reply, atau tulis nomornya.');
+        const rec = getSharedBan(target);
+        if (!rec) return reply(`✅ @${target.split('@')[0]} tidak ada di blacklist bersama.`);
+        const waktu = new Date(rec.at).toLocaleString('id-ID', {
+          timeZone: 'Asia/Jakarta',
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        });
+        return reply(
+          `🚫 *Blacklist Bersama*\n` +
+            `◉ Nomor : @${rec.jid.split('@')[0]}\n` +
+            `◉ Alasan: ${rec.reason}\n` +
+            `◉ Sumber: ${rec.sourceName || 'grup lain'}\n` +
+            `◉ Oleh  : ${rec.by.split('@')[0]}\n` +
+            `◉ Waktu : ${waktu} WIB`,
+        );
+      }
+
+      if (sub === 'list' || sub === 'daftar') {
+        const list = listSharedBans(20);
+        if (!list.length) return reply('Daftar blacklist bersama kosong.');
+        const total = countSharedBans();
+        const rows = list.map(
+          (r, i) =>
+            `${i + 1}. @${r.jid.split('@')[0]} — ${r.reason} (dari ${r.sourceName || 'grup lain'})`,
+        );
+        return reply(
+          `🚫 *Blacklist Bersama* (${total})\n${rows.join('\n')}` +
+            (total > list.length ? `\n… dan ${total - list.length} entri lain` : '') +
+            '\n\nHapus: .blacklist del <nomor>',
+        );
+      }
+
+      return reply(`Subcommand tidak dikenal.\n${helpBl}`);
     }
 
     // ================= MEMBER INFO / CHECK (Phase 2) =================

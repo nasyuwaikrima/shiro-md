@@ -67,6 +67,7 @@ export function getGroup(id) {
       botMode: 'all',
       entrySecurity: null,
       smartModeration: null,
+      sharedBlacklist: false,
       shiroId: null,
       addedAt: Date.now(),
     };
@@ -667,8 +668,20 @@ export const BACKUP_KEYS = [
   'antilink', 'antilinkStrict', 'antispam', 'antiflood', 'punishment',
   'mediaControl', 'customWelcome', 'customGoodbye', 'quietStart',
   'quietEnd', 'botMode', 'rules', 'locked', 'entrySecurity', 'smartModeration',
-  'wordFilter', 'faq', 'catalog',
+  'wordFilter', 'faq', 'catalog', 'sharedBlacklist',
 ];
+
+/** Opt-in grup ikut menegakkan shared blacklist antar grup. */
+export function setSharedBlacklist(id, enabled) {
+  const g = getGroup(id);
+  g.sharedBlacklist = Boolean(enabled);
+  save();
+  return g.sharedBlacklist;
+}
+
+export function isSharedBlacklistEnabled(id) {
+  return getGroup(id)?.sharedBlacklist === true;
+}
 
 /** Backup konfigurasi SHIRO grup (JSON-safe) untuk restore/migrasi. */
 export function exportGroupBackup(id) {
@@ -705,7 +718,7 @@ export function importGroupBackup(id, backup) {
     } else if (k === 'quietStart' || k === 'quietEnd') {
       g[k] = Number.isInteger(v) && v >= 0 && v <= 23 ? v : null;
     } else if (k === 'locked' || k === 'antilink' || k === 'antilinkStrict' ||
-      k === 'antispam' || k === 'antiflood') {
+      k === 'antispam' || k === 'antiflood' || k === 'sharedBlacklist') {
       g[k] = Boolean(v);
     } else if (k === 'rules' || k === 'customWelcome' || k === 'customGoodbye') {
       g[k] = v ? String(v).slice(0, 1500) : null;

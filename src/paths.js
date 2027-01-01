@@ -31,4 +31,5 @@ export const SUBSCRIPTIONS_DB = path.join(DATA_DIR, 'subscriptions.json');
 export const ORDERS_DB = path.join(DATA_DIR, 'orders.json');
 export const SHOP_ORDERS_DB = path.join(DATA_DIR, 'shop-orders.json');
 export const CHAT_STATS_DB = path.join(DATA_DIR, 'chat-stats.json');
+export const SHARED_BLACKLIST_DB = path.join(DATA_DIR, 'shared-blacklist.json');
 export const SESSION_DB = path.join(SESSION_DIR, 'shiro.db');
