@@ -43,6 +43,18 @@ import {
   randomQuote,
 } from '../lib/quotes.js';
 import {
+  TRIVIA_CATEGORIES,
+  resolveTriviaCategory,
+  listTriviaCategories,
+  factOfDay,
+  randomFact,
+  startQuizSession,
+  getQuizSession,
+  clearQuizSession,
+  checkQuizAnswer,
+  formatQuizOptions,
+} from '../lib/trivia.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -747,6 +759,163 @@ export async function handle(ctx) {
           `"${q.text}"\n— ${q.author}\n\n` +
           `Quote harian · ${q.dateKey}\n` +
           'Ketik .quote acak · .quote <kategori> · .quote list',
+      );
+    }
+
+    // ================= TRIVIA & FAKTA HARIAN =================
+    case 'trivia':
+    case 'fakta':
+    case 'tahukah':
+    case 'tahukahkamu':
+    case 'kuis': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Trivia, fakta harian & kuis khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      const isKuis = command === 'kuis';
+      const help =
+        'Format:\n' +
+        '◉ .trivia — fakta harian (WIB)\n' +
+        '◉ .trivia <kategori> — fakta harian per kategori\n' +
+        '◉ .trivia acak [kategori] — fakta acak\n' +
+        '◉ .trivia kuis [kategori] — mulai kuis pilihan ganda\n' +
+        '◉ .trivia jawab <A-D|teks> — jawab kuis aktif\n' +
+        '◉ .trivia batal — batalkan kuis\n' +
+        '◉ .trivia list — daftar kategori\n' +
+        'Alias: .fakta, .tahukah, .kuis';
+      const listReply = () => {
+        const rows = listTriviaCategories().map((c) => `◉ ${c.key} — ${c.label}`);
+        return reply(
+          `📚 *Kategori Trivia*\n${rows.join('\n')}\n\n` +
+            'Ketik .trivia <kategori> · .trivia kuis [kategori] · .trivia acak [kategori]',
+        );
+      };
+      const handleAnswer = (rawAnswer) => {
+        const session = getQuizSession(m.chat);
+        if (!session) {
+          return reply('Tidak ada kuis aktif di chat ini. Mulai dengan .trivia kuis');
+        }
+        if (!rawAnswer.trim()) {
+          return reply(
+            'Jawab dengan .trivia jawab <A-D> atau teks opsinya.\nContoh: .trivia jawab A',
+          );
+        }
+        const res = checkQuizAnswer(session.quiz, rawAnswer);
+        if (!res) {
+          return reply(
+            'Jawaban tidak dikenali. Pilih A, B, C, atau D, atau tulis teks opsinya.',
+          );
+        }
+        clearQuizSession(m.chat);
+        const lines = [
+          res.correct ? '✅ *Benar!*' : '❌ *Salah.*',
+          `Jawaban: ${res.answerLetter}. ${res.answerText}`,
+        ];
+        if (!res.correct) lines.push(`Jawabanmu: ${res.letter}. ${res.text}`);
+        if (res.explain) lines.push('', res.explain);
+        lines.push('', 'Main lagi: .trivia kuis · Fakta harian: .trivia');
+        return reply(lines.join('\n'));
+      };
+      const startQuiz = (rawCat) => {
+        let category = null;
+        const catInput = String(rawCat || '').trim();
+        if (catInput) {
+          category = resolveTriviaCategory(catInput);
+          if (!category) {
+            return reply(
+              `Kategori "${catInput}" tidak dikenal.\n` +
+                `Pilihan: ${Object.keys(TRIVIA_CATEGORIES).join(', ')}`,
+            );
+          }
+        }
+        const aktif = getQuizSession(m.chat);
+        if (aktif) {
+          return reply(
+            '🎯 *Masih ada kuis yang belum dijawab*\n' +
+              `${aktif.quiz.question}\n\n` +
+              `${formatQuizOptions(aktif.quiz).join('\n')}\n\n` +
+              'Jawab: .trivia jawab <A-D> · Batalkan: .trivia batal',
+          );
+        }
+        const session = startQuizSession(m.chat, { category });
+        const label = TRIVIA_CATEGORIES[session.quiz.category];
+        return reply(
+          `🎯 *Kuis Trivia — ${label}*\n${session.quiz.question}\n\n` +
+            `${formatQuizOptions(session.quiz).join('\n')}\n\n` +
+            'Jawab: .trivia jawab <A-D|teks> · Batalkan: .trivia batal\n' +
+            'Waktu: 10 menit',
+        );
+      };
+
+      if (isKuis) {
+        if (sub === 'jawab' || sub === 'answer') {
+          return handleAnswer(args.slice(1).join(' '));
+        }
+        if (sub === 'batal' || sub === 'stop') {
+          return reply(
+            clearQuizSession(m.chat)
+              ? 'Kuis dibatalkan.'
+              : 'Tidak ada kuis aktif di chat ini.',
+          );
+        }
+        if (sub === 'list' || sub === 'kategori') return listReply();
+        return startQuiz(args.join(' '));
+      }
+
+      if (!sub) {
+        const fact = factOfDay(null, Date.now());
+        return reply(
+          `🌍 *Fakta Hari Ini — ${TRIVIA_CATEGORIES[fact.category]}*\n${fact.text}\n\n` +
+            `Fakta harian · ${fact.dateKey}\n` +
+            'Ketik .trivia acak · .trivia kuis · .trivia list',
+        );
+      }
+      if (sub === 'list' || sub === 'kategori') return listReply();
+      if (sub === 'acak' || sub === 'random') {
+        const rawCat = args[1] || '';
+        let category = null;
+        if (rawCat) {
+          category = resolveTriviaCategory(rawCat);
+          if (!category) {
+            return reply(
+              `Kategori "${rawCat}" tidak dikenal.\n` +
+                `Pilihan: ${Object.keys(TRIVIA_CATEGORIES).join(', ')}`,
+            );
+          }
+        }
+        const fact = randomFact(category);
+        return reply(
+          `🌍 *Fakta Acak — ${TRIVIA_CATEGORIES[fact.category]}*\n${fact.text}\n\n` +
+            'Ketik .trivia · .trivia kuis · .trivia list',
+        );
+      }
+      if (sub === 'kuis' || sub === 'quiz') return startQuiz(args[1] || '');
+      if (sub === 'jawab' || sub === 'answer') {
+        return handleAnswer(args.slice(1).join(' '));
+      }
+      if (sub === 'batal' || sub === 'stop') {
+        return reply(
+          clearQuizSession(m.chat)
+            ? 'Kuis dibatalkan.'
+            : 'Tidak ada kuis aktif di chat ini.',
+        );
+      }
+      const category = resolveTriviaCategory(text);
+      if (!category) {
+        return reply(
+          `Kategori "${text}" tidak dikenal.\n` +
+            `Pilihan: ${Object.keys(TRIVIA_CATEGORIES).join(', ')}\n\n${help}`,
+        );
+      }
+      const fact = factOfDay(category, Date.now());
+      return reply(
+        `🌍 *Fakta Hari Ini — ${TRIVIA_CATEGORIES[fact.category]}*\n${fact.text}\n\n` +
+          `Fakta harian · ${fact.dateKey}\n` +
+          'Ketik .trivia acak · .trivia kuis · .trivia list',
       );
     }
 

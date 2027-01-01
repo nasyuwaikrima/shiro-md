@@ -6,6 +6,12 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Trivia, fakta harian & kuis (`.trivia`, `.kuis`)**: pengguna premium
+  mendapat fakta harian deterministik per tanggal WIB dari bank lokal 6
+  kategori (`.trivia`, `.trivia <kategori>`, `.trivia acak [kategori]`,
+  `.trivia list`), plus kuis pilihan ganda per chat dengan sesi 10 menit
+  (`.trivia kuis [kategori]` / `.kuis`, `.trivia jawab <A-D|teks>`,
+  `.trivia batal`). Alias `.fakta`, `.tahukah`. Tanpa jaringan.
 - **Tools teks premium (`.json`, `.diff`, `.regex`, `.md`, `.case`)**:
   semua lokal tanpa jaringan. `.json [min] <json>` memformat/minify JSON
   (bisa reply pesan JSON); `.diff <lama> | <baru>` diff per baris berbasis

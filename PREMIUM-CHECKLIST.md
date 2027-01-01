@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Trivia & fakta harian + kuis (`.trivia`, `.kuis`)** — #30 di katalog
+  - Command: `.trivia` (fakta harian WIB), `.trivia <kategori>`, `.trivia acak [kategori]`, `.trivia list`, `.trivia kuis [kategori]`, `.trivia jawab <A-D|teks>`, `.trivia batal`; alias `.fakta`, `.tahukah`, `.kuis`
+  - Lokasi: `src/lib/trivia.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: bank lokal 6 kategori (30 fakta, 24 kuis pilihan ganda); sesi kuis per chat di memori TTL 10 menit; tanpa jaringan
+  - Test: `test/unit/trivia.test.js` (8 test)
 - [x] **Tools teks: JSON, diff, regex, markdown, case (`.json`, `.diff`, `.regex`, `.md`, `.case`)** — #27 di katalog
   - Command: `.json [min] <json>`, `.diff <lama> | <baru>`, `.regex /pola/flags <teks>` / `<pola> | <teks>`, `.md <markdown>`, `.case <mode> <teks>`; alias `.markdown`, `.upper`, `.lower`, `.judul`, `.title`, `.sentence`, `.snake`, `.kebab`, `.camel`, `.pascal`, `.toggle`
   - Lokasi: `src/lib/text-tools.js`, `src/commands/utility.js`
@@ -98,14 +104,14 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Trivia & fakta harian (#30)
+- [ ] Transliterasi aksara Jawa/Sunda (#57)
 
 ## Status verifikasi
 
-- `npm test`: 546/546 lulus (1 Jan 2027)
+- `npm test`: 554/554 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
   #141 (absensi), #142 (statistik chat), #143 (word cloud), #144 (formulir),
   #145 (zona waktu), #146 (kalender), #147 (quote harian), #148 (primbon),
-  #149 (shared blacklist), #150 (tools teks)
+  #149 (shared blacklist), #150 (tools teks), #151 (trivia & fakta)
