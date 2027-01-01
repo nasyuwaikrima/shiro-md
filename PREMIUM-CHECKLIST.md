@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Quote & kata mutiara harian (`.quote`)** — #69 di katalog
+  - Command: `.quote`, `.quote <kategori>`, `.quote acak [kategori]`, `.quote list`; alias `.qotd`, `.kata`, `.katamutiara`
+  - Lokasi: `src/lib/quotes.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: bank lokal 7 kategori (42 quote) di `src/lib/quotes.js`; quote harian deterministik dari tanggal WIB, tanpa jaringan
+  - Test: `test/unit/quotes.test.js` (6 test)
 - [x] **Kalender Hijriah/Jawa/weton + libur nasional + umur (`.kalender`)** — #26 di katalog
   - Command: `.kalender` (hari ini WIB), `.kalender <tanggal>` (DD-MM-YYYY / YYYY-MM-DD), `.kalender libur [tahun]`, `.kalender umur <tanggal lahir>`; alias `.tanggal`, `.weton`, `.hijriah`, `.libur`, `.umur`
   - Lokasi: `src/lib/calendar-id.js`, `src/commands/utility.js`
@@ -74,12 +80,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Quote & kata mutiara harian (#69)
 - [ ] Weton, kecocokan & primbon (#70)
 
 ## Status verifikasi
 
-- `npm test`: 520/520 lulus (1 Jan 2027)
+- `npm test`: 526/526 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan)
