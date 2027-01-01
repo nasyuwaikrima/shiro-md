@@ -29,7 +29,13 @@ import { castVote, hasVoted, getActiveVote } from './lib/engagement.js';
 import { answerForm } from './lib/forms.js';
 import { tanyaShiro, teksDariMention, bolehTanya } from './lib/ai.js';
 import { getBan, bolehNotifikasi, sisaWaktu } from './lib/bans.js';
-import { effectiveBotMode, getAfkStatus, getFaqReply } from './lib/groups.js';
+import {
+  effectiveBotMode,
+  getAfkStatus,
+  getFaqReply,
+  isSharedBlacklistEnabled,
+} from './lib/groups.js';
+import { getSharedBan } from './lib/shared-blacklist.js';
 import { hasEntitlement } from './lib/subscription.js';
 import { isQuietHours, resolveGroupOrg } from './lib/organization.js';
 import { can as canPermission } from './lib/permissions.js';
@@ -596,6 +602,34 @@ export default async function handler(sock, m) {
           ).catch(() => {});
         }
         return true;
+      }
+
+      // ---- Shared blacklist antar grup (opt-in per grup premium) ----
+      // Admin & owner sengaja dikecualikan supaya entri keliru tidak
+      // mengunci pengelola grup. Gagal-closed saat guardian tidak aktif.
+      if (
+        isRealCommand &&
+        isGroup &&
+        !isOwner &&
+        !isAdmins &&
+        guardianActive(m.chat) &&
+        isSharedBlacklistEnabled(m.chat)
+      ) {
+        const rec =
+          getSharedBan(senderPn || m.sender) ||
+          (senderPn ? getSharedBan(m.sender) : null);
+        if (rec) {
+          await endFeedback(ctx, false);
+          if (bolehNotifMute(m.chat, senderPn || m.sender)) {
+            await reply(
+              `🚫 Kamu masuk blacklist bersama antar grup.\n` +
+                `Alasan: ${rec.reason}\n` +
+                `Sumber: ${rec.sourceName || 'grup lain'}\n` +
+                'Hubungi admin grup bila ini keliru.',
+            ).catch(() => {});
+          }
+          return true;
+        }
       }
 
       // ---- Mute internal Guardian (per member, fail-closed) ----

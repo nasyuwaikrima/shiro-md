@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Shared blacklist antar grup (`.blacklist`)** — #67 di katalog
+  - Command: `.blacklist` (status), `.blacklist on|off`, `.blacklist add <tag/reply/nomor> [alasan]`, `.blacklist del|cek <target>`, `.blacklist list` (alias `.sblacklist`)
+  - Lokasi: `src/lib/shared-blacklist.js`, `src/lib/groups.js`, `src/commands/group.js`, hook di `src/handler.js`
+  - Gate: grup premium/organisasi (`isPremiumGroup` / `ctx.organization`), kelola khusus admin; member terdaftar diblokir di grup opt-in (admin & owner dikecualikan)
+  - Data: `data/shared-blacklist.json` (cap 500, upsert per JID, normalisasi 08… → 62…); opt-in `sharedBlacklist` di `groups.json` (ikut backup/restore)
+  - Test: `test/unit/shared-blacklist.test.js` (6 test)
 - [x] **Weton, kecocokan & primbon (`.primbon`, `.kecocokan`)** — #70 di katalog
   - Command: `.primbon` (hari ini WIB), `.primbon <tanggal|nama weton>`, `.primbon cocok <p1> | <p2>`, `.kecocokan <tgl1> <tgl2>` / `<weton1> | <weton2>`
   - Lokasi: `src/lib/calendar-id.js` (`parseWetonInput`, `WETON_COCOK`, `cekKecocokan`), `src/commands/utility.js`
@@ -86,12 +92,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Shared blacklist antar grup (#67)
 - [ ] Tools teks: JSON format, diff, regex, markdown, case (#27)
 
 ## Status verifikasi
 
-- `npm test`: 531/531 lulus (1 Jan 2027)
+- `npm test`: 537/537 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan)

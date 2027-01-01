@@ -6,6 +6,14 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Shared blacklist antar grup (`.blacklist`)**: admin grup premium
+  mengelola daftar blacklist bersama lintas grup (`.blacklist
+  add|del|cek|list`, `.blacklist on|off`). Store di
+  `data/shared-blacklist.json` (cap 500, normalisasi nomor lokal 08… → 62…);
+  grup opt-in lewat field `sharedBlacklist` di `groups.json` (ikut
+  backup/restore). Handler memblokir command member terdaftar di grup yang
+  opt-in (admin & owner dikecualikan, gagal-closed saat premium/org tidak
+  aktif).
 - **Primbon weton & kecocokan pasangan (`.primbon`, `.kecocokan`)**:
   pengguna premium melihat weton + neptu dari tanggal atau nama weton
   (`.primbon 17-08-1945`, `.primbon jumat legi`), dan kecocokan dua orang
