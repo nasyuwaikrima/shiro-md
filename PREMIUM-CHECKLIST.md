@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Zona waktu & waktu dunia (`.zona`)** — #68 di katalog
+  - Command: `.zona` (WIB/WITA/WIT + UTC), `.zona dunia`, `.zona <kota|negara|IANA|offset>` (mis. `.zona Tokyo`, `.zona +8`, `.zona new york`)
+  - Lokasi: `src/lib/timezone.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: statis + `Intl` lokal (alias kota/negara, `Etc/GMT` untuk offset), tanpa jaringan
+  - Test: `test/unit/timezone.test.js` (6 test)
 - [x] **Formulir pendaftaran via chat / wizard (`.form`)** — #63 di katalog
   - Command: `.form buat <judul> | <tanya 1> | <tanya 2>`, `.form isi`, `.form batal`, `.form lihat|buka|tutup|hasil|hapus` (alias `.formulir`)
   - Lokasi: `src/lib/groups.js` (`sanitizeForm`), `src/lib/forms.js` (wizard sesi 5 menit), `src/commands/group.js`, hook di `src/handler.js`
@@ -62,12 +68,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Zona waktu & waktu dunia (`.zona`, #68)
 - [ ] Kalender Hijriah/Jawa/weton + libur nasional (#26)
 
 ## Status verifikasi
 
-- `npm test`: 507/507 lulus (1 Jan 2027)
+- `npm test`: 513/513 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan)
