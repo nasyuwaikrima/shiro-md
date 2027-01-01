@@ -149,6 +149,12 @@ import {
   checkSoalAnswer,
 } from '../lib/soal.js';
 import {
+  TESAURUS,
+  cariTesaurus,
+  saranTesaurus,
+  formatTesaurus,
+} from '../lib/tesaurus.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -1209,6 +1215,46 @@ export async function handle(ctx) {
         );
       }
       return startSoal(args[0], args[1]);
+    }
+
+    // ================= KAMUS SINONIM & ANTONIM =================
+    case 'sinonim':
+    case 'antonim':
+    case 'tesaurus': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kamus sinonim & antonim khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const kata = text.trim();
+      if (!kata) {
+        return reply(
+          'Format:\n' +
+            '◉ .sinonim <kata> — cari sinonim\n' +
+            '◉ .antonim <kata> — cari antonim\n' +
+            '◉ .tesaurus <kata> — sinonim + antonim\n' +
+            `Bank lokal: ${TESAURUS.length} kata`,
+        );
+      }
+      if (kata.length > 40) {
+        return reply('Kata kunci maksimal 40 karakter.');
+      }
+      const entry = cariTesaurus(kata);
+      if (!entry) {
+        const saran = saranTesaurus(kata, 5);
+        return reply(
+          `Kata "${kata}" tidak ada di bank tesaurus.\n` +
+            (saran.length ? `Coba: ${saran.join(', ')}` : 'Coba kata lain.'),
+        );
+      }
+      const fokus = command === 'sinonim' ? 'sinonim' : command === 'antonim' ? 'antonim' : 'semua';
+      const cocokText = entry.cocok === 'kata' ? '' : ` (ditemukan via ${entry.cocok} "${kata}")`;
+      return reply(
+        `${formatTesaurus(entry, { fokus })}${cocokText}\n\n` +
+          `_Bank lokal — cek KBBI untuk makna lengkap._`,
+      );
     }
 
     // ================= RINGKASAN TEKS =================
