@@ -24,6 +24,7 @@ import { sweepGroups } from './lib/groups.js';
 import { sweepGuardian, guardianActive } from './lib/guardian.js';
 import { handleJoinRequest, sweepEntrySecurity } from './lib/entry-security.js';
 import { sweepAnalytics } from './lib/analytics-store.js';
+import { sweepChatStats } from './lib/chat-stats.js';
 import { runDue as runDueAutomations } from './lib/automation.js';
 import { sweepIdempotency } from './lib/idempotency.js';
 import {
@@ -196,6 +197,7 @@ const sweeper = setInterval(() => {
   sweepGuardian();
   sweepEntrySecurity();
   sweepAnalytics();
+  sweepChatStats();
   sweepIdempotency();
   sweepSubscriptions();
   // M15: reminder langganan ditunda (bukan dibuang) saat user di jam

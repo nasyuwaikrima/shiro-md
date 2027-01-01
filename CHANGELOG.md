@@ -6,6 +6,10 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Statistik chat grup (`.statistik`)**: admin grup premium melihat total
+  pesan, member aktif, jam tersibuk (WIB), top pengirim, dan kata populer
+  untuk 1–30 hari terakhir. Data lokal di `data/chat-stats.json` tanpa
+  menyimpan isi pesan, retensi 30 hari.
 - **Absensi event via kode (`.absen`, `.hadir`)**: admin grup premium
   membuka sesi `.absen buka <kode> <durasi> <judul>`; member hadir lewat
   `.absen hadir <kode>` atau `.hadir <kode>`. Rekap `.absen rekap`, tutup
