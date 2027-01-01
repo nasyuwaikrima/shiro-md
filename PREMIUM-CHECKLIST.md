@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Cek ejaan & kata baku (`.ejaan`, `.baku`)** — #95 di katalog (alternatif bank tanam EYD, tanpa scrape)
+  - Command: `.ejaan <teks>`, reply pesan lalu `.ejaan`; alias `.baku`; batas 1000 karakter
+  - Lokasi: `src/lib/ejaan.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: bank tanam 60+ pasangan nonbaku → baku (apotik, resiko, ijin, dimana, kerjasama, dst); deteksi kata tunggal & gabungan dua kata; perbaikan mempertahankan huruf kapital awal; disclaimer KBBI
+  - Test: `test/unit/ejaan.test.js` (5 test)
 - [x] **Kamus sinonim & antonim (`.sinonim`, `.antonim`, `.tesaurus`)** — #56 di katalog (alternatif bank tanam, tanpa scrape KBBI)
   - Command: `.sinonim <kata>`, `.antonim <kata>`, `.tesaurus <kata>`; batas 40 karakter
   - Lokasi: `src/lib/tesaurus.js`, `src/commands/utility.js`
@@ -194,11 +200,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Cek ejaan & kata baku lokal (#95 — alternatif bank tanam EYD)
+- [ ] Dongeng anak data tanam (#99)
 
 ## Status verifikasi
 
-- `npm test`: 646/646 lulus (1 Jan 2027)
+- `npm test`: 651/651 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -209,4 +215,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #155 (kamus peribahasa), #156 (nama bayi), #157 (kalori/TDEE),
   #158 (air & tidur), #159 (tekanan darah), #160 (subur & kehamilan),
   #161 (imunisasi anak), #162 (sains anak), #163 (pomodoro & stopwatch),
-  #164 (hijaiyah), #165 (bank soal), #166 (tesaurus)
+  #164 (hijaiyah), #165 (bank soal), #166 (tesaurus), #167 (ejaan baku)
