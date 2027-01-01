@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Kamus peribahasa & ungkapan (`.peribahasa`, `.pepatah`, `.ungkapan`)**:
+  kamus lokal berisi peribahasa dan ungkapan beserta artinya. `.peribahasa`
+  menampilkan peribahasa harian (WIB), `.peribahasa acak [peribahasa|ungkapan]`,
+  `.peribahasa <kata kunci>` mencari di teks maupun arti, `.peribahasa list
+  [halaman]` membuka daftar. Alias `.pepatah` dan `.ungkapan`.
 - **Generator pantun & puisi lokal (`.pantun`, `.puisi`)**: pengguna
   premium mendapat pantun 4 baris dengan rima sampiran-isi yang cocok
   dari 6 tema (cinta, persahabatan, sekolah, alam, lucu, nasihat) plus

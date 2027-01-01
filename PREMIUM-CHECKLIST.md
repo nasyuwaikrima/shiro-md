@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Kamus peribahasa & ungkapan (`.peribahasa`, `.pepatah`, `.ungkapan`)** — #103 di katalog
+  - Command: `.peribahasa` (harian WIB), `.peribahasa harian`, `.peribahasa acak [peribahasa|ungkapan]`, `.peribahasa <kata kunci>`, `.peribahasa list [halaman]`, `.peribahasa bantuan`; alias `.pepatah`, `.ungkapan`
+  - Lokasi: `src/lib/peribahasa.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: data tanam 64 entri (50 peribahasa + 14 ungkapan) dengan arti; cari teks/arti multi-kata; harian deterministik tanggal WIB; daftar 8 entri/halaman; tanpa jaringan
+  - Test: `test/unit/peribahasa.test.js` (8 test)
 - [x] **Generator pantun & puisi lokal (`.pantun`, `.puisi`)** — #98 di katalog
   - Command: `.pantun [tema] [1-5]`, `.pantun acak [1-5]`, `.pantun list`, `.pantun bantuan`, `.pantun puisi [tema]`, `.puisi [tema]`, `.puisi list`; alias `.sajak`
   - Lokasi: `src/lib/pantun.js`, `src/commands/utility.js`
@@ -122,15 +128,16 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Kamus peribahasa & ungkapan lokal (#103)
+- [ ] Generator nama bayi + arti lokal (#104)
 
 ## Status verifikasi
 
-- `npm test`: 575/575 lulus (1 Jan 2027)
+- `npm test`: 583/583 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
   #141 (absensi), #142 (statistik chat), #143 (word cloud), #144 (formulir),
   #145 (zona waktu), #146 (kalender), #147 (quote harian), #148 (primbon),
   #149 (shared blacklist), #150 (tools teks), #151 (trivia & fakta),
-  #152 (aksara Jawa/Sunda), #153 (ringkasan teks), #154 (pantun & puisi)
+  #152 (aksara Jawa/Sunda), #153 (ringkasan teks), #154 (pantun & puisi),
+  #155 (kamus peribahasa)
