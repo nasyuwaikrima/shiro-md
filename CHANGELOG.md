@@ -6,6 +6,10 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Kamus sinonim & antonim (`.sinonim`, `.antonim`, `.tesaurus`)**: bank
+  lokal 40 kata umum beserta sinonim, antonim, dan contoh kalimat.
+  Pencarian cocok lewat kata, sinonim, atau antonim; kalau tidak ada,
+  bot menyarankan kata lain di bank. Tanpa jaringan.
 - **Bank soal latihan sekolah (`.soal`, `.latihan`)**: 28 soal pilihan
   ganda data tanam untuk SD/SMP/SMA per mapel (matematika, IPA, IPS,
   bahasa) dengan kunci dan penjelasan. `.soal <jenjang> [mapel]` mulai

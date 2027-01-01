@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Kamus sinonim & antonim (`.sinonim`, `.antonim`, `.tesaurus`)** — #56 di katalog (alternatif bank tanam, tanpa scrape KBBI)
+  - Command: `.sinonim <kata>`, `.antonim <kata>`, `.tesaurus <kata>`; batas 40 karakter
+  - Lokasi: `src/lib/tesaurus.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: bank tanam 40 kata umum (sinonim + antonim + contoh); pencarian lewat kata, sinonim, atau antonim; saran kata huruf-awal sama saat tidak ditemukan; disclaimer cek KBBI
+  - Test: `test/unit/tesaurus.test.js` (6 test)
 - [x] **Bank soal latihan sekolah (`.soal`, `.latihan`)** — #96 di katalog
   - Command: `.soal`, `.soal <jenjang> [mapel]`, `.soal jawab <A-D|teks>`, `.soal batal`, `.soal list`, `.soal bantuan`; alias `.latihan`
   - Lokasi: `src/lib/soal.js`, `src/commands/utility.js`
@@ -188,11 +194,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Kamus sinonim/antonim lokal (#56 — KBBI scrape; alternatif bank tanam)
+- [ ] Cek ejaan & kata baku lokal (#95 — alternatif bank tanam EYD)
 
 ## Status verifikasi
 
-- `npm test`: 640/640 lulus (1 Jan 2027)
+- `npm test`: 646/646 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -203,4 +209,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #155 (kamus peribahasa), #156 (nama bayi), #157 (kalori/TDEE),
   #158 (air & tidur), #159 (tekanan darah), #160 (subur & kehamilan),
   #161 (imunisasi anak), #162 (sains anak), #163 (pomodoro & stopwatch),
-  #164 (hijaiyah), #165 (bank soal)
+  #164 (hijaiyah), #165 (bank soal), #166 (tesaurus)
