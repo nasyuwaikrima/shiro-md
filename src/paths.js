@@ -37,5 +37,6 @@ export const TABUNGAN_DB = path.join(DATA_DIR, 'tabungan.json');
 export const REMINDERS_DB = path.join(DATA_DIR, 'reminders.json');
 export const MOOD_DB = path.join(DATA_DIR, 'mood.json');
 export const DOMPET_DB = path.join(DATA_DIR, 'dompet.json');
+export const UTANG_DB = path.join(DATA_DIR, 'utang.json');
 
 export const SESSION_DB = path.join(SESSION_DIR, 'shiro.db');

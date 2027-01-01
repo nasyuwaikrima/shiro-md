@@ -10,6 +10,24 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Pencatat utang/piutang (`.utang`, `.piutang`)** — #75 di katalog
+  - Command: `.utang tambah <jumlah> <nama> [tempo hari]`, `.utang lunas <id>`, `.utang hapus <id|semua>`, `.utang` (rekap); alias `.piutang`
+  - Lokasi: `src/lib/utang.js`, `src/paths.js` (`UTANG_DB`), `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: per pengguna di `data/utang.json` via JsonStore (aman restart); jenis utang/piutang, tempo 0-3650 hari, maks 30 aktif; rekap total + deteksi jatuh tempo
+  - Test: `test/unit/utang-fidyah.test.js` (7 test gabungan fidyah/puasa)
+- [x] **Fidyah & qadha puasa (`.fidyah`, `.qadha`)** — #127 di katalog
+  - Command: `.fidyah <hari> [harga_beras_kg]`, `.qadha <hari>`
+  - Lokasi: `src/lib/fidyah-puasa.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: takaran beras 2,5 kg/hari, harga default 12.000/kg (bisa kustom 1.000-1 jt), total + alternatif uang; disclaimer fiqih umum
+  - Test: `test/unit/utang-fidyah.test.js`
+- [x] **Kalender puasa sunnah (`.puasa`)** — #128 di katalog
+  - Command: `.puasa [1-365 hari]` (default 60)
+  - Lokasi: `src/lib/fidyah-puasa.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: Hijriah Umm al-Qura via Intl — Ayyamul Bidh (13-15), Tarwiyah/Arafah (Dzulhijjah), Tasu'a/Asyura (Muharram), Senin/Kamis otomatis
+  - Test: `test/unit/utang-fidyah.test.js`
 - [x] **Label harga & barcode produk (`.barcode`, `.label`)** — #54 di katalog
   - Command: `.barcode <kode>`, `.label <nama> | <harga> | <kode> [| toko]`
   - Lokasi: `src/lib/label-harga.js`, `src/commands/utility.js`
@@ -350,11 +368,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Toolkit gambar lanjutan: memesan custom (tersisa katalog butuh jaringan/dep berat)
+- [ ] Markdown → HTML (#88 — opsional, `.md` sudah ada)
 
 ## Status verifikasi
 
-- `npm test`: 760/760 lulus (1 Jan 2027)
+- `npm test`: 767/767 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -372,4 +390,5 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #177 (ASCII art), #178 (PPh/PPN/THR), #179 (CSV), #180 (sitasi),
   #181 (tic-tac-toe), #182 (palet warna), #183 (tabungan), #184 (pengingat),
   #185 (mood tracker), #186 (dompet), #187 (napas), #188 (barcode/label),
-  #189 (CV PDF), #190 (charset), #191 (JSON↔YAML)
+  #189 (CV PDF), #190 (charset), #191 (JSON↔YAML), #192 (utang/piutang),
+  #193 (fidyah/qadha), #194 (puasa sunnah)

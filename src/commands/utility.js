@@ -274,6 +274,21 @@ import {
   jsonToYaml,
 } from '../lib/yaml-convert.js';
 import {
+  utangTambah,
+  utangList,
+  utangLunas,
+  utangHapus,
+  utangHapusSemua,
+  utangRekap,
+  formatUtang,
+} from '../lib/utang.js';
+import {
+  hitungFidyah,
+  infoQadha,
+  puasaSunnahMendatang,
+  formatPuasaSunnah,
+} from '../lib/fidyah-puasa.js';
+import {
   csvToJson,
   formatCsvResult,
 } from '../lib/csv-json.js';
@@ -2593,6 +2608,121 @@ export async function handle(ctx) {
         }
         const { yaml } = jsonToYaml(raw);
         return reply(`🔁 *JSON → YAML*\n\`\`\`\n${yaml.slice(0, 2000)}\n\`\`\``);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= UTANG & PIUTANG =================
+    case 'utang':
+    case 'piutang': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Pencatat utang & piutang khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'tambah') {
+          const jenis = command === 'piutang' ? 'piutang' : 'utang';
+          const jumlah = parseAngka(args[1]);
+          const sisa = args.slice(2);
+          let jatuhTempoHari = 30;
+          if (sisa.length && /^\d+$/.test(sisa.at(-1))) {
+            jatuhTempoHari = Number(sisa.at(-1));
+            sisa.pop();
+          }
+          const rec = utangTambah({
+            userId: id,
+            jenis,
+            nama: sisa.join(' '),
+            jumlah,
+            jatuhTempoHari,
+          });
+          return reply(
+            `🧾 *Catatan ${jenis} dibuat*\n` +
+              `◉ Pihak : ${rec.pihak}\n` +
+              `◉ Jumlah: Rp ${rec.jumlah.toLocaleString('id-ID')}\n` +
+              `◉ Tempo : ${rec.jatuhTempo} hari\n` +
+              `ID: \`${rec.id}\` · Tandai lunas: .utang lunas ${rec.id}`,
+          );
+        }
+        if (sub === 'lunas') {
+          const done = utangLunas(id, args[1] || '');
+          return reply(
+            done
+              ? `✅ Catatan \`${done.id}\` (${done.pihak} — Rp ${done.jumlah.toLocaleString('id-ID')}) ditandai lunas.`
+              : 'Catatan tidak ditemukan. Cek: .utang list',
+          );
+        }
+        if (sub === 'hapus') {
+          if ((args[1] || '').toLowerCase() === 'semua') {
+            return reply(
+              utangHapusSemua(id)
+                ? 'Semua catatan utang/piutang dihapus.'
+                : 'Belum ada catatan.',
+            );
+          }
+          return reply(
+            utangHapus(id, args[1] || '')
+              ? 'Catatan dihapus.'
+              : 'Catatan tidak ditemukan.',
+          );
+        }
+        return reply(formatUtang(utangRekap(id)));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= FIDYAH & QADHA PUASA =================
+    case 'fidyah':
+    case 'qadha': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalkulator fidyah & qadha khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const hari = args[0] || '';
+      const harga = args[1] || 12000;
+      try {
+        if (command === 'qadha') {
+          const q = infoQadha(parseAngka(hari));
+          return reply(`🕌 *Qadha Puasa*\n${q.pesan}\n\n_Edukasi fiqih umum — rujuk ustadz untuk kasus khusus._`);
+        }
+        const f = hitungFidyah(parseAngka(hari), { hargaBerasKg: parseAngka(harga) });
+        return reply(
+          `🕌 *Fidyah Puasa*\n` +
+            `◉ Hari puasa    : ${f.hariPuasa}\n` +
+            `◉ Takaran beras : 2,5 kg/hari (${f.berasKg} kg total)\n` +
+            `◉ Harga beras   : Rp ${f.hargaBerasKg.toLocaleString('id-ID')}/kg\n` +
+            `◉ Fidyah (beras): Rp ${f.total.toLocaleString('id-ID')}\n` +
+            `◉ Alternatif uang: Rp ${f.alternatifUang.toLocaleString('id-ID')}\n\n` +
+            '_Edukasi fiqih umum — takaran/pendapat berbeda, rujuk ustadz._',
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= KALENDER PUASA SUNNAH =================
+    case 'puasa': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalender puasa sunnah khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const hari = args[0] || 60;
+      try {
+        const hasil = puasaSunnahMendatang({ hari: parseAngka(hari) });
+        return reply(formatPuasaSunnah(hasil));
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }
