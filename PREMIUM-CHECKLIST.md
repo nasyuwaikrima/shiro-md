@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Gambar ke ASCII art (`.ascii`)** — #154 di katalog
+  - Command: kirim/quote gambar lalu `.ascii [lebar 16-100]`, `.ascii invert`; bantuan `.ascii bantuan`
+  - Lokasi: `src/lib/ascii-art.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: sharp grayscale + resize inside, mapping 10 karakter gelap→terang (`@#%*+=-:. `), invert opsional; hasil dikirim sebagai blok monospace
+  - Test: `test/unit/ascii-art.test.js` (4 test)
 - [x] **Dzikir/tasbih counter (`.dzikir`, `.tasbih`)** — #129 di katalog
   - Command: `.dzikir` (tambah 1), `.dzikir <n>`, `.dzikir mulai [target 1-1000] [zikir]`, `.dzikir kurang [n]`, `.dzikir reset`, `.dzikir status`; alias `.tasbih`
   - Lokasi: `src/lib/dzikir.js`, `src/paths.js` (`DZIKIR_DB`), `src/commands/utility.js`
@@ -260,11 +266,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Gambar ke ASCII art (#154)
+- [ ] PPh/PPN/THR prorata (#80)
 
 ## Status verifikasi
 
-- `npm test`: 705/705 lulus (1 Jan 2027)
+- `npm test`: 709/709 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -278,4 +284,5 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #164 (hijaiyah), #165 (bank soal), #166 (tesaurus), #167 (ejaan baku),
   #168 (dongeng anak), #169 (materi pelajaran), #170 (word counter),
   #171 (toolkit PDF), #172 (toolkit gambar), #173 (splitbill/hpp/investasi),
-  #174 (rundown & surat), #175 (kartu generator), #176 (dzikir counter)
+  #174 (rundown & surat), #175 (kartu generator), #176 (dzikir counter),
+  #177 (ASCII art)

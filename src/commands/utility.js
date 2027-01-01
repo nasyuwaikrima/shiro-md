@@ -213,6 +213,11 @@ import {
   formatDzikir,
 } from '../lib/dzikir.js';
 import {
+  ASCII_WIDTH_DEFAULT,
+  ASCII_WIDTH_MAX,
+  gambarKeAscii,
+} from '../lib/ascii-art.js';
+import {
   PDF_CACHE_MAX,
   PDF_SPLIT_MAX_PAGES,
   cachePdf,
@@ -1898,6 +1903,42 @@ export async function handle(ctx) {
             `◉ .dzikir mulai [target 1-${DZIKIR_TARGET_MAX}] [zikir] — sesi baru\n` +
             '◉ .dzikir kurang [n] · .dzikir reset · .dzikir status\n' +
             'Alias: .tasbih',
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= GAMBAR KE ASCII ART =================
+    case 'ascii': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Gambar ke ASCII art khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'bantuan' || sub === 'help' || (!sub && !mime)) {
+        return reply(
+          'Format:\n' +
+            `◉ Kirim/quote gambar lalu .ascii [lebar 16-${ASCII_WIDTH_MAX}]\n` +
+            '◉ .ascii invert — balik gelap/terang\n' +
+            `Default lebar ${ASCII_WIDTH_DEFAULT} kolom`,
+        );
+      }
+      if (!mime || !/^image\//.test(mime)) {
+        return reply('Kirim/quote gambar dulu, lalu ketik .ascii.');
+      }
+      try {
+        const invert = sub === 'invert';
+        const width = invert || /^\d+$/.test(sub) ? sub : args[1];
+        const teks = await gambarKeAscii(await downloadMedia(sock, quoted), {
+          width,
+          invert,
+        });
+        return reply(
+          `🖥️ *ASCII Art*\n\`\`\`\n${teks}\n\`\`\`\n_Dark mode tampil lebih jelas._`,
         );
       } catch (err) {
         return reply(`❌ ${err.message}`);

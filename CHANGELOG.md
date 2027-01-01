@@ -6,6 +6,9 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Gambar ke ASCII art (`.ascii`)**: konversi gambar jadi teks ASCII
+  via sharp — grayscale, lebar 16-100 kolom (default 48), mode invert
+  untuk membalik gelap/terang. Kirim/quote gambar lalu `.ascii [lebar]`.
 - **Dzikir/tasbih counter (`.dzikir`, `.tasbih`)**: hitungan per pengguna
   tersimpan di data/dzikir.json (aman restart). `.dzikir` tambah 1,
   `.dzikir 10` tambah 10, `.dzikir mulai [target 1-1000] [zikir]`,
