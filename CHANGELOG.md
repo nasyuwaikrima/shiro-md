@@ -6,6 +6,35 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Wave 4 katalog premium — 56 fitur lokal baru** (PR #191):
+  Media visual: feed IG (`.feed` #277), banner grup (`.banner` #278),
+  pola batik (`.batik` #279), logo inisial (`.logo` #283), sertifikat
+  batch (`.sertifikatbatch` #284). Game grup: tebak kata daerah
+  (`.bahasa` #285), tebak hewan (`.hewan` #286), liga musiman
+  (`.liga` #288), streak harian (`.streak` #289), papan skor
+  (`.skor` #290), catur mate-in-1 (`.catur` #291), duel kuis
+  (`.duel` #292). Devkit 2: transposer chord (`.transpose` #280),
+  SRT (`.srt` #282), JSON Schema (`.jschema` #293), regex lib
+  (`.regex` #294), SQL formatter (`.sql` #295), user-agent (`.ua`
+  #296), kontras WCAG (`.kontras` #297), dummy data (`.dummy` #298),
+  grafik ASCII (`.grafik` #299), mock API (`.mock` #300). UMKM
+  keuangan: pajak saham (`.sahamtax` #311), polis & klaim (`.polis`
+  #312), cek pinjol (`.pinjol` #314), kartu kredit (`.kartuku` #315),
+  CRM (`.crm` #319), loyalitas (`.loyal` #320), komisi (`.komisi`
+  #321). UMKM operasional: deskripsi produk (`.deskripsi` #316),
+  ongkir volumetrik (`.ongkir` #317), komplain (`.komplain` #318),
+  kontrak freelance (`.kontrak` #322), surat jalan (`.suratjalan`
+  #323), checklist bazar (`.bazar` #324), promo Ramadan (`.ramadan`
+  #325), bundling (`.bundling` #326), retur (`.retur` #327).
+  Organisasi: pitch deck (`.pitch` #328), SWOT (`.swot` #329), buku
+  kas (`.kas` #330), formulir PDF (`.formulirpdf` #333), notulen
+  (`.notulen` #334), tugas tim (`.tugas` #335), prioritas
+  (`.prioritas` #336), LPJ (`.lpj` #337). Administrasi: surat kuasa
+  (`.kuasa` #331), izin sekolah (`.izinsekolah` #332), nomor surat
+  (`.nosurat` #338), arsip (`.arsip` #339), resign (`.resign` #340),
+  daftar hadir PDF (`.hadirpdf` #341), berita acara (`.beritaacara`
+  #341), klasifikasi (`.klasifikasi` #342), invoice (`.inv` #343),
+  memo (`.memo` #344), perjalanan dinas (`.dinas` #345).
 - **Wave 3 katalog premium — 57 fitur lokal baru** (PR #190):
   UMKM: profit reseller (`.reseller` #233), langganan (`.langganan`
   #234), caption promo (`.caption` #235), nama usaha (`.namausaha`
