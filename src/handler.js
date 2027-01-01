@@ -36,6 +36,7 @@ import {
   isSharedBlacklistEnabled,
 } from './lib/groups.js';
 import { getSharedBan } from './lib/shared-blacklist.js';
+import { cachePdf } from './lib/pdf-tool.js';
 import { hasEntitlement } from './lib/subscription.js';
 import { isQuietHours, resolveGroupOrg } from './lib/organization.js';
 import { can as canPermission } from './lib/permissions.js';
@@ -551,6 +552,24 @@ export default async function handler(sock, m) {
       isCmd && (prefix !== '' || isKnownCommand(command) ||
         plugins.some((p) => pluginMatches(p, command)));
     if (isRealCommand && isGroup && guardianActive(m.chat)) recordCommand(m.chat);
+
+    // ---- Toolkit PDF: dokumen application/pdf tanpa command dicache
+    // per chat untuk .pdf merge — hanya pengguna premium, maks 5 file. ----
+    if (!isRealCommand && isPremium && mime && /pdf/i.test(mime)) {
+      try {
+        const media = await sock.downloadMediaMessage(quoted, 'buffer', {});
+        const saved = await cachePdf(m.chat, {
+          name: (quoted.msg || quoted).fileName || `dokumen-${Date.now()}.pdf`,
+          buffer: media,
+        });
+        await reply(
+          `📎 PDF *${saved.name}* (${saved.pages} halaman) tersimpan untuk merge — ` +
+            `${saved.count}/${saved.max}. Gabung: .pdf merge`,
+        ).catch(() => {});
+      } catch {
+        // Bukan PDF valid / gagal unduh — abaikan tanpa balasan.
+      }
+    }
 
     // ---- FAQ auto-reply (grup premium) ----
     if (isGroup && !isRealCommand) {

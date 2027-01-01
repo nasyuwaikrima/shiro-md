@@ -30,6 +30,7 @@
     "form-data": "^4.0.7",
     "link-preview-js": "^4.0.4",
     "moment-timezone": "^0.6.6",
+    "pdf-lib": "^1.17.1",
     "pino": "^10.4.0",
     "sharp": "^0.35.6",
     "yt-search": "^2.13.1"
