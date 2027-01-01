@@ -25,6 +25,14 @@ import {
   WIB_ZONE,
 } from '../lib/timezone.js';
 import {
+  parseDateInput,
+  dateInfo,
+  todayInJakarta,
+  holidaysForYear,
+  availableHolidayYears,
+  hitungUmur,
+} from '../lib/calendar-id.js';
+import {
   addReminder,
   listReminders,
   cancelReminder,
@@ -451,6 +459,121 @@ export async function handle(ctx) {
           (saran.length ? `\nMungkin maksudmu: ${saran.join(', ')}` : '') +
           '\nContoh: .zona Tokyo · .zona New York · .zona London · .zona +8 · .zona Asia/Jakarta',
       );
+    }
+
+    // ================= KALENDER =================
+    case 'kalender':
+    case 'tanggal':
+    case 'weton':
+    case 'hijriah':
+    case 'libur':
+    case 'umur': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalender Hijriah/Jawa, weton, libur nasional, dan hitung umur khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const today = todayInJakarta(Date.now());
+      let mode = 'tanggal';
+      let rest = args.slice();
+      if (command === 'libur' || command === 'liburnasional') {
+        mode = 'libur';
+      } else if (command === 'umur') {
+        mode = 'umur';
+      } else if (command === 'weton') {
+        mode = 'weton';
+      } else {
+        const first = (rest[0] || '').toLowerCase();
+        if (first === 'libur' || first === 'libur-nasional') {
+          mode = 'libur';
+          rest = rest.slice(1);
+        } else if (first === 'umur' || first === 'usia') {
+          mode = 'umur';
+          rest = rest.slice(1);
+        } else if (first === 'weton') {
+          mode = 'weton';
+          rest = rest.slice(1);
+        }
+      }
+
+      if (mode === 'libur') {
+        const year = rest.length ? Number(rest[0]) : today.year;
+        if (!Number.isInteger(year) || year < 1900 || year > 2100) {
+          return reply('Format: .kalender libur [tahun]\nContoh: .kalender libur 2027');
+        }
+        const list = holidaysForYear(year);
+        if (!list.length) {
+          return reply(
+            `Data libur nasional ${year} belum tersedia (data tersimpan: ${availableHolidayYears().join(', ')}).\n` +
+              'Perbarui data tanam saat SKB tahunan terbit.',
+          );
+        }
+        const rows = list.map((h) => {
+          const parts = { year, month: h.month, day: h.day };
+          const wd = new Intl.DateTimeFormat('id-ID', {
+            weekday: 'short',
+            timeZone: 'UTC',
+          }).format(new Date(Date.UTC(year, h.month - 1, h.day, 12)));
+          return `◉ ${h.day} ${new Intl.DateTimeFormat('id-ID', {
+            month: 'short',
+            timeZone: 'UTC',
+          }).format(new Date(Date.UTC(year, h.month - 1, h.day, 12)))} (${wd}) — ${h.name}`;
+        });
+        return reply(
+          `📆 *Libur Nasional ${year}*\n${rows.join('\n')}\n\n` +
+            'Data tanam lokal — konfirmasi SKB resmi untuk cuti bersama.',
+        );
+      }
+
+      if (mode === 'umur') {
+        const q = rest.join(' ').trim();
+        if (!q) {
+          return reply(
+            'Format: .kalender umur <tanggal lahir>\nContoh: .kalender umur 17-08-1945',
+          );
+        }
+        const birth = parseDateInput(q);
+        if (!birth) {
+          return reply(
+            'Tanggal tidak valid. Format: DD-MM-YYYY atau YYYY-MM-DD (contoh: .kalender umur 17-08-1945).',
+          );
+        }
+        const res = hitungUmur(birth, today);
+        if (!res) return reply('Tanggal lahir tidak boleh di masa depan.');
+        const bInfo = dateInfo(birth);
+        const nextText = res.daysUntil === 0 ? 'hari ini 🎂' : `${res.daysUntil} hari lagi`;
+        return reply(
+          '🎂 *Hitung Umur*\n' +
+            `◉ Lahir   : ${bInfo.gregorian.text}\n` +
+            `◉ Weton   : ${bInfo.weton.weton} (neptu ${bInfo.weton.neptu})\n` +
+            `◉ Usia    : ${res.years} tahun ${res.months} bulan ${res.days} hari\n` +
+            `◉ Total   : ${res.totalDays.toLocaleString('id-ID')} hari\n` +
+            `◉ Ultah berikutnya: ${res.nextInfo.gregorian.text} (${nextText})`,
+        );
+      }
+
+      const q = rest.join(' ').trim();
+      const parts = q ? parseDateInput(q) : today;
+      if (!parts) {
+        return reply(
+          'Tanggal tidak valid. Format: DD-MM-YYYY atau YYYY-MM-DD (contoh: .kalender 17-08-1945).',
+        );
+      }
+      const info = dateInfo(parts);
+      const lines = [
+        `📅 *${info.gregorian.text}*`,
+        `◉ Masehi : ${info.date.day}-${String(info.date.month).padStart(2, '0')}-${info.date.year}`,
+        `◉ Hijriah: ${info.hijri.day} ${info.hijri.monthName} ${info.hijri.year} H`,
+        `◉ Jawa   : ${info.javanese.day} ${info.javanese.monthName} ${info.javanese.year} AJ`,
+        `◉ Weton  : ${info.weton.weton} (neptu ${info.weton.neptu})`,
+      ];
+      if (info.holiday) lines.push(`🎉 Libur : ${info.holiday.name}`);
+      if (!q) {
+        lines.push('', 'Ketik .kalender <tanggal> · .kalender libur [tahun] · .kalender umur <tanggal>');
+      }
+      return reply(lines.join('\n'));
     }
 
     // ================= CUACA =================
