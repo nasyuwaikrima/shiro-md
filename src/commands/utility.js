@@ -107,6 +107,7 @@ import {
   kebutuhanAir,
   kebutuhanTidur,
 } from '../lib/air-tidur.js';
+import { klasifikasiTekanan } from '../lib/tekanan-darah.js';
 import {
   formatJson,
   diffLines,
@@ -732,6 +733,37 @@ export async function handle(ctx) {
             'Jeda minum tiap 1-2 jam; tambah saat panas atau olahraga.\n' +
             '_Edukasi ringan, bukan saran medis._',
         );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= KATEGORI TEKANAN DARAH =================
+    case 'tensi':
+    case 'tekanandarah': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kategori tekanan darah khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      if (!args[0]) {
+        return reply('Format: .tensi <sistolik>/<diastolik> [nadi]\nContoh: .tensi 120/80 · .tensi 135/85 72');
+      }
+      const bagian = args[0].split('/');
+      const nadi = args[1] !== undefined ? parseAngka(args[1]) : null;
+      try {
+        const t = klasifikasiTekanan(parseAngka(bagian[0]), parseAngka(bagian[1]), { pulse: nadi });
+        const lines = [
+          '🩺 *Tekanan Darah*',
+          `◉ Bacaan  : ${t.systolic}/${t.diastolic} mmHg`,
+          `◉ Kategori: ${t.emoji} ${t.label}`,
+          `◉ Catatan : ${t.note}`,
+        ];
+        if (t.pulse !== null) lines.push(`◉ Nadi    : ${t.pulse} bpm`);
+        lines.push('', '_Edukasi umum, bukan diagnosis. Bila keluhan berlanjut, periksa ke tenaga medis._');
+        return reply(lines.join('\n'));
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }
