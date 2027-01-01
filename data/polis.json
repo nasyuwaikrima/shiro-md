@@ -1,0 +1,194 @@
+{
+  "polis:628100@s.whatsapp.net": [
+    {
+      "ref": "pl-888aa",
+      "jenis": "kesehatan",
+      "premi": 350000,
+      "tagihHari": 15,
+      "perusahaan": "Prudential",
+      "klaim": [
+        {
+          "ref": "kl-7a957",
+          "jumlah": 2000000,
+          "kronologi": "dirawat",
+          "status": "diajukan",
+          "dibuat": "2027-01-01",
+          "ts": 1798811369468
+        }
+      ],
+      "dibuat": "2027-01-01",
+      "ts": 1798811369467
+    },
+    {
+      "ref": "pl-c2cdf",
+      "jenis": "kesehatan",
+      "premi": 350000,
+      "tagihHari": 15,
+      "perusahaan": "Prudential",
+      "klaim": [
+        {
+          "ref": "kl-78326",
+          "jumlah": 2000000,
+          "kronologi": "dirawat",
+          "status": "diajukan",
+          "dibuat": "2027-01-01",
+          "ts": 1798811469546
+        }
+      ],
+      "dibuat": "2027-01-01",
+      "ts": 1798811469545
+    },
+    {
+      "ref": "pl-6cf21",
+      "jenis": "kesehatan",
+      "premi": 350000,
+      "tagihHari": 15,
+      "perusahaan": "Prudential",
+      "klaim": [
+        {
+          "ref": "kl-0494a",
+          "jumlah": 2000000,
+          "kronologi": "dirawat",
+          "status": "diajukan",
+          "dibuat": "2027-01-01",
+          "ts": 1798811570014
+        }
+      ],
+      "dibuat": "2027-01-01",
+      "ts": 1798811570013
+    },
+    {
+      "ref": "pl-885c9",
+      "jenis": "kesehatan",
+      "premi": 350000,
+      "tagihHari": 15,
+      "perusahaan": "Prudential",
+      "klaim": [
+        {
+          "ref": "kl-82053",
+          "jumlah": 2000000,
+          "kronologi": "dirawat",
+          "status": "diajukan",
+          "dibuat": "2027-01-01",
+          "ts": 1798811649909
+        }
+      ],
+      "dibuat": "2027-01-01",
+      "ts": 1798811649908
+    },
+    {
+      "ref": "pl-0fdcc",
+      "jenis": "kesehatan",
+      "premi": 350000,
+      "tagihHari": 15,
+      "perusahaan": "Prudential",
+      "klaim": [
+        {
+          "ref": "kl-69ea6",
+          "jumlah": 2000000,
+          "kronologi": "dirawat",
+          "status": "diajukan",
+          "dibuat": "2027-01-01",
+          "ts": 1798811736608
+        }
+      ],
+      "dibuat": "2027-01-01",
+      "ts": 1798811736607
+    },
+    {
+      "ref": "pl-b8f49",
+      "jenis": "kesehatan",
+      "premi": 350000,
+      "tagihHari": 15,
+      "perusahaan": "Prudential",
+      "klaim": [
+        {
+          "ref": "kl-4e8e0",
+          "jumlah": 2000000,
+          "kronologi": "dirawat",
+          "status": "diajukan",
+          "dibuat": "2027-01-01",
+          "ts": 1798811812448
+        }
+      ],
+      "dibuat": "2027-01-01",
+      "ts": 1798811812447
+    },
+    {
+      "ref": "pl-1cc11",
+      "jenis": "kesehatan",
+      "premi": 350000,
+      "tagihHari": 15,
+      "perusahaan": "Prudential",
+      "klaim": [
+        {
+          "ref": "kl-2016e",
+          "jumlah": 2000000,
+          "kronologi": "dirawat",
+          "status": "diajukan",
+          "dibuat": "2027-01-01",
+          "ts": 1798811890479
+        }
+      ],
+      "dibuat": "2027-01-01",
+      "ts": 1798811890478
+    },
+    {
+      "ref": "pl-0c6e7",
+      "jenis": "kesehatan",
+      "premi": 350000,
+      "tagihHari": 15,
+      "perusahaan": "Prudential",
+      "klaim": [
+        {
+          "ref": "kl-fd10f",
+          "jumlah": 2000000,
+          "kronologi": "dirawat",
+          "status": "diajukan",
+          "dibuat": "2027-01-01",
+          "ts": 1798811967233
+        }
+      ],
+      "dibuat": "2027-01-01",
+      "ts": 1798811967233
+    },
+    {
+      "ref": "pl-9a07d",
+      "jenis": "kesehatan",
+      "premi": 350000,
+      "tagihHari": 15,
+      "perusahaan": "Prudential",
+      "klaim": [
+        {
+          "ref": "kl-7a109",
+          "jumlah": 2000000,
+          "kronologi": "dirawat",
+          "status": "diajukan",
+          "dibuat": "2027-01-01",
+          "ts": 1798812043482
+        }
+      ],
+      "dibuat": "2027-01-01",
+      "ts": 1798812043481
+    },
+    {
+      "ref": "pl-4a585",
+      "jenis": "kesehatan",
+      "premi": 350000,
+      "tagihHari": 15,
+      "perusahaan": "Prudential",
+      "klaim": [
+        {
+          "ref": "kl-e7331",
+          "jumlah": 2000000,
+          "kronologi": "dirawat",
+          "status": "diajukan",
+          "dibuat": "2027-01-01",
+          "ts": 1798812123152
+        }
+      ],
+      "dibuat": "2027-01-01",
+      "ts": 1798812123150
+    }
+  ]
+}

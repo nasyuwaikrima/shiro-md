@@ -10,6 +10,31 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Wave 4 — 56 fitur katalog sekaligus (PR #191)** — semuanya lokal:
+  - Media visual (#277 #278 #279 #283 #284): `.feed`, `.banner`,
+    `.batik`, `.logo`, `.sertifikatbatch` — lib `visual2.js`
+  - Game grup (#285 #286 #288-#292): `.bahasa`, `.hewan`, `.liga`,
+    `.streak`, `.skor`, `.catur`, `.duel` — lib `games-more3.js`
+  - Devkit 2 (#280 #282 #293-#300): `.transpose`, `.srt`, `.jschema`,
+    `.regex`, `.sql`, `.ua`, `.kontras`, `.dummy`, `.grafik`, `.mock`
+    — lib `devkit2.js`
+  - UMKM keuangan (#311 #312 #314 #315 #319 #320 #321): `.sahamtax`,
+    `.polis`, `.pinjol`, `.kartuku`, `.crm`, `.loyal`, `.komisi` — lib
+    `umkm2.js` (4 DB baru)
+  - UMKM operasional (#316-#318 #322-#327): `.deskripsi`, `.ongkir`,
+    `.komplain`, `.kontrak`, `.suratjalan`, `.bazar`, `.ramadan`,
+    `.bundling`, `.retur` — lib `umkm3.js`
+  - Organisasi (#328-#330 #333-#337): `.pitch`, `.swot`, `.kas`,
+    `.formulirpdf`, `.notulen`, `.tugas`, `.prioritas`, `.lpj` — lib
+    `orgkerja.js` (`orgkerja.json`)
+  - Administrasi (#331 #332 #338-#345): `.kuasa`, `.izinsekolah`,
+    `.nosurat`, `.arsip`, `.resign`, `.hadirpdf`, `.beritaacara`,
+    `.klasifikasi`, `.inv`, `.memo`, `.dinas` — lib `administrasi.js`
+    (`administrasi.json`)
+  - Test: `visual2` + `visual2-commands`, `games-more3` +
+    `games3-commands`, `devkit2`, `umkm2` + `umkm23-commands`,
+    `umkm3`, `orgkerja` + `kerjakan-commands`, `administrasi` +
+    `administrasi-commands`
 - [x] **Wave 3 — 57 fitur katalog sekaligus (PR #190)** — semuanya lokal:
   - UMKM (#233-#244): `.reseller`, `.langganan`, `.caption`,
     `.namausaha`, `.katalogpdf`, `.posterdiskon`, `.cs`, `.konten`,
@@ -439,14 +464,14 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Wave 4+: sisanya pool lokal (±420 nomor) — scan per kluster
+- [ ] Wave 5+: sisanya pool lokal (±362 nomor) — scan per kluster
 - [ ] Butuh mesin eksternal (engine tidak tersedia di sandbox): OCR
   `tesseract.js` (#23), transkripsi `whisper.cpp` (#49), ffmpeg video
   (#147 #148)
 
 ## Status verifikasi
 
-- `npm test`: 1126/1126 lulus (1 Jan 2027)
+- `npm test`: 1227/1227 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
