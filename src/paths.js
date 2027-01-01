@@ -43,5 +43,8 @@ export const STOK_DB = path.join(DATA_DIR, 'stok.json');
 export const ORDERAN_DB = path.join(DATA_DIR, 'orderan.json');
 export const KUPON_DB = path.join(DATA_DIR, 'kupon.json');
 export const IURAN_DB = path.join(DATA_DIR, 'iuran.json');
+export const KOMUNITAS_DB = path.join(DATA_DIR, 'komunitas.json');
+export const DAPUR_DB = path.join(DATA_DIR, 'dapur.json');
+export const BELANJA_DB = path.join(DATA_DIR, 'belanja.json');
 
 export const SESSION_DB = path.join(SESSION_DIR, 'shiro.db');

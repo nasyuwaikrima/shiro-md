@@ -10,6 +10,26 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Wave 2 — 45 fitur katalog sekaligus (PR #189)** — semuanya lokal:
+  - Komunitas grup (#166 #172-#182): `.turnamen`, `.poin`, `.piket`,
+    `.tiket`, `.kartu`, `.referral`, `.welcome`, `.pasif`, `.export`,
+    `.backup`, `.aturan`, `.namagrup` — lib `komunitas.js`
+    (`komunitas.json`), gate grup premium
+  - Devkit (#184 #185 #186 #187 #188 #189 #190 #191 #192 #193 #194
+    #195 #197): `.urlenc`, `.urldec`, `.jwt`, `.cron`, `.http`, `.ts`,
+    `.uuid`, `.pw`, `.warna`, `.char`, `.entity`, `.minify`, `.commit`,
+    `.subnet`, `.readme` — lib `devkit.js`
+  - Rumah & dapur (#211-#220): `.dapur`, `.belanja`, `.meal`, `.masak`,
+    `.katering`, `.simpan`, `.tanam`, `.hama`, `.pakan`, `.akua` — lib
+    `rumah.js` (`dapur.json`, `belanja.json`)
+  - Game & hiburan (#162 #287 #495 #497 #167 #405): `.lagu`,
+    `.scatter`, `.bingo`, `.terkap`, `.pixel`, `.countdown` — lib
+    `games-more2.js`
+  - Harian (#199 #201 #208 #209 #210): `.kendaraan`, `.perjalanan`,
+    `.karbon`, `.listrik`, `.tagihan`, `.bbm` — lib `harian.js`
+  - Test: `komunitas` + `komunitas-commands`, `devkit` +
+    `devkit-commands`, `rumah` + `rumah-commands`, `games-more2` +
+    `games2-commands`, `harian` + `harian-commands`
 - [x] **Wave 1 — 40 fitur katalog sekaligus (PR #188)** — semuanya lokal,
   gate premium user (`utility.js`) atau grup premium (`group.js`):
   - Dokumen (#88 #89 #92 #53 #74): `.mdhtml`, `.suratl`, `.suratu`,
@@ -395,14 +415,14 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Wave 2: sisanya pool lokal (±522 nomor) — scan per kluster
+- [ ] Wave 3+: sisanya pool lokal (±477 nomor) — scan per kluster
 - [ ] Butuh mesin eksternal (engine tidak tersedia di sandbox): OCR
   `tesseract.js` (#23), transkripsi `whisper.cpp` (#49), ffmpeg video
   (#147 #148)
 
 ## Status verifikasi
 
-- `npm test`: 910/910 lulus (1 Jan 2027)
+- `npm test`: 1018/1018 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),

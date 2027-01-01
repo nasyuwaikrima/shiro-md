@@ -367,6 +367,95 @@ import {
   KUIS_TOPIK,
 } from '../lib/kuis.js';
 import {
+  pajakKendaraan,
+  simJadwal,
+  biayaPerjalanan,
+  karbonHitung,
+  listrikHitung,
+  airHitung,
+  bbmKonversi,
+  bandingkanKonsumsi,
+  formatPajakKendaraan,
+  formatSimJadwal,
+  formatPerjalanan,
+  formatKarbon,
+  formatListrik,
+  formatAir,
+  formatBbm,
+  formatBandingKonsumsi,
+} from '../lib/harian.js';
+import {
+  laguMulai,
+  laguAktif,
+  laguJawab,
+  laguBatal,
+  scatterMulai,
+  scatterJawab,
+  scatterStatus,
+  bingoMulai,
+  bingoCentang,
+  bingoCek,
+  bingoKartu,
+  pantunLanjut,
+  pantunCek,
+  pantunSkor,
+  pixelateGambar,
+  pixelateLevel,
+  countdownSet,
+  countdownList,
+  countdownHapus,
+} from '../lib/games-more2.js';
+import {
+  urlEncode,
+  urlDecode,
+  jwtDecode,
+  cronExplain,
+  httpStatus,
+  httpHeaderArti,
+  unixKonversi,
+  unixSekarang,
+  uuidBuat,
+  kekuatanPassword,
+  warnaKonversi,
+  charKode,
+  entityKeChar,
+  charKeEntity,
+  minifyCss,
+  minifyJs,
+  minifyHtml,
+  commitHelp,
+  commitValidasi,
+  commitSaran,
+  subnetInfo,
+  readmeDraft,
+} from '../lib/devkit.js';
+import {
+  dapurAdd,
+  dapurPakai,
+  dapurKedaluwarsa,
+  dapurList,
+  formatDapur,
+  belanjaAdd,
+  belanjaCek,
+  belanjaList,
+  belanjaClear,
+  formatBelanja,
+  mealPlan,
+  mealSimpan,
+  mealAktif,
+  mealTampil,
+  masakKonversi,
+  kateringHitung,
+  kateringMenu,
+  tipsSimpan,
+  tanamInfo,
+  jadwalTanam,
+  hamaInfo,
+  pakanHitung,
+  akuaInfo,
+  akuaCek,
+} from '../lib/rumah.js';
+import {
   csvToJson,
   formatCsvResult,
 } from '../lib/csv-json.js';
@@ -4659,6 +4748,770 @@ export async function handle(ctx) {
       try {
         if (!isi || isi === 'acak') return reply(formatDoa(doaAcak()));
         return reply(formatDoa(doaHarian(isi)));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= GAME & HIBURAN LAIN =================
+    case 'lagu': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Tebak lagu daerah khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const isi = (text || '').trim();
+      try {
+        if (!isi || isi === 'baru') {
+          const s = laguMulai(m.chat);
+          return reply(
+            `🎵 *Tebak Lagu Daerah* (1/${s.totalPetunjuk})\n${s.petunjuk}\n\nJawab: .lagu <judul>\nNyawa: ${'❤️'.repeat(s.nyawa)}`,
+          );
+        }
+        if (isi === 'batal') {
+          const b = laguBatal(m.chat);
+          return reply(b ? `Kuis dibatalkan. Lagunya: *${b.judul}* (${b.daerah})` : 'Tidak ada kuis aktif.');
+        }
+        const r = laguJawab(m.chat, isi);
+        if (r.benar) return reply(`🎉 *BENAR!*\n${r.judul} — ${r.daerah}\n\nLagu baru: .lagu`);
+        if (r.selesai) return reply(`💀 Nyawa habis.\nLagunya: *${r.judul}* (${r.daerah})\n\nBalas dendam: .lagu`);
+        return reply(`❌ Salah! Nyawa ${'❤️'.repeat(r.nyawa || 0)}\nPetunjuk ${r.petunjukKe}/3:\n${r.petunjuk}`);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'scatter': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Scattergories khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const isi = (text || '').trim();
+      try {
+        if (!isi || isi === 'baru') {
+          const s = scatterMulai(m.chat, { huruf: isi ? undefined : undefined });
+          return reply(
+            `🔤 *Scattergories — huruf ${s.huruf}*\n${s.kategori.map((k, i) => `${i + 1}. ${k}`).join('\n')}\n\nJawab: .scatter jawab <jwb1> | <jwb2> | <jwb3> | <jwb4> | <jwb5>`,
+          );
+        }
+        if (isi === 'status') return reply(scatterStatus(m.chat) || 'Tidak ada ronde. Mulai: .scatter');
+        if (isi.startsWith('jawab')) {
+          const jawaban = isi.replace(/^jawab\s*/i, '').split('|').map((s) => s.trim());
+          const r = scatterJawab(m.chat, jawaban);
+          const baris = r.hasil
+            .map((h, i) => `${i + 1}. ${h.valid ? '✅' : `❌ ${h.alasan}`} ${h.jawaban || '—'}`)
+            .join('\n');
+          return reply(`🔤 *Hasil*\n${baris}\nSkor: *${r.skor}*${r.selesai ? '\nSemua kategori terjawab — ronde selesai!' : ''}`);
+        }
+        return reply('Format: .scatter [baru] · .scatter jawab <a> | <b> | <c> | <d> | <e> · .scatter status');
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'bingo': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Bingo grup khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      const digitSaya = Number((ctx.sender || m.sender || '').replace(/[^0-9]/g, '').slice(-1)) || 0;
+      const nomorSaya = digitSaya === 0 ? 1 : digitSaya;
+      try {
+        if (!sub || ['3', '4', '5'].includes(sub)) {
+          const ukuran = sub ? /** @type {3 | 4 | 5} */ (Number(sub)) : 3;
+          bingoMulai(m.chat, { ukuran, pemain: [nomorSaya] });
+          return reply(
+            `🎱 *Bingo dimulai* (${sub || 3}×${sub || 3})\nKartumu:\n${bingoKartu(m.chat, nomorSaya)}\n\nCentang: .bingo centang <angka> · Cek: .bingo cek`,
+          );
+        }
+        if (sub === 'centang') {
+          const r = bingoCentang(m.chat, nomorSaya, parseAngka(args[1]) ?? 0);
+          return reply(r.ketemu ? `✔️ ${r.angka} tercentang.` : `✖️ ${r.angka} tidak ada di kartumu.`);
+        }
+        if (sub === 'cek') {
+          const r = bingoCek(m.chat, args[1] ? Number(args[1]) : nomorSaya);
+          if (r.bingo) {
+            return reply(`🎉 *BINGO!* Pemain ${r.nomor} menang!\nGaris: ${r.garis.map((g) => `${g.jenis} ${g.posisi.map((p) => p + 1).join(',')}`).join(' · ')}`);
+          }
+          return reply(`Belum bingo (pemain ${r.nomor}). Lanjut centang!`);
+        }
+        if (sub === 'kartu') return reply(bingoKartu(m.chat, args[1] ? Number(args[1]) : nomorSaya));
+        return reply('Format: .bingo [3|4|5] · .bingo centang <angka> · .bingo cek · .bingo kartu');
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'terkap': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Lanjutkan pantun khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const isi = (text || '').trim();
+      try {
+        if (!isi || isi === 'baru') {
+          const s = pantunLanjut(m.chat);
+          return reply(
+            `📜 *Lanjutkan pantun* (rima ${s.rima})\n${s.bait.join('\n')}\n_\`\`\`\n...\n\`\`\`_\n\nKirim baris ke-4: .terkap <bait>`,
+          );
+        }
+        if (isi === 'skor') return reply(`🏆 Skor terkap chat ini: *${pantunSkor(m.chat)}*`);
+        const r = pantunCek(m.chat, isi);
+        if (r.benar) return reply(`🎉 *Tepat!*\nSkor: ${r.skor}\n\n${r.pantunBaru ? `Pantun baru dikirim di atas — .terkap untuk lihat.` : 'Lanjut: .terkap'}`);
+        if (r.percobaan === 1) return reply(`❌ Belum tepat. Sisa ${r.sisa} kesempatan.`);
+        return reply(`💡 Jawabannya:\n${r.jawaban}\n\nSkor: ${pantunSkor(m.chat)} — pantun baru? .terkap`);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'pixel': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Pixelate gambar khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      if (!mime || !/^image\//.test(mime)) {
+        return reply('Kirim/quote gambar dengan caption .pixel [8-64]\nSemakin besar angka, semakin kasar pikselnya.');
+      }
+      try {
+        const level = args[0] ? pixelateLevel(parseAngka(args[0]) ?? 0) : 16;
+        const buffer = await pixelateGambar(await downloadMedia(sock, quoted), { level });
+        await sock.sendMessage(
+          m.chat,
+          { image: buffer, mimetype: 'image/png', caption: `🧩 Pixelate level ${level}`, contextInfo: styleContext() },
+          { quoted: m },
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+      return true;
+    }
+
+    case 'countdown': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Countdown event khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'set') {
+          const nama = args[1] || '';
+          const tanggal = args[2] || '';
+          const jam = args[3] || undefined;
+          const c = countdownSet(m.chat, nama, tanggal, jam);
+          return reply(`⏳ *${c.nama}*\n◉ ${c.tanggal}${c.jam ? ` ${c.jam}` : ''}\n◉ ${c.teks}`);
+        }
+        if (sub === 'hapus') {
+          const r = countdownHapus(m.chat, args[1] || '');
+          return reply(`🗑️ Countdown *${r.nama}* dihapus.`);
+        }
+        const list = countdownList(m.chat);
+        return reply(
+          list.length
+            ? `⏳ *Countdown aktif*\n${list.map((c, i) => `◉ ${i + 1}. ${c.nama} — ${c.teks} (${c.status})`).join('\n')}`
+            : 'Tidak ada countdown. Set: .countdown set <nama> <YYYY-MM-DD> [HH:mm]',
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= DEVKIT =================
+    case 'urlenc':
+    case 'urldec': {
+      const isi = (text || '').trim();
+      if (!isi) return reply(`Format: .${command} <teks>`);
+      try {
+        const hasil = command === 'urlenc' ? urlEncode(isi) : urlDecode(isi);
+        return reply(`🔗 *URL ${command === 'urlenc' ? 'Encode' : 'Decode'}*\n${hasil}`);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'jwt': {
+      const token = (text || '').trim();
+      if (!token) return reply('Format: .jwt <token>\n_Decode tanpa verifikasi tanda tangan._');
+      try {
+        const r = jwtDecode(token);
+        return reply(
+          `🔑 *JWT*\n◉ Header : ${JSON.stringify(r.header)}\n` +
+            `◉ Payload: ${JSON.stringify(r.payload)}\n` +
+            `◉ Kadaluarsa: ${r.sisaHari === null ? 'tidak ada' : `${r.sisaHari} hari lagi`}`,
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'cron': {
+      const expr = (text || '').trim();
+      if (!expr) return reply("Format: .cron <'*/5 * * * *'>\nContoh: .cron 0 8 * * 1");
+      try {
+        const r = cronExplain(expr);
+        return reply(`⏰ *Cron: \`${expr}\`*\n${r.deskripsi}\n\n5 jadwal berikut:\n${r.next5.map((n) => `◉ ${n}`).join('\n')}`);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'http': {
+      const isi = (text || '').trim();
+      if (!isi) return reply('Format: .http <kode 404> atau <nama-header>\nContoh: .http 404 · .http content-type');
+      try {
+        if (/^\d{3}$/.test(isi)) {
+          const r = httpStatus(isi);
+          return reply(`🌐 *HTTP ${r.kode} — ${r.arti}*\n◉ Kelas: ${r.kelas}\n◉ Tips: ${r.tips}`);
+        }
+        return reply(`🌐 *Header ${isi}*\n${httpHeaderArti(isi)}`);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'ts': {
+      const isi = (text || '').trim();
+      if (!isi) {
+        const s = unixSekarang();
+        return reply(`🕐 *Sekarang*\n◉ Unix: ${s.unixDetik}\n◉ WIB : ${s.wib}\n\nKonversi: .ts <unix 10/13 digit>`);
+      }
+      try {
+        const r = unixKonversi(isi);
+        return reply(`🕐 *Timestamp*\n◉ ISO  : ${r.iso}\n◉ WIB  : ${r.wib}\n◉ ${r.relatif}`);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'uuid': {
+      const v = (args[0] || 'v4').toLowerCase();
+      try {
+        return reply(`🆔 \`${uuidBuat(v)}\``);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'pw':
+    case 'password': {
+      const pw = (text || '').trim();
+      if (!pw) return reply('Format: .pw <password>\n_Kekuatan dicek lokal, tidak dikirim ke mana pun._');
+      const r = kekuatanPassword(pw);
+      const bar = '■'.repeat(r.skor) + '□'.repeat(4 - r.skor);
+      return reply(
+        `🔒 *Kekuatan: ${r.label}*\n[${bar}]\n${r.saran.length ? `\nSaran:\n${r.saran.map((s) => `◉ ${s}`).join('\n')}` : ''}`,
+      );
+    }
+
+    case 'warna': {
+      const isi = (text || '').trim();
+      if (!isi) return reply('Format: .warna <#ff0000 | merah | rgb(1,2,3) | hsl(120,50%,50%)>');
+      try {
+        const r = warnaKonversi(isi);
+        return reply(
+          `🎨 *${isi}*\n◉ HEX: ${r.hex}\n◉ RGB: rgb(${r.r}, ${r.g}, ${r.b})\n◉ HSL: hsl(${r.h}, ${r.s}%, ${r.l}%)${r.nama ? `\n◉ Nama: ${r.nama}` : ''}`,
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'char':
+    case 'entity': {
+      const isi = (text || '').trim();
+      if (!isi) return reply('Format: .char <satu karakter> · .entity <teks ber-entity>');
+      try {
+        if (command === 'char') {
+          const r = charKode([...isi][0]);
+          return reply(
+            `🔤 *${r.char}*\n◉ Unicode: ${r.unicode}\n◉ Desimal: ${r.decimal}${r.htmlEntity ? `\n◉ Entity : ${r.htmlEntity}` : ''}${r.nama ? `\n◉ Nama   : ${r.nama}` : ''}`,
+          );
+        }
+        return reply(`🔤 *Entity → teks*\n${entityKeChar(isi)}`);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'minify': {
+      const sub = (args[0] || '').toLowerCase();
+      const isi = args.slice(1).join(' ') || (quoted?.text ? String(quoted.text) : '');
+      if (!['css', 'js', 'html'].includes(sub) || !isi) {
+        return reply('Format: .minify <css|js|html> <teks>\nBisa juga reply pesan berisi kode.');
+      }
+      try {
+        const r = sub === 'css' ? minifyCss(isi) : sub === 'js' ? minifyJs(isi) : minifyHtml(isi);
+        return reply(
+          `📦 *Minify ${sub}*\n◉ Asli : ${r.asli.length} char\n◉ Mini : ${r.mini.length} char\n◉ Hemat: ${r.hematPersen}%\n\n\`\`\`\n${r.mini.slice(0, 2000)}\n\`\`\``,
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'commit': {
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'buat') {
+          const msg = commitSaran(args[1] || '', args[2] || '', args.slice(3).join(' '));
+          return reply(`📝 \`${msg}\``);
+        }
+        if (sub === 'cek') {
+          const msg = args.slice(1).join(' ');
+          if (!msg) return reply('Format: .commit cek <pesan commit>');
+          const r = commitValidasi(msg);
+          return reply(r.ok ? '✅ Pesan commit valid.' : `❌ ${r.alasan}`);
+        }
+        return reply(commitHelp());
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'subnet': {
+      const cidr = (text || '').trim();
+      if (!cidr) return reply('Format: .subnet 192.168.1.0/24');
+      try {
+        const r = subnetInfo(cidr);
+        return reply(
+          `🌐 *Subnet ${cidr}*\n` +
+            `◉ Network : ${r.network}\n◉ Broadcast: ${r.broadcast}\n◉ Mask: ${r.mask}\n` +
+            `◉ Host    : ${r.hostUsable} usable (${r.hostTotal} total)\n◉ Rentang : ${r.rentang}`,
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'readme': {
+      const raw = quoted?.text ? String(quoted.text) : (text || '').trim();
+      if (!raw) return reply('Kirim/reply package.json dengan caption .readme');
+      try {
+        const pkg = JSON.parse(raw);
+        return reply(readmeDraft(pkg));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= RUMAH & DAPUR =================
+    case 'dapur': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Stok dapur khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'tambah') {
+          const nama = args[1] || '';
+          const jumlah = parseAngka(args[2]) ?? 0;
+          const satuan = args[3] || undefined;
+          const expRaw = (args[4] || '').match(/^exp:(\d+)$/);
+          const d = dapurAdd(id, nama, jumlah, {
+            satuan,
+            kedaluwarsaHari: expRaw ? Number(expRaw[1]) : undefined,
+          });
+          return reply(
+            `🧺 *Stok dapur: ${d.nama}*\n◉ Jumlah: ${d.jumlah} ${d.satuan || ''}${d.kedaluwarsa ? `\n◉ Kedaluwarsa: ${d.kedaluwarsa}` : ''}\nID: \`${d.id}\``,
+          );
+        }
+        if (sub === 'pakai') {
+          const d = dapurPakai(id, args[1] || '', parseAngka(args[2]) ?? 0);
+          return reply(`✅ *${d.nama}* -${args[2]} → sisa ${d.jumlah} ${d.satuan || ''}`);
+        }
+        if (sub === 'kadaluarsa') {
+          const items = dapurKedaluwarsa(id);
+          return reply(items.length ? `🚨 *Segera kedaluwarsa*\n${formatDapur(items)}` : 'Tidak ada item kedaluwarsa ≤ 3 hari.');
+        }
+        const items = dapurList(id);
+        return reply(items.length ? formatDapur(items) : 'Dapur kosong.\nTambah: .dapur tambah <nama> <jumlah> [satuan] [exp:<hari>]');
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'belanja': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Daftar belanja khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.chat;
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'tambah') {
+          const item = args[1] || '';
+          const qty = args[2] ? parseAngka(args[2]) : undefined;
+          const harga = args[3] ? parseAngka(args[3]) : undefined;
+          const b = belanjaAdd(id, item, { qty, harga });
+          return reply(`🛒 *${b.item}* × ${b.qty}${b.harga ? ` — Rp ${b.harga.toLocaleString('id-ID')}` : ''}\nID: \`${b.id}\``);
+        }
+        if (sub === 'cek') {
+          const b = belanjaCek(id, args[1] || '');
+          return reply(`✅ *${b.item}* dibeli.\nSudah dicheck: Rp ${(b.totalCek || 0).toLocaleString('id-ID')}`);
+        }
+        if (sub === 'clear') {
+          const n = belanjaClear(id, { hanyaSelesai: (args[1] || '') === 'selesai' });
+          return reply(`🗑️ ${n} item dihapus.`);
+        }
+        const list = belanjaList(id);
+        return reply(list.length ? formatBelanja(list) : 'Daftar belanja kosong.\nTambah: .belanja tambah <item> [qty] [harga]');
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'meal': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Meal planner khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'simpan') {
+          const aktif = mealAktif(m.chat);
+          if (!aktif) return reply('Belum ada rencana. Buat dulu: .meal plan [gaya] [porsi]');
+          mealSimpan(m.chat, aktif);
+          return reply('💾 Rencana minggu ini disimpan.');
+        }
+        if (sub === 'tampil') {
+          return reply(mealTampil(mealAktif(m.chat)) || 'Belum ada rencana tersimpan. Buat: .meal plan');
+        }
+        const gaya = sub || 'standar';
+        const porsi = args[1] ? parseAngka(args[1]) : 1;
+        const plan = mealPlan(m.chat, { gaya, porsi: porsi ?? 1 });
+        mealSimpan(m.chat, plan);
+        return reply(mealTampil(plan));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'masak': {
+      const isi = (text || '').trim();
+      if (!isi) return reply('Format: .masak <jumlah> <dari> ke <ke>\nContoh: .masak 2 cangkir terigu ke gram');
+      try {
+        const hasil = masakKonversi(...(/** @type {[number, string, string]} */ (
+          (() => {
+            const [jumlah, ...sisa] = isi.split(/\s+/);
+            const keIdx = sisa.findIndex((s) => s.toLowerCase() === 'ke');
+            const dari = keIdx > 0 ? sisa.slice(0, keIdx).join(' ') : sisa[0];
+            const ke = keIdx >= 0 ? sisa.slice(keIdx + 1).join(' ') : sisa[1];
+            return [Number(jumlah), dari, ke || ''];
+          })()
+        )));
+        return reply(`🍳 *${hasil.jumlah} ${hasil.dari} = ${hasil.hasil} ${hasil.ke}*`);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'katering': {
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'menu') {
+          return reply(
+            `🍱 *Paket katering*\n${kateringMenu().map((p) => `◉ *${p.label}* — Rp ${p.harga.toLocaleString('id-ID')}\n  ${p.isi}`).join('\n')}`,
+          );
+        }
+        const orang = parseAngka(args[0]) ?? 0;
+        if (!orang) return reply('Format: .katering <orang> <hemat|standar|premium> [box]\nMenu: .katering menu');
+        const r = kateringHitung({ orang, paket: args[1] || 'standar', box: args[2] ? parseAngka(args[2]) : undefined });
+        return reply(
+          `🍱 *Katering ${r.label}*\n` +
+            `◉ Box: ${r.box} × Rp ${r.perBox.toLocaleString('id-ID')}\n` +
+            (r.potongan ? `◉ Diskon: -Rp ${r.potongan.toLocaleString('id-ID')}\n` : '') +
+            `◉ *Total: Rp ${r.total.toLocaleString('id-ID')}*`,
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'simpan': {
+      const bahan = (text || '').trim();
+      if (!bahan) return reply('Format: .simpan <bahan>\nContoh: .simpan cabai');
+      try {
+        const t = tipsSimpan(bahan);
+        return reply(
+          `🧊 *Cara simpan ${t.bahan}*\n◉ ${t.simpan}\n◉ Tahan: ${t.masaSimpan}${t.hatiHati ? `\n⚠️ ${t.hatiHati}` : ''}`,
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'tanam': {
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'jadwal') {
+          const bulan = parseAngka(args[1]) ?? 0;
+          const j = jadwalTanam(bulan);
+          return reply(`🌱 *Jadwal tanam bulan ${j.bulan}* (${j.musim})\n◉ ${j.cocok.join(', ')}`);
+        }
+        const nama = (text || '').trim();
+        if (!nama) return reply('Format: .tanam <tanaman> · .tanam jadwal <bulan 1-12>');
+        const t = tanamInfo(nama);
+        return reply(
+          `🌱 *${t.nama}*\n◉ Panen : ${t.masaPanen}\n◉ Cara  : ${t.cara}\n◉ Media : ${t.media}\n◉ Siram : ${t.siramPerHari}\n◉ Musim : ${t.musim}`,
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'hama': {
+      const nama = (text || '').trim();
+      if (!nama) return reply('Format: .hama <nama hama/penyakit>\nContoh: .hama kutu daun');
+      try {
+        const h = hamaInfo(nama);
+        return reply(
+          `🐛 *${h.nama}*\n◉ Gejala: ${h.gejala}\n\nPenanganan:\n${h.penanganan.map((p, i) => `${i + 1}. ${p}`).join('\n')}\n\n◉ Pencegahan: ${h.pencegahan}`,
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'pakan': {
+      const p = (text || '').trim().split(/\s+/).map((s) => parseAngka(s) ?? 0);
+      if (!args[0]) {
+        return reply('Format: .pakan <jenis> <jumlah> [bobot kg] [harga/kg]\nContoh: .pakan sapi 5 300 50000');
+      }
+      try {
+        const r = pakanHitung({
+          jenis: args[0],
+          jumlah: p[1],
+          bobotKg: p[2] || undefined,
+          hargaKg: p[3] || undefined,
+        });
+        return reply(
+          `🐮 *Pakan ${r.jenis}* (${r.jumlah} ekor)\n` +
+            `◉ Per hari : ${r.perHari} kg\n◉ Per bulan: ${r.perBulan} kg\n` +
+            `◉ Estimasi : Rp ${r.biayaEstimasi.toLocaleString('id-ID')}`,
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'akua': {
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'cek') {
+          const r = akuaCek(parseAngka(args[1]) ?? 0, parseAngka(args[2]) ?? 0, args[3] || '');
+          return reply(
+            `💧 *Cek air ${r.jenis}*\n◉ Suhu: ${r.suhu}°C · pH: ${r.ph}\n` +
+              (r.ok ? '◉ ✅ Parameter aman.' : `◉ ⚠️ ${r.peringatan.join('\n◉ ⚠️ ')}`),
+          );
+        }
+        const nama = (text || '').trim();
+        if (!nama) return reply('Format: .akua <jenis ikan> · .akua cek <suhu> <ph> <jenis>');
+        const a = akuaInfo(nama);
+        return reply(
+          `💧 *${a.jenis}*\n◉ Suhu  : ${a.suhu}\n◉ pH    : ${a.ph}\n◉ Oksigen: ${a.oksigen}\n◉ Tebar : ${a.padatTebar}\n${a.catatan ? `◉ ${a.catatan}` : ''}`,
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= KALKULATOR HARIAN =================
+    case 'kendaraan': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalkulator pajak & SIM khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'pajak') {
+          const njkb = parseAngka(args[1]);
+          if (!njkb) return reply('Format: .kendaraan pajak <NJKB> [bobot%] [hari telat]\nContoh: .kendaraan pajak 100000000 1.2 30');
+          const bobot = args[2] ? parseAngka(args[2]) : undefined;
+          const telat = args[3] ? parseAngka(args[3]) : undefined;
+          return reply(
+            formatPajakKendaraan(
+              pajakKendaraan({
+                njkb,
+                bobotPersen: bobot,
+                dendaHariTerlambat: telat ?? 0,
+              }),
+            ),
+          );
+        }
+        if (sub === 'sim') {
+          const tgl = (args[1] || '').trim();
+          if (!tgl) return reply('Format: .kendaraan sim <terbit YYYY-MM-DD>\nContoh: .kendaraan sim 2023-06-15');
+          return reply(formatSimJadwal(simJadwal(tgl)));
+        }
+        return reply('Format:\n◉ .kendaraan pajak <NJKB> [bobot%] [hari telat]\n◉ .kendaraan sim <terbit YYYY-MM-DD>');
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'perjalanan': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Biaya perjalanan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const isi = (text || '').trim();
+      if (!isi) {
+        return reply(
+          'Format: .perjalanan <jarak> <km/liter> <harga bbm> [tol km] [tol/km] [parkir] [makan] [penginapan] [orang]\n' +
+            'Contoh: .perjalanan 300 12 10000 80 1000 20000 50000',
+        );
+      }
+      const p = isi.split(/\s+/).map((s) => parseAngka(s) ?? 0);
+      try {
+        const hasil = biayaPerjalanan({
+          jarakKm: p[0],
+          konsumsiKmLiter: p[1],
+          hargaBbm: p[2],
+          tolKm: p[3] || 0,
+          tolPerKm: p[4] || 0,
+          parkir: p[5] || 0,
+          makan: p[6] || 0,
+          penginapan: p[7] || 0,
+          orang: p[8] || 1,
+        });
+        return reply(formatPerjalanan(hasil));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'karbon': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Jejak karbon khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const isi = (text || '').trim();
+      if (!isi) {
+        return reply(
+          'Format: .karbon [kwh] [bensin L] [gas kg] [pesawat km] [motor km] [mobil km]\n' +
+            'Contoh: .karbon 150 20 5 0 800 300',
+        );
+      }
+      const p = isi.split(/\s+/).map((s) => parseAngka(s) ?? 0);
+      try {
+        return reply(
+          formatKarbon(
+            karbonHitung({
+              listrikKwh: p[0] || 0,
+              bensinLiter: p[1] || 0,
+              gasKg: p[2] || 0,
+              penerbanganKm: p[3] || 0,
+              motorKm: p[4] || 0,
+              mobilKm: p[5] || 0,
+            }),
+          ),
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'listrik': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Hitung tagihan listrik khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const p = ((text || '').trim().split(/\s+/).map((s) => parseAngka(s) ?? 0));
+      if (!p[0]) {
+        return reply('Format: .listrik <kwh> [tarif/kwh] [admin]\nContoh: .listrik 250');
+      }
+      try {
+        return reply(formatListrik(listrikHitung({ kwh: p[0], tarif: p[1] || undefined, admin: p[2] || undefined })));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'tagihan':
+    case 'air': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Hitung tagihan air khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const isi = (text || '').trim();
+      if (!isi) {
+        return reply(
+          'Format: .tagihan <m3> [golongan a|b|usaha|toko]\nContoh: .tagihan 15 b',
+        );
+      }
+      const p = isi.split(/\s+/);
+      try {
+        return reply(formatAir(airHitung({ m3: parseAngka(p[0]) ?? 0, golongan: p[1] || undefined })));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'bbm': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalkulator BBM khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'banding') {
+          const p = args.slice(1).map((s) => parseAngka(s) ?? 0);
+          if (!p[0] || !p[1] || !p[2] || !p[3]) {
+            return reply('Format: .bbm banding <km/l A> <km/l B> <jarak> <harga>\nContoh: .bbm banding 40 12 300 10000');
+          }
+          return reply(formatBandingKonsumsi(bandingkanKonsumsi({ a: p[0], b: p[1], jarakKm: p[2], hargaLiter: p[3] })));
+        }
+        const p = args.map((s) => parseAngka(s) ?? 0);
+        if (!p[0] || !p[1] || !p[2]) {
+          return reply('Format: .bbm <jarak> <liter> <harga>\nContoh: .bbm 300 20 10000\nBanding: .bbm banding <km/l A> <km/l B> <jarak> <harga>');
+        }
+        return reply(formatBbm(bbmKonversi({ jarakKm: p[0], liter: p[1], hargaLiter: p[2] })));
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }
