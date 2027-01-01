@@ -26,6 +26,7 @@ import { handleJoinRequest, sweepEntrySecurity } from './lib/entry-security.js';
 import { sweepAnalytics } from './lib/analytics-store.js';
 import { sweepChatStats } from './lib/chat-stats.js';
 import { runDue as runDueAutomations } from './lib/automation.js';
+import { runDuePengingat } from './lib/pengingat.js';
 import { sweepIdempotency } from './lib/idempotency.js';
 import {
   sweepSubscriptions,
@@ -231,6 +232,21 @@ const automationTick = setInterval(async () => {
       // entitlement grup sudah hangus.
       if (!guardianActive(a.chat)) continue;
       sock.sendMessage(a.chat, { text: `📢 *Pengumuman*\n\n${a.text}` }).catch(() => {});
+    }
+    // ---- Pengingat premium (minum air/obat/kontrol) — dibuat via .ingat ----
+    for (const r of runDuePengingat()) {
+      sock
+        .sendMessage(
+          r.chat,
+          {
+            text:
+              `⏰ *Pengingat*\n\n${r.teks}\n\n` +
+              (r.berulang
+                ? `_Berulang tiap ${r.intervalMenit} menit — hapus: .ingat hapus ${r.id}_`
+                : '_Sekali jalan._'),
+          },
+        )
+        .catch(() => {});
     }
     for (const chat of unlocks) {
       await sock.groupSettingUpdate(chat, 'not_announcement').catch(() => {});
