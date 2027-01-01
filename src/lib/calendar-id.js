@@ -207,6 +207,108 @@ export function wetonFromDate(parts) {
   };
 }
 
+const WEEKDAY_INPUT = {
+  minggu: 0,
+  ahad: 0,
+  senin: 1,
+  selasa: 2,
+  rabu: 3,
+  rebo: 3,
+  kamis: 4,
+  kemis: 4,
+  jumat: 5,
+  sabtu: 6,
+  setu: 6,
+};
+
+const PASARAN_INPUT = {
+  legi: 'Legi',
+  pahing: 'Pahing',
+  pon: 'Pon',
+  wage: 'Wage',
+  kliwon: 'Kliwon',
+};
+
+/** Parse nama weton, mis. "Jumat Legi" (urutan hari–pasaran atau sebaliknya). */
+export function parseWetonInput(input) {
+  const tokens = String(input ?? '').trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
+  if (tokens.length !== 2) return null;
+  let wd = WEEKDAY_INPUT[tokens[0]];
+  let pasaran = PASARAN_INPUT[tokens[1]];
+  if (wd === undefined || !pasaran) {
+    wd = WEEKDAY_INPUT[tokens[1]];
+    pasaran = PASARAN_INPUT[tokens[0]];
+  }
+  if (wd === undefined || !pasaran) return null;
+  const weekday = WEEKDAY_NAMES[wd];
+  const weekdayJawa = WEEKDAY_JAVANESE[wd];
+  const weekdayNeptu = WEEKDAY_NEPTU[wd];
+  const pasaranNeptu = PASARAN_NEPTU[pasaran];
+  return {
+    weekday,
+    weekdayJawa,
+    pasaran,
+    weton: `${weekdayJawa} ${pasaran}`,
+    neptu: weekdayNeptu + pasaranNeptu,
+    weekdayNeptu,
+    pasaranNeptu,
+  };
+}
+
+/** Ramalan kecocokan pasangan berdasarkan jumlah neptu (sistem bagi 7). */
+export const WETON_COCOK = {
+  1: {
+    nama: 'Pegat',
+    arti: 'Sering menemui masalah; rawan berpisah bila tidak saling pengertian.',
+    saran: 'Buka komunikasi dan kelola konflik dengan tenang.',
+  },
+  2: {
+    nama: 'Ratu',
+    arti: 'Pasangan yang dihormati lingkungan; banyak rezeki dan berwibawa.',
+    saran: 'Jaga sikap rendah hati dan saling mendukung.',
+  },
+  3: {
+    nama: 'Jodoh',
+    arti: 'Saling cocok dan mudah menerima kekurangan; rukun sampai tua.',
+    saran: 'Rawat kepercayaan dengan kejujuran.',
+  },
+  4: {
+    nama: 'Topo',
+    arti: 'Berat di awal perjalanan, bahagia setelah melewati ujian bersama.',
+    saran: 'Hadapi masa sulit dengan sabar dan gotong royong.',
+  },
+  5: {
+    nama: 'Tinari',
+    arti: 'Mudah rezeki dan hidup berkecukupan; sering beruntung.',
+    saran: 'Syukuri rezeki dan tetap hemat.',
+  },
+  6: {
+    nama: 'Padu',
+    arti: 'Sering berselisih pendapat, tetapi tidak sampai berpisah.',
+    saran: 'Hindari saling menyalahkan; cari titik temu.',
+  },
+  7: {
+    nama: 'Sujanan',
+    arti: 'Rawan cemburu dan gangguan pihak ketiga; perlu kejujuran.',
+    saran: 'Bangun keterbukaan dan batasi gosip.',
+  },
+};
+
+/** Hitung kecocokan dua weton dari jumlah neptu (sisa bagi 7). */
+export function cekKecocokan(wetonA, wetonB) {
+  const totalNeptu = wetonA.neptu + wetonB.neptu;
+  const mod = totalNeptu % 7;
+  const key = mod === 0 ? 7 : mod;
+  const hasil = WETON_COCOK[key];
+  return {
+    totalNeptu,
+    sisa: key,
+    nama: hasil.nama,
+    arti: hasil.arti,
+    saran: hasil.saran,
+  };
+}
+
 /** Kalender Jawa: bulan & hari mengikuti Hijriah, tahun Jawa = Hijriah + 512. */
 export function javaneseFromDate(parts, hijri = hijriFromDate(parts)) {
   const month = hijri.month;
