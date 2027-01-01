@@ -126,7 +126,8 @@ import { quotaOf } from '../lib/subscription.js';
 import { parseDuration, sisaWaktu } from '../lib/bans.js';
 import { createOrder, listOrders, updateOrderStatus } from '../lib/shop.js';
 import { openAttendance, closeAttendance, markAttendance } from '../lib/attendance.js';
-import { chatStats } from '../lib/chat-stats.js';
+import { chatStats, weeklyReport } from '../lib/chat-stats.js';
+import { renderWordCloudPng } from '../lib/wordcloud.js';
 import { botName, thumbnail } from '../config.js';
 import { box, styleContext } from '../lib/style.js';
 import { ALERT_THUMBS } from '../lib/alert.js';
@@ -922,6 +923,92 @@ export async function handle(ctx) {
           `🏆 Pengirim teratas:\n${pengirim}\n\n` +
           `💬 Kata populer: ${kata}`,
       );
+    }
+
+    // ================= LAPORAN MINGGUAN & WORD CLOUD =================
+    case 'laporan': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat) && !ctx.organization) {
+        return tolakGrupFree(alert, 'Laporan mingguan');
+      }
+      const mDays = String(args[0] || '7').toLowerCase().match(/^(\d{1,2})d?$/);
+      const days = mDays ? Number(mDays[1]) : NaN;
+      if (!Number.isInteger(days) || days < 1 || days > 30) {
+        return reply('Format: .laporan [1-30 hari]\nContoh: .laporan 7');
+      }
+      const rep = weeklyReport(m.chat, { days });
+      if (!rep.trackingSince) {
+        return reply(
+          `Belum ada data untuk laporan ${days} hari terakhir.\n` +
+            'Statistik mulai tercatat setelah fitur ini aktif di grup.',
+        );
+      }
+      const jam = rep.topHours
+        .slice(0, 4)
+        .map((h) => `${String(h.hour).padStart(2, '0')}:00 (${h.count})`)
+        .join(', ') || '—';
+      const pengirim = rep.topSenders
+        .slice(0, 5)
+        .map((x, i) => `${i + 1}. ${x.name || x.jid.split('@')[0]} — ${x.count} pesan`)
+        .join('\n') || '—';
+      const kata = rep.topWords
+        .slice(0, 10)
+        .map((w) => `${w.word} (${w.count})`)
+        .join(', ') || '—';
+      return reply(
+        `📋 *Laporan grup (${days} hari)*\n` +
+          `Periode: ${rep.from} s/d ${rep.to}\n` +
+          `💬 Pesan: ${rep.messages} · member aktif: ${rep.uniqueSenders} · hari aktif: ${rep.activeDays}\n` +
+          `👥 Join: ${rep.joins} · keluar: ${rep.leaves} · insiden: ${rep.incidents} · command: ${rep.commands}\n\n` +
+          `🕒 Jam aktif: ${jam}\n\n` +
+          `🏆 Pengirim teratas:\n${pengirim}\n\n` +
+          `💬 Kata populer: ${kata}\n\n` +
+          'Word cloud: .wordcloud ' + days,
+      );
+    }
+
+    case 'wordcloud':
+    case 'wc': {
+      if (!isGroup) return reply(mess.group);
+      if (!boleh('info')) return alert.send(mess.admin, '🛡️ ADMIN GROUP ONLY', 'owner');
+      if (!isPremiumGroup(m.chat) && !ctx.organization) {
+        return tolakGrupFree(alert, 'Word cloud');
+      }
+      const mDays = String(args[0] || '7').toLowerCase().match(/^(\d{1,2})d?$/);
+      const days = mDays ? Number(mDays[1]) : NaN;
+      if (!Number.isInteger(days) || days < 1 || days > 30) {
+        return reply('Format: .wordcloud [1-30 hari]\nContoh: .wordcloud 7');
+      }
+      const s = chatStats(m.chat, { days });
+      if (!s.topWords.length) {
+        return reply(
+          `Belum ada kata populer untuk ${days} hari terakhir.\n` +
+            'Word cloud butuh data chat yang sudah tercatat.',
+        );
+      }
+      /** @type {Buffer | null} */
+      let png = null;
+      try {
+        png = await renderWordCloudPng(s.topWords, {
+          title: `Kata populer ${days} hari`,
+        });
+      } catch (err) {
+        return reply(`❌ Gagal membuat word cloud: ${err.message}`);
+      }
+      if (!png) return reply('Belum ada kata populer untuk dibuat word cloud.');
+      await sock.sendMessage(
+        m.chat,
+        {
+          image: png,
+          caption:
+            `☁️ Word cloud grup — ${days} hari terakhir\n` +
+            `Periode: ${s.from} s/d ${s.to} · ${s.messages} pesan`,
+          contextInfo: styleContext(),
+        },
+        { quoted: m },
+      );
+      return true;
     }
 
     // ================= ABSENSI EVENT =================
