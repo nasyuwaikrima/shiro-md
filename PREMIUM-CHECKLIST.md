@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Transliterasi aksara Jawa/Sunda (`.aksara`)** — #57 di katalog
+  - Command: `.aksara jawa <teks>`, `.aksara sunda <teks>`, `.aksara <teks>` (default Jawa), `.aksara peta [jawa|sunda]`, `.aksara bantuan`; alias `.jawa`, `.sunda`; teks aksara yang dikirim otomatis dibaca jadi Latin
+  - Lokasi: `src/lib/aksara.js`, `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: peta karakter Unicode Javanese & Sundanese lokal; suku kata + sandhangan vokal + pangkon/pamaaeh + tanda final ng/r/h + angka; dua arah (auto-deteksi blok Unicode)
+  - Test: `test/unit/aksara.test.js` (8 test)
 - [x] **Trivia & fakta harian + kuis (`.trivia`, `.kuis`)** — #30 di katalog
   - Command: `.trivia` (fakta harian WIB), `.trivia <kategori>`, `.trivia acak [kategori]`, `.trivia list`, `.trivia kuis [kategori]`, `.trivia jawab <A-D|teks>`, `.trivia batal`; alias `.fakta`, `.tahukah`, `.kuis`
   - Lokasi: `src/lib/trivia.js`, `src/commands/utility.js`
@@ -104,14 +110,15 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Transliterasi aksara Jawa/Sunda (#57)
+- [ ] Ringkasan teks panjang heuristik lokal (#48)
 
 ## Status verifikasi
 
-- `npm test`: 554/554 lulus (1 Jan 2027)
+- `npm test`: 562/562 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
   #141 (absensi), #142 (statistik chat), #143 (word cloud), #144 (formulir),
   #145 (zona waktu), #146 (kalender), #147 (quote harian), #148 (primbon),
-  #149 (shared blacklist), #150 (tools teks), #151 (trivia & fakta)
+  #149 (shared blacklist), #150 (tools teks), #151 (trivia & fakta),
+  #152 (aksara Jawa/Sunda)
