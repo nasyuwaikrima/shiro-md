@@ -257,6 +257,23 @@ import {
   formatNapas,
 } from '../lib/napas.js';
 import {
+  barcodePng,
+  labelHarga,
+} from '../lib/label-harga.js';
+import {
+  parseCv,
+  renderCvPdf,
+} from '../lib/cv-pdf.js';
+import {
+  formatCharset,
+  encodeCharset,
+  decodeCharset,
+} from '../lib/charset-convert.js';
+import {
+  yamlToJson,
+  jsonToYaml,
+} from '../lib/yaml-convert.js';
+import {
   csvToJson,
   formatCsvResult,
 } from '../lib/csv-json.js';
@@ -2405,6 +2422,177 @@ export async function handle(ctx) {
       }
       try {
         return reply(formatNapas(raw));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= LABEL HARGA & BARCODE =================
+    case 'barcode':
+    case 'label': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Label harga & barcode khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'bantuan' || sub === 'help') {
+        return reply(
+          'Format:\n' +
+            '◉ .barcode <kode produk> — barcode CODE128\n' +
+            '◉ .label <nama> | <harga> | <kode> [| nama toko]\n' +
+            'Contoh: .label Kopi Arabika 250g | 85000 | KPI-250',
+        );
+      }
+      const kirimPng = (buffer, fileName) =>
+        sock.sendMessage(
+          m.chat,
+          { image: buffer, mimetype: 'image/png', fileName, contextInfo: styleContext() },
+          { quoted: m },
+        );
+      try {
+        if (sub === 'kode' || (command === 'barcode' && sub)) {
+          const kode = command === 'barcode' ? text.trim() : args[1] || '';
+          const { buffer, kode: final } = await barcodePng({ kode });
+          await kirimPng(buffer, `barcode-${final}.png`);
+          return reply(`🏷️ Barcode CODE128 untuk \`${final}\` — PNG siap cetak.`);
+        }
+        if (sub === 'buat' || (command === 'label' && sub !== 'bantuan')) {
+          const isi = command === 'label' ? text.trim() : args.slice(1).join(' ');
+          const [nama, harga, kode, toko] = isi.split('|').map((s) => s.trim());
+          const label = await labelHarga({
+            nama,
+            harga: parseAngka(harga),
+            kode,
+            toko,
+          });
+          await kirimPng(label.buffer, `label-${label.kode}.png`);
+          return reply(
+            `🏷️ *Label harga* — ${label.nama}\n` +
+              `◉ Harga : Rp ${label.harga.toLocaleString('id-ID')}\n` +
+              `◉ Kode  : \`${label.kode}\``,
+          );
+        }
+        return reply(
+          'Format:\n' +
+            '◉ .barcode <kode produk> — barcode CODE128\n' +
+            '◉ .label <nama> | <harga> | <kode> [| nama toko]\n' +
+            'Contoh: .label Kopi Arabika 250g | 85000 | KPI-250',
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= GENERATOR CV PDF =================
+    case 'cv': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Generator CV PDF khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const raw = text.trim();
+      if (!raw) {
+        return reply(
+          'Format:\n' +
+            '◉ .cv nama | posisi | kontak | ringkasan | pengalaman1;pengalaman2 | pendidikan | skill1,skill2\n' +
+            'Contoh:\n.cv Budi Santoso | Admin Staff | 0812xxx | 3 tahun admin | Admin toko;Input data | SMK | Excel,Spreadsheet',
+        );
+      }
+      try {
+        const data = parseCv(raw);
+        const { buffer } = await renderCvPdf(data);
+        await sock.sendMessage(
+          m.chat,
+          {
+            document: buffer,
+            fileName: `CV-${data.nama.replace(/\s+/g, '-')}.pdf`,
+            mimetype: 'application/pdf',
+            contextInfo: styleContext(),
+          },
+          { quoted: m },
+        );
+        return reply(
+          `📄 *CV ${data.nama}* selesai — PDF A4 ATS-friendly.\n` +
+            `◉ Posisi: ${data.posisi}\n◉ Pengalaman: ${data.pengalaman.length} poin\n\n` +
+            '_Template sederhana — tambahkan foto/referensi manual bila perlu._',
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= KONVERTER CHARSET =================
+    case 'charset': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Konverter charset khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'bantuan' || sub === 'help') {
+        return reply(
+          'Format:\n' +
+            '◉ .charset <teks> — tampilkan semua encoding\n' +
+            '◉ .charset decode <hex|latin1|base64|codepoint> <data>\n' +
+            'Contoh: .charset halo dunia · .charset decode hex 68616c6f',
+        );
+      }
+      try {
+        if (sub === 'decode') {
+          const format = args[1] || 'hex';
+          const data = args.slice(2).join(' ');
+          const teks = decodeCharset(data, { format });
+          return reply(`🔤 *Decode ${format}*\n${teks}`);
+        }
+        const teks = text.trim();
+        if (!teks) {
+          return reply(
+            'Format:\n' +
+              '◉ .charset <teks> — tampilkan semua encoding\n' +
+              '◉ .charset decode <hex|latin1|base64|codepoint> <data>\n' +
+              'Contoh: .charset halo dunia · .charset decode hex 68616c6f',
+          );
+        }
+        if (teks.length > 200) return reply('Maksimal 200 karakter.');
+        return reply(formatCharset(teks));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= JSON ↔ YAML =================
+    case 'yaml':
+    case 'toyaml': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Konverter JSON/YAML khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const raw = text.trim();
+      if (!raw) {
+        return reply(
+          'Format:\n' +
+            '◉ .yaml <yaml> — konversi ke JSON\n' +
+            '◉ .toyaml <json> — konversi ke YAML\n' +
+            'Contoh: .yaml nama: Budi\\numur: 17',
+        );
+      }
+      try {
+        if (command === 'yaml') {
+          const { json } = yamlToJson(raw);
+          return reply(`🔁 *YAML → JSON*\n\`\`\`json\n${json.slice(0, 2000)}\n\`\`\``);
+        }
+        const { yaml } = jsonToYaml(raw);
+        return reply(`🔁 *JSON → YAML*\n\`\`\`\n${yaml.slice(0, 2000)}\n\`\`\``);
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }

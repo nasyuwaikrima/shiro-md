@@ -6,6 +6,18 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Label harga & barcode produk (`.barcode`, `.label`)**: barcode
+  CODE128 PNG via bwip-js + label harga rapi (nama, harga merah, barcode)
+  via sharp. `.barcode <kode>`, `.label <nama> | <harga> | <kode> [|
+  toko]`. Memenuhi #54.
+- **Generator CV PDF (`.cv`)**: PDF A4 satu halaman ATS-friendly via
+  pdf-lib — nama, posisi, kontak, ringkasan, pengalaman (pisah ;),
+  pendidikan, keterampilan (pisah ,). Memenuhi #91.
+- **Konverter charset (`.charset`)**: UTF-8/latin1/HEX/base64/codepoint
+  dua arah — `.charset <teks>` tampilkan semua, `.charset decode <format>
+  <data>`. Memenuhi #196.
+- **Konverter JSON ↔ YAML (`.yaml`, `.toyaml`)**: validasi + pretty print
+  via paket yaml. Memenuhi #183.
 - **Latihan pernapasan terpandu (`.napas`)**: 4 pola lokal (kotak/box,
   4-7-8, relaksasi cepat, coherent breathing) dengan langkah berhitung
   detik + jumlah ronde. `.napas <pola>`, `.napas list`; disclaimer
