@@ -231,6 +231,13 @@ import {
   formatSemuaSitasi,
 } from '../lib/sitasi.js';
 import {
+  mulaiTtt,
+  getSesiTtt,
+  stopTtt,
+  langkahPemain,
+  formatPapan,
+} from '../lib/tictactoe.js';
+import {
   PDF_CACHE_MAX,
   PDF_SPLIT_MAX_PAGES,
   cachePdf,
@@ -2059,6 +2066,54 @@ export async function handle(ctx) {
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }
+    }
+
+    // ================= TIC-TAC-TOE LAWAN BOT =================
+    case 'ttt':
+    case 'tictactoe': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Tic-tac-toe lawan bot khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'mulai' || sub === 'start' || !sub) {
+        mulaiTtt(m.chat);
+        return reply(
+          `🎮 *Tic-tac-toe* — kamu X, bot O.\n\n${formatPapan(Array(9).fill(''))}\n\n` +
+            'Langkah: .ttt <1-9> · Berhenti: .ttt stop',
+        );
+      }
+      if (sub === 'stop' || sub === 'batal') {
+        return reply(stopTtt(m.chat) ? 'Permainan dihentikan.' : 'Tidak ada permainan aktif.');
+      }
+      if (/^\d+$/.test(sub)) {
+        const lanjut = getSesiTtt(m.chat);
+        if (!lanjut) {
+          return reply('Tidak ada permainan aktif. Mulai: .ttt');
+        }
+        try {
+          const res = langkahPemain(m.chat, Number(sub));
+          if (!res) return reply('Tidak ada permainan aktif. Mulai: .ttt');
+          if (res.error) return reply(`❌ ${res.error}`);
+          let hasil = '';
+          if (res.hasil === 'X') hasil = '🎉 *Kamu menang!* (bot minta rematch: .ttt)';
+          else if (res.hasil === 'O') hasil = '🤖 *Bot menang!* Coba lagi: .ttt';
+          else if (res.hasil === 'seri') hasil = '🤝 *Seri!* Rematch: .ttt';
+          else hasil = `Bot memilih ${res.posisiBot}. Giliranmu: .ttt <1-9>`;
+          return reply(`${formatPapan(res.papan)}\n\n${hasil}`);
+        } catch (err) {
+          return reply(`❌ ${err.message}`);
+        }
+      }
+      return reply(
+        'Format:\n' +
+          '◉ .ttt mulai — mulai permainan\n' +
+          '◉ .ttt <1-9> — langkahmu (X)\n' +
+          '◉ .ttt stop — berhenti',
+      );
     }
 
     // ================= WORD COUNTER & KETERBACAAN =================
