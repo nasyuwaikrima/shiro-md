@@ -6,6 +6,9 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Palet warna dari gambar (`.palet`)**: ekstrak 3-8 warna dominan via
+  sharp (kuantisasi bucket RGB + rata-rata per bucket), tampil sebagai
+  hex + rgb + porsi persen. Kirim/quote gambar lalu `.palet [jumlah]`.
 - **Tic-tac-toe lawan bot (`.ttt`, `.tictactoe`)**: papan 3×3, pemain X
   vs bot O dengan minimax (tak terkalahkan). `.ttt mulai`, `.ttt <1-9>`,
   `.ttt stop`; sesi per chat hangus 10 menit.
