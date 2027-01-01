@@ -10,6 +10,33 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Wave 8 — 56 fitur katalog sekaligus (PR #195)** — semuanya lokal:
+  - Acara komunitas (#407-#415): grup `.twibbon`, `.donasi`,
+    `.panitia`, `.mcpanduan`, `.sponsor`, `.biayaacara`,
+    `.izinkeramaian` (PDF), `.qrcheckin` (QR bwip-js), `.papan` —
+    lib `acara.js` (`donasi.json`, `panitia.json`, `acaraqr.json`,
+    `papan.json`)
+  - Media kreatif (#416-#436): `.paspor`, `.hapusbg`, `.cropvert`,
+    `.watermark`, `.polaroid`, `.komik`, `.coverebook`, `.siluet`,
+    `.kalenderfoto`, `.katalogstiker` (sharp); `.slideshow`,
+    `.framevid`, `.audiopotong`, `.audiotempo`, `.kartugif`
+    (generator ffmpeg); `.metronom`, `.chord`, `.hashtag`,
+    `.biomedsos`, `.carousel`, `.ucapanbesar`, `.checksum` — lib
+    `media2.js`
+  - Islam keluarga (#577-#592): user `.nikahpanduan`, `.sakinah`,
+    `.tarbiyah`, `.tebaksurat`, `.aqiqah`, `.walimah`,
+    `.manasikdzikir`, `.sedekahjariyah`, `.jamakqashar`,
+    `.doamusafir`, `.adatnikah`, `.prosesi`, `.sambutan`,
+    `.hafalan`; grup `.ramadankeluarga`, `.talikasih` — lib
+    `islam4.js` (`ramadan.json`, `hafalan.json`, `talikasih.json`)
+  - Komunitas (#593-#602): grup `.prestasi`, `.apresiasi`,
+    `.kontak`, `.pengurus`, `.adart`, `.bentukkomunitas`,
+    `.grupsehat`, `.sanksi`, `.atribut`, `.kodeetik` — lib
+    `komunitas2.js` (`prestasi.json`, `apresiasi.json`,
+    `kontak.json`, `sanksi.json`, `atribut.json`)
+  - Test: `acara` + `acara-commands`, `media2` + `media2-commands`,
+    `islam4` + `islam4-commands`, `komunitas2` +
+    `komunitas2-commands`
 - [x] **Wave 7 — 62 fitur katalog sekaligus (PR #194)** — semuanya lokal:
   - Toko online 2 (#515-#530): `.domain`, `.roas`, `.budgetiklan`,
     `.biayapacking`, `.deskripsitoko`, `.sk`, `.privasi`, `.luncur`,
@@ -554,14 +581,14 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Wave 7+: sisanya pool lokal (±238 nomor) — scan per kluster
+- [ ] Wave 9+: sisanya pool lokal (±122 nomor) — scan per kluster
 - [ ] Butuh mesin eksternal (engine tidak tersedia di sandbox): OCR
   `tesseract.js` (#23), transkripsi `whisper.cpp` (#49), ffmpeg video
   (#147 #148)
 
 ## Status verifikasi
 
-- `npm test`: 1585/1585 lulus (1 Jan 2027)
+- `npm test`: 1692/1692 lulus (2 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),

@@ -120,6 +120,64 @@ import {
   bukuTelat,
 } from '../lib/sekolah.js';
 import {
+  twibbonBuat,
+  donasiSet,
+  donasiMasuk,
+  donasiStatus,
+  donasiHapus,
+  panitiaTugas,
+  panitiaSelesai,
+  panitiaHapus,
+  panitiaList,
+  panitiaBank,
+  mcPanduan,
+  sponsorshipBuat,
+  biayaAcaraKalk,
+  biayaAcaraRencana,
+  izinKeramaianPdf,
+  qrCheckinBuat,
+  qrCheckinValid,
+  checkinCatat,
+  papanSet,
+  papanTampil,
+  papanHapus,
+} from '../lib/acara.js';
+import {
+  prestasiTambah,
+  prestasiList,
+  prestasiRekap,
+  prestasiHapus,
+  apresiasiSet,
+  apresiasiNominasi,
+  apresiasiTutup,
+  apresiasiStatus,
+  kontakTambah,
+  kontakCari,
+  kontakHapus,
+  kontakDarurat,
+  strukturPengurusPanduan,
+  adartBuat,
+  bentukKomunitasChecklist,
+  grupSehatPanduan,
+  sanksiCatat,
+  sanksiStatus,
+  sanksiHapus,
+  atributTambah,
+  atributUpdate,
+  atributList,
+  atributHapus,
+  kodeEtikBuat,
+} from '../lib/komunitas2.js';
+import {
+  ramadanSet,
+  ramadanCekin,
+  ramadanStatus,
+  ramadanHapus,
+  talikasihCatat,
+  talikasihRekap,
+  talikasihHapus,
+} from '../lib/islam4.js';
+import {
   turnamenBuat,
   turnamenLapor,
   turnamenStatus,
@@ -302,6 +360,12 @@ import { ALERT_THUMBS } from '../lib/alert.js';
 const POLL_QUESTION_MAX = 200;
 const POLL_OPTION_MAX = 50;
 const POLL_OPTION_MAX_COUNT = 12;
+
+/** Ambil buffer media dari pesan yang di-reply. */
+async function downloadMedia(sock, quoted) {
+  if (typeof quoted?.download === 'function') return quoted.download();
+  return sock.downloadMediaMessage(quoted, 'buffer', {});
+}
 
 /** Grup premium? Kalau bukan, kirim promosi upgrade — return true. */
 function tolakGrupFree(alert, namafitur) {
@@ -2105,6 +2169,381 @@ export async function handle(ctx) {
         return reply('Format: .pinjambuku pinjam <judul> <nama> [hari] | kembali <judul> <nama> | telat');
       } catch (err) {
         return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= ACARA KOMUNITAS =================
+    case 'twibbon': {
+      if (!/image/.test(mime)) return reply('Kirim/reply foto dengan caption: .twibbon <judul acara> | [teks bawah]');
+      const [judul, teksBawah] = (text || '').split('|').map((s) => s.trim());
+      if (!judul) return reply('Format: .twibbon <judul acara> | [teks bawah]');
+      try {
+        const media = await downloadMedia(sock, quoted);
+        const out = await twibbonBuat(media, { judul, teksBawah });
+        await sock.sendMessage(m.chat, { image: out, caption: `🖼️ Twibbon ${judul}` }, { quoted: m });
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+      return true;
+    }
+
+    case 'donasi': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Tracker donasi');
+      const sub = (args[0] || 'status').toLowerCase();
+      try {
+        if (sub === 'set') {
+          const [tujuan, target, tenggat] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const targetRupiah = parseAngka(target || '') ?? 0;
+          const r = donasiSet(m.chat, { tujuan: tujuan || '', targetRupiah, tenggat: tenggat || undefined });
+          return reply(`🎯 Target donasi *${r.tujuan}*: Rp ${Number(targetRupiah).toLocaleString('id-ID')}\nCatat masuk: .donasi masuk <nama> <nominal>`);
+        }
+        if (sub === 'masuk') {
+          const r = donasiMasuk(m.chat, args[1] || '', parseAngka(args[2] || '') ?? 0);
+          return reply(`🤲 ${r.teks}`);
+        }
+        if (sub === 'hapus') {
+          donasiHapus(m.chat);
+          return reply('🗑️ Tracker donasi dihapus.');
+        }
+        return reply(donasiStatus(m.chat).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .donasi set <tujuan> | <target Rp> | [tenggat] | masuk <nama> <nominal> | status | hapus`);
+      }
+    }
+
+    case 'panitia': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Checklist panitia');
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'tugas') {
+          const [tugas, penanggung, tenggat] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = panitiaTugas(m.chat, { tugas: tugas || '', penanggung: penanggung || '', tenggat: tenggat || undefined });
+          return reply(`📋 Tugas *${r.tugas}* → ${r.penanggung}. ID: \`${r.id}\``);
+        }
+        if (sub === 'selesai') {
+          const r = /** @type {Record<string, any>} */ (panitiaSelesai(m.chat, args[1] || ''));
+          const tugasSelesai = /** @type {Record<string, any>} */ (r.selesai);
+          return reply(`✅ *${tugasSelesai.tugas}* selesai (${tugasSelesai.penanggung}).`);
+        }
+        if (sub === 'hapus') {
+          panitiaHapus(m.chat, args[1] || '');
+          return reply('🗑️ Tugas panitia dihapus.');
+        }
+        if (sub === 'contoh') return reply(panitiaBank().teks);
+        return reply(panitiaList(m.chat).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .panitia tugas <nama> | <penanggung> | [tenggat] | list | selesai <id> | hapus <id> | contoh`);
+      }
+    }
+
+    case 'mcpanduan': {
+      try {
+        return reply(mcPanduan((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .mcpanduan [pengajian|pernikahan|seminar|syukuran]`);
+      }
+    }
+
+    case 'sponsor': {
+      const [acara, tanggal, tempat, target] = (text || '').split('|').map((s) => s.trim());
+      try {
+        return reply(sponsorshipBuat({
+          acara: acara || '',
+          tanggal: tanggal || '',
+          tempat: tempat || '',
+          targetPengunjung: target ? parseAngka(target) ?? undefined : undefined,
+        }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .sponsor <acara> | <tanggal> | <tempat> | [target pengunjung]`);
+      }
+    }
+
+    case 'biayaacara': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Kalkulator acara');
+      const sub = (args[0] || 'rencana').toLowerCase();
+      try {
+        if (sub === 'kalk') {
+          const jumlah = parseAngka(args[1] || '') ?? 0;
+          const komponen = (args.slice(2).join(' ') || '').split(';').map((s) => {
+            const [nama, total] = s.split(':');
+            return { nama: (nama || '').trim(), total: parseAngka(total || '') ?? 0 };
+          }).filter((k) => k.nama);
+          return reply(biayaAcaraKalk({ jumlahPeserta: jumlah, komponen }).teks);
+        }
+        return reply(biayaAcaraRencana(parseAngka(args[1] || '') ?? 50).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .biayaacara kalk <jumlah peserta> <nama:Rp;nama:Rp> | rencana <jumlah peserta>`);
+      }
+    }
+
+    case 'izinkeramaian': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Surat izin keramaian');
+      const [namaAcara, tanggal, tempat, penyelenggara, ketua, jumlah] = (text || '').split('|').map((s) => s.trim());
+      if (!namaAcara || !ketua) return reply('Format: .izinkeramaian <acara> | <tanggal> | <tempat> | <penyelenggara> | <ketua> | [jumlah peserta]');
+      try {
+        const r = await izinKeramaianPdf({
+          namaAcara,
+          tanggal: tanggal || '',
+          tempat: tempat || '',
+          penyelenggara: penyelenggara || '',
+          ketua,
+          jumlahPeserta: jumlah ? parseAngka(jumlah) ?? undefined : undefined,
+        });
+        await sock.sendMessage(
+          m.chat,
+          { document: r.buffer, fileName: r.nama, mimetype: 'application/pdf', caption: `📄 Surat izin keramaian — ${namaAcara}` },
+          { quoted: m },
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+      return true;
+    }
+
+    case 'qrcheckin': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'QR check-in acara');
+      const sub = (args[0] || '').toLowerCase();
+      try {
+        if (sub === 'buat') {
+          const out = await qrCheckinBuat(m.chat, args[1] || '');
+          await sock.sendMessage(m.chat, { image: out, caption: `🎫 QR check-in untuk ${args[1] || 'peserta'}. Pindai lalu .qrcheckin catat <nama>` }, { quoted: m });
+          return true;
+        }
+        if (sub === 'valid') {
+          const r = qrCheckinValid(args[1] || '', m.chat);
+          return reply(r.valid ? `✅ QR valid — peserta *${r.nama}*${r.data ? ` (${r.data})` : ''}` : `❌ ${r.alasan}`);
+        }
+        if (sub === 'catat') {
+          const r = checkinCatat(m.chat, args[1] || '');
+          return reply(r.teks);
+        }
+        return reply('Format: .qrcheckin buat <nama> | valid <payload> | catat <nama>');
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'papan': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Papan informasi event');
+      const sub = (args[0] || 'tampil').toLowerCase();
+      try {
+        if (sub === 'set') {
+          const [acara, tanggal, tempat, ...catatan] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = papanSet(m.chat, { acara: acara || '', tanggal: tanggal || '', tempat: tempat || '', catatan: catatan.join('|') || undefined });
+          return reply(`📌 Papan event *${r.acara}* terpasang. Lihat: .papan`);
+        }
+        if (sub === 'hapus') {
+          papanHapus(m.chat);
+          return reply('🗑️ Papan event dihapus.');
+        }
+        return reply(papanTampil(m.chat).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .papan set <acara> | <tanggal> | <tempat> | [catatan] | tampil | hapus`);
+      }
+    }
+
+    // ================= KELOLA KOMUNITAS =================
+    case 'prestasi': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Prestasi anggota');
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'tambah') {
+          const [nama, prestasi, tahun, level] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = prestasiTambah(m.chat, { nama: nama || '', prestasi: prestasi || '', tahun: tahun ? parseAngka(tahun) ?? undefined : undefined, level: (level || 'kabupaten').toLowerCase() });
+          return reply(`🏆 ${r.teks}`);
+        }
+        if (sub === 'rekap') return reply(prestasiRekap(m.chat).teks);
+        if (sub === 'hapus') {
+          const r = prestasiHapus(m.chat, args[1] || '');
+          return reply(`🗑️ ${r.teks}`);
+        }
+        return reply(prestasiList(m.chat, sub === 'list' ? undefined : undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .prestasi tambah <nama> | <prestasi> | [tahun] | [level] | list | rekap | hapus <id>`);
+      }
+    }
+
+    case 'apresiasi': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Apresiasi bulanan');
+      const sub = (args[0] || 'status').toLowerCase();
+      try {
+        if (sub === 'buka') {
+          const r = apresiasiSet(m.chat, { bulan: args[1] || '', ketua: args[2] || undefined });
+          return reply(`👏 ${r.teks}\nNominasi: .apresiasi nominasi <nama> <alasan>`);
+        }
+        if (sub === 'nominasi') {
+          const nama = args[1] || '';
+          const alasan = args.slice(2).join(' ');
+          const r = apresiasiNominasi(m.chat, nama, alasan);
+          return reply(`🙋 ${r.teks}`);
+        }
+        if (sub === 'tutup') {
+          const r = apresiasiTutup(m.chat);
+          return reply(r.teks);
+        }
+        return reply(apresiasiStatus(m.chat).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .apresiasi buka <YYYY-MM> [ketua] | nominasi <nama> <alasan> | tutup | status`);
+      }
+    }
+
+    case 'kontak': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Kontak penting');
+      const sub = (args[0] || 'cari').toLowerCase();
+      try {
+        if (sub === 'tambah') {
+          const [nama, kategori, nomor, ...catatan] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = kontakTambah(m.chat, { nama: nama || '', kategori: (kategori || 'lainnya').toLowerCase(), nomor: nomor || '', catatan: catatan.join('|') || undefined });
+          return reply(`☎️ ${r.teks}`);
+        }
+        if (sub === 'hapus') {
+          const r = kontakHapus(m.chat, args[1] || '');
+          return reply(`🗑️ ${r.teks}`);
+        }
+        if (sub === 'darurat') return reply(kontakDarurat(m.chat).teks);
+        return reply(kontakCari(m.chat, sub === 'cari' ? args[1] || '' : '').teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .kontak tambah <nama> | <kategori> | <nomor> | [catatan] | cari [kata] | darurat | hapus <id>`);
+      }
+    }
+
+    case 'pengurus': {
+      try {
+        return reply(strukturPengurusPanduan((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .pengurus [karang_taruna|rt|masjid|sekolah|umkm]`);
+      }
+    }
+
+    case 'adart': {
+      const [nama, bidang, tanggal] = (text || '').split('|').map((s) => s.trim());
+      try {
+        return reply(adartBuat({ namaKomunitas: nama || '', bidang: bidang || undefined, tanggalBerdiri: tanggal || undefined }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .adart <nama komunitas> | [bidang] | [tanggal berdiri YYYY-MM-DD]`);
+      }
+    }
+
+    case 'bentukkomunitas': {
+      try {
+        return reply(bentukKomunitasChecklist((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .bentukkomunitas [ide|bentuk|jalan]`);
+      }
+    }
+
+    case 'grupsehat': {
+      try {
+        return reply(grupSehatPanduan((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .grupsehat [aturan|moderasi|konflik|spam]`);
+      }
+    }
+
+    case 'sanksi': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Sanksi anggota');
+      const sub = (args[0] || 'status').toLowerCase();
+      try {
+        if (sub === 'catat') {
+          const [nama, tingkat, ...pelanggaran] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = sanksiCatat(m.chat, { nama: nama || '', pelanggaran: pelanggaran.join('|') || '', tingkat: (tingkat || 'teguran').toLowerCase() });
+          return reply(`⚠️ ${r.teks}`);
+        }
+        if (sub === 'hapus') {
+          const r = sanksiHapus(m.chat, args[1] || '');
+          return reply(`🗑️ ${r.teks}`);
+        }
+        return reply(sanksiStatus(m.chat, args[1] || '').teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .sanksi catat <nama> | <teguran|peringatan|skorsing> | <pelanggaran> | status <nama> | hapus <id>`);
+      }
+    }
+
+    case 'atribut': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Inventaris atribut');
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'tambah') {
+          const [nama, jumlah, kondisi, penyimpanan] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = atributTambah(m.chat, { nama: nama || '', jumlah: parseAngka(jumlah || '') ?? 1, kondisi: (kondisi || 'baik').toLowerCase(), penyimpanan: penyimpanan || undefined });
+          return reply(`🎽 ${r.teks}`);
+        }
+        if (sub === 'update') {
+          const [id, jumlah, kondisi] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = atributUpdate(m.chat, id || '', { jumlah: jumlah ? parseAngka(jumlah) ?? undefined : undefined, kondisi: kondisi || undefined });
+          return reply(`🔄 ${r.teks}`);
+        }
+        if (sub === 'hapus') {
+          const r = atributHapus(m.chat, args[1] || '');
+          return reply(`🗑️ ${r.teks}`);
+        }
+        return reply(atributList(m.chat, sub === 'list' ? undefined : undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .atribut tambah <nama> | <jumlah> | [baik|perlu_reparasi|rusak] | [penyimpanan] | update <id> | <jumlah> | <kondisi> | list | hapus <id>`);
+      }
+    }
+
+    case 'kodeetik': {
+      const [nama, nilai] = (text || '').split('|').map((s) => s.trim());
+      try {
+        return reply(kodeEtikBuat({ namaKomunitas: nama || '', nilai: (nilai || '').split(';').map((s) => s.trim()).filter(Boolean) }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .kodeetik <nama komunitas> | nilai1;nilai2`);
+      }
+    }
+
+    // ================= IBADAH KELUARGA (GRUP) =================
+    case 'ramadankeluarga': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Papan Ramadan keluarga');
+      const sub = (args[0] || 'status').toLowerCase();
+      try {
+        if (sub === 'set') {
+          const r = ramadanSet(m.chat, parseAngka(args[1] || '') ?? 30);
+          return reply(`${r.teks}\nCekin: .ramadankeluarga cekin <sahur|tarawih|tilawah|sedekah|kajian>`);
+        }
+        if (sub === 'cekin') {
+          const r = /** @type {Record<string, any>} */ (ramadanCekin(m.chat, (args[1] || '').toLowerCase(), args[2] || undefined));
+          return reply(r.teks);
+        }
+        if (sub === 'hapus') {
+          ramadanHapus(m.chat);
+          return reply('🗑️ Papan Ramadan dihapus. Set lagi: .ramadankeluarga set <jumlah hari>');
+        }
+        return reply(ramadanStatus(m.chat).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .ramadankeluarga set [hari] | cekin <item> | status | hapus`);
+      }
+    }
+
+    case 'talikasih': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Tali kasih acara');
+      const sub = (args[0] || 'rekap').toLowerCase();
+      try {
+        if (sub === 'catat') {
+          const [nama, rupiah, jenis] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = /** @type {Record<string, any>} */ (talikasihCatat(m.chat, { nama: nama || '', rupiah: parseAngka(rupiah || '') ?? 0, jenis: (jenis || 'sumbangan').toLowerCase() }));
+          return reply(`🤲 ${r.nama} — Rp ${Number(r.rupiah).toLocaleString('id-ID')} (${String(r.jenis).replace('_', ' ')}).`);
+        }
+        if (sub === 'hapus') {
+          talikasihHapus(m.chat, args[1] || '');
+          return reply('🗑️ Entri tali kasih dihapus.');
+        }
+        return reply(talikasihRekap(m.chat).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .talikasih catat <nama> | <Rp> | [sumbangan|tali_kasih|amplop] | rekap | hapus <id>`);
       }
     }
 

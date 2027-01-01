@@ -6,6 +6,23 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Wave 8 katalog premium — 56 fitur lokal baru** (PR #195):
+  Acara komunitas (#407-#415, grup): `.twibbon`, `.donasi`,
+  `.panitia`, `.mcpanduan`, `.sponsor`, `.biayaacara`,
+  `.izinkeramaian`, `.qrcheckin`, `.papan`. Media kreatif
+  (#416-#436): `.paspor`, `.hapusbg`, `.slideshow`, `.cropvert`,
+  `.watermark`, `.framevid`, `.audiopotong`, `.audiotempo`,
+  `.metronom`, `.chord`, `.hashtag`, `.biomedsos`, `.carousel`,
+  `.polaroid`, `.komik`, `.coverebook`, `.siluet`, `.kalenderfoto`,
+  `.kartugif`, `.katalogstiker`, `.ucapanbesar`, `.checksum`.
+  Islam keluarga (#577-#592): `.nikahpanduan`, `.sakinah`,
+  `.tarbiyah`, `.ramadankeluarga` (grup), `.hafalan`, `.tebaksurat`,
+  `.aqiqah`, `.walimah`, `.manasikdzikir`, `.sedekahjariyah`,
+  `.jamakqashar`, `.doamusafir`, `.adatnikah`, `.talikasih` (grup),
+  `.prosesi`, `.sambutan`. Komunitas (#593-#602, grup): `.prestasi`,
+  `.apresiasi`, `.kontak`, `.pengurus`, `.adart`,
+  `.bentukkomunitas`, `.grupsehat`, `.sanksi`, `.atribut`,
+  `.kodeetik`. Juga: refactor `rumah2.js` ke JsonStore atomik.
 - **Wave 7 katalog premium — 62 fitur lokal baru** (PR #194):
   Toko online (#515-#530): `.domain`, `.roas`, `.budgetiklan`,
   `.biayapacking`, `.deskripsitoko`, `.sk`, `.privasi`, `.luncur`,
