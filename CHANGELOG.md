@@ -6,6 +6,10 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Eksperimen sains anak (`.sains`)**: data tanam 8 eksperimen rumahan
+  dari 4 kategori (fisika, kimia, biologi, udara & cuaca) lengkap dengan
+  bahan, langkah bernomor, penjelasan "kenapa bisa", dan catatan aman.
+  `.sains` acak, `.sains <kategori>`, `.sains list`. Alias `.eksperimen`.
 - **Jadwal imunisasi anak (`.imunisasi`, `.vaksin`)**: data tanam 6 tahap
   (lahir, 2-4 bulan, 9 bulan, 18 bulan) mengikuti pola jadwal Kemenkes.
   `.imunisasi <tanggal lahir anak>` menampilkan tiap tahap dengan tanggal
