@@ -6,6 +6,32 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Wave 2 katalog premium — 45 fitur lokal baru** (PR #189):
+  Komunitas grup: turnamen bracket (`.turnamen` #166), poin & ranking
+  (`.poin` #172), jadwal piket (`.piket` #173), tiket helpdesk
+  (`.tiket` #174), kartu anggota (`.kartu` #175), referral
+  (`.referral` #176), welcome template (`.welcome` #177), member
+  pasif (`.pasif` #178), export CSV (`.export` #179), backup config
+  (`.backup` #180), template aturan & nama grup (`.aturan`,
+  `.namagrup` #181-#182). Devkit: URL enc/dec (`.urlenc`, `.urldec`
+  #184), JWT decode (`.jwt` #185), cron explainer (`.cron` #186),
+  HTTP status/header (`.http` #187), unix timestamp (`.ts` #188),
+  UUID (`.uuid` #189), kekuatan password (`.pw` #190), konversi
+  warna (`.warna` #191), unicode/entity (`.char`, `.entity` #192),
+  minify CSS/JS/HTML (`.minify` #193), conventional commit
+  (`.commit` #194), subnet CIDR (`.subnet` #195), README generator
+  (`.readme` #197). Rumah & dapur: stok dapur (`.dapur` #211),
+  belanja bersama (`.belanja` #212), meal planner (`.meal` #213),
+  konversi masak (`.masak` #214), katering (`.katering` #215), tips
+  simpan (`.simpan` #216), tanam (`.tanam` #217), hama (`.hama`
+  #218), pakan ternak (`.pakan` #219), aquarium (`.akua` #220).
+  Game & hiburan: tebak lagu daerah (`.lagu` #162), scattergories
+  (`.scatter` #287), bingo grup (`.bingo` #495), lanjutkan pantun
+  (`.terkap` #497), pixelate (`.pixel` #167), countdown
+  (`.countdown` #405). Harian: pajak & SIM (`.kendaraan` #199),
+  biaya perjalanan (`.perjalanan` #201), jejak karbon (`.karbon`
+  #208), tagihan listrik/air (`.listrik`, `.tagihan` #209), BBM
+  (`.bbm` #210).
 - **Wave 1 katalog premium — 40 fitur lokal baru** (PR #188):
   Dokumen: markdown→HTML (`.mdhtml` #88), surat lamaran & undangan
   (`.suratl`, `.suratu` #89), penawaran harga (`.penawaran` #92),
