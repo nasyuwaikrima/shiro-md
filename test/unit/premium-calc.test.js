@@ -119,6 +119,56 @@ test('.hitung cicilan/bmi/diskon: hasil dan input salah', async () => {
   assert.match(kurang.sent.reply[0], /Format: \.hitung bmi/);
 });
 
+test('splitBill: pembulatan ke atas, tanpa pembulatan, dan validasi', () => {
+  const s = calc.splitBill(250_000, 4, { pembulatan: 1000 });
+  assert.equal(s.perOrang, 63_000);
+  assert.equal(s.kumpul, 252_000);
+  assert.equal(s.sisa, 2_000);
+
+  const bulat = calc.splitBill(200_000, 4);
+  assert.equal(bulat.perOrang, 50_000);
+  assert.equal(bulat.sisa, 0);
+
+  const naik = calc.splitBill(100_000, 3, { pembulatan: 1000 });
+  assert.equal(naik.perOrang, 34_000);
+  assert.equal(naik.kumpul, 102_000);
+  assert.equal(naik.sisa, 2_000);
+
+  assert.throws(() => calc.splitBill(0, 3), /Total tagihan/);
+  assert.throws(() => calc.splitBill(100_000, 0), /Jumlah orang harus 1-500/);
+  assert.throws(() => calc.splitBill(100_000, 3, { pembulatan: -5 }), /Pembulatan/);
+});
+
+test('hppMargin: harga jual dari HPP + margin, validasi rentang', () => {
+  const h = calc.hppMargin(15_000, 5_000, { margin: 30 });
+  assert.equal(h.hpp, 20_000);
+  assert.equal(h.hargaJual, 26_000);
+  assert.equal(h.laba, 6_000);
+
+  const tanpaMargin = calc.hppMargin(10_000, 0);
+  assert.equal(tanpaMargin.margin, 30);
+  assert.equal(tanpaMargin.hargaJual, 13_000);
+
+  assert.throws(() => calc.hppMargin(-1, 0), /Modal per unit/);
+  assert.throws(() => calc.hppMargin(1000, 'x'), /Biaya per unit/);
+  assert.throws(() => calc.hppMargin(1000, 0, { margin: 900 }), /Margin/);
+});
+
+test('investasiMajemuk: bunga majemuk + tabel checkpoint', () => {
+  const inv = calc.investasiMajemuk(1_000_000, 100_000, 12, 12);
+  assert.ok(inv.saldoAkhir > inv.totalSetoran);
+  assert.equal(inv.totalBunga, inv.saldoAkhir - inv.totalSetoran);
+  assert.ok(inv.tabel.at(-1).bulan === 12);
+  assert.ok(inv.tabel.at(-1).saldo === inv.saldoAkhir);
+  const tanpaSetoran = calc.investasiMajemuk(1_000_000, 0, 12, 12);
+  assert.equal(tanpaSetoran.totalSetoran, 1_000_000);
+  assert.ok(tanpaSetoran.saldoAkhir > 1_000_000);
+
+  assert.throws(() => calc.investasiMajemuk(-5, 0, 12, 12), /Setoran awal/);
+  assert.throws(() => calc.investasiMajemuk(0, 100_000, 200, 12), /Bunga tahunan harus 0-100/);
+  assert.throws(() => calc.investasiMajemuk(0, 100_000, 12, 0), /Tenor harus 1-600/);
+});
+
 test('.hitung ekspresi biasa tetap gratis untuk semua pengguna', async () => {
   const { ctx, sent } = ctxHitung('hitung (12 + 8) * 3', { isPremium: false });
   await utility.handle(ctx);

@@ -103,3 +103,94 @@ export function diskon(harga, persen) {
   const potongan = Math.round((h * d) / 100);
   return { harga: h, persen: d, potongan, bayar: h - potongan };
 }
+
+/**
+ * Split bill / patungan dengan pembulatan opsional.
+ * @param {number} total @param {number} orang @param {{ pembulatan?: number }} [opts]
+ */
+export function splitBill(total, orang, { pembulatan = 0 } = {}) {
+  const t = Number(total);
+  if (!Number.isFinite(t) || t <= 0) {
+    throw new Error('Total tagihan harus angka lebih dari 0.');
+  }
+  const o = Math.round(Number(orang));
+  if (!Number.isFinite(o) || o < 1 || o > 500) {
+    throw new Error('Jumlah orang harus 1-500.');
+  }
+  const pemb = Math.round(Number(pembulatan) || 0);
+  if (pemb < 0 || pemb > 1_000_000) {
+    throw new Error('Pembulatan harus angka 0-1000000.');
+  }
+  const kotor = t / o;
+  const perOrang = pemb > 0 ? Math.ceil(kotor / pemb) * pemb : Math.round(kotor);
+  const kumpul = perOrang * o;
+  return {
+    total: t,
+    orang: o,
+    pembulatan: pemb,
+    perOrang,
+    kumpul,
+    sisa: kumpul - t,
+  };
+}
+
+/**
+ * Kalkulator HPP & margin UMKM: harga jual dari modal per unit + biaya
+ * operasional per unit + margin persen; juga laba per unit.
+ * @param {number} modalPerUnit @param {number} biayaPerUnit @param {{ margin?: number }} [opts]
+ */
+export function hppMargin(modalPerUnit, biayaPerUnit, { margin = 30 } = {}) {
+  const m = Number(modalPerUnit);
+  const b = Number(biayaPerUnit);
+  if (!Number.isFinite(m) || m < 0) throw new Error('Modal per unit harus angka 0 atau lebih.');
+  if (!Number.isFinite(b) || b < 0) throw new Error('Biaya per unit harus angka 0 atau lebih.');
+  const mg = Number(margin);
+  if (!Number.isFinite(mg) || mg < 0 || mg > 500) {
+    throw new Error('Margin harus di antara 0 dan 500 persen.');
+  }
+  const hpp = m + b;
+  const hargaJual = Math.ceil((hpp * (100 + mg)) / 100);
+  const laba = hargaJual - hpp;
+  return { modalPerUnit: m, biayaPerUnit: b, margin: mg, hpp, hargaJual, laba };
+}
+
+/**
+ * Simulasi investasi bunga majemuk: setoran awal + rutin bulanan.
+ * @param {number} setoranAwal @param {number} setoranBulanan
+ * @param {number} bungaPersenTahun @param {number} bulan
+ */
+export function investasiMajemuk(setoranAwal, setoranBulanan, bungaPersenTahun, bulan) {
+  const awal = Number(setoranAwal);
+  const bulanan = Number(setoranBulanan);
+  if (!Number.isFinite(awal) || awal < 0) throw new Error('Setoran awal harus angka 0 atau lebih.');
+  if (!Number.isFinite(bulanan) || bulanan < 0) throw new Error('Setoran bulanan harus angka 0 atau lebih.');
+  const b = Number(bungaPersenTahun);
+  if (!Number.isFinite(b) || b < 0 || b > 100) {
+    throw new Error('Bunga tahunan harus 0-100 persen.');
+  }
+  const n = Math.round(Number(bulan));
+  if (!Number.isInteger(n) || n < 1 || n > 600) {
+    throw new Error('Tenor harus 1-600 bulan.');
+  }
+  const r = b / 100 / 12;
+  const tabel = [];
+  let saldo = awal;
+  let setoranTotal = awal;
+  for (let i = 1; i <= n; i++) {
+    saldo = saldo * (1 + r) + bulanan;
+    setoranTotal += bulanan;
+    if (i % Math.max(1, Math.ceil(n / 6)) === 0 || i === n) {
+      tabel.push({ bulan: i, setoran: Math.round(setoranTotal), saldo: Math.round(saldo) });
+    }
+  }
+  return {
+    setoranAwal: awal,
+    setoranBulanan: bulanan,
+    bungaPersenTahun: b,
+    bulan: n,
+    totalSetoran: Math.round(setoranTotal),
+    saldoAkhir: Math.round(saldo),
+    totalBunga: Math.round(saldo - setoranTotal),
+    tabel,
+  };
+}

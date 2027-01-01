@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Kalkulator keuangan tambahan: split bill, HPP & margin, investasi majemuk (`.hitung`)** — #72, #73, #81 di katalog
+  - Command: `.hitung splitbill <total> <orang> [pembulatan]`, `.hitung hpp <modal/unit> <biaya/unit> [margin%]`, `.hitung investasi <awal> <bulanan> <bunga%> <bulan>`
+  - Lokasi: `src/lib/premium-calc.js` (`splitBill`, `hppMargin`, `investasiMajemuk`), `src/commands/utility.js`
+  - Gate: pengguna premium/owner (mengikuti pola `.hitung` premium)
+  - Data: split bill pembulatan ke atas + selisih kumpulan; HPP = modal + biaya, harga jual dibulatkan ke atas; investasi bunga majemuk bulanan + tabel checkpoint; edukasi keuangan
+  - Test: `test/unit/premium-calc.test.js` (12 test total, +4 baru)
 - [x] **Toolkit gambar (`.gambar`, `.imgtool`)** — #50 di katalog
   - Command: `.gambar resize <lebar> [tinggi]`, `.gambar crop <lebar> <tinggi>`, `.gambar compress [kualitas 10-95]`, `.gambar watermark <teks>`, `.gambar convert jpeg|png|webp` (kirim/quote gambar dulu)
   - Lokasi: `src/lib/image-tool.js`, `src/commands/utility.js`
@@ -234,7 +240,7 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
 ## Status verifikasi
 
-- `npm test`: 683/683 lulus (1 Jan 2027)
+- `npm test`: 686/686 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
