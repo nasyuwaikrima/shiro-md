@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Dzikir/tasbih counter (`.dzikir`, `.tasbih`)** — #129 di katalog
+  - Command: `.dzikir` (tambah 1), `.dzikir <n>`, `.dzikir mulai [target 1-1000] [zikir]`, `.dzikir kurang [n]`, `.dzikir reset`, `.dzikir status`; alias `.tasbih`
+  - Lokasi: `src/lib/dzikir.js`, `src/paths.js` (`DZIKIR_DB`), `src/commands/utility.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: per pengguna tersimpan di `data/dzikir.json` via JsonStore (aman restart); target default 33 (maks 1000), progress bar, total sepanjang masa
+  - Test: `test/unit/dzikir.test.js` (5 test)
 - [x] **Kartu ucapan/poster/sertifikat generator (`.kartu`)** — #52 di katalog
   - Command: `.kartu ucapan <teks>`, `.kartu poster <teks> | <atribusi>`, `.kartu sertifikat <nama> | <deskripsi>`, `.kartu list`; alias langsung `.poster`, `.sertifikat`
   - Lokasi: `src/lib/kartu.js`, `src/commands/utility.js`
@@ -254,11 +260,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Dzikir/tasbih counter (#129)
+- [ ] Gambar ke ASCII art (#154)
 
 ## Status verifikasi
 
-- `npm test`: 700/700 lulus (1 Jan 2027)
+- `npm test`: 705/705 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -272,4 +278,4 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #164 (hijaiyah), #165 (bank soal), #166 (tesaurus), #167 (ejaan baku),
   #168 (dongeng anak), #169 (materi pelajaran), #170 (word counter),
   #171 (toolkit PDF), #172 (toolkit gambar), #173 (splitbill/hpp/investasi),
-  #174 (rundown & surat), #175 (kartu generator)
+  #174 (rundown & surat), #175 (kartu generator), #176 (dzikir counter)

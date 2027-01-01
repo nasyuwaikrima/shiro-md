@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Dzikir/tasbih counter (`.dzikir`, `.tasbih`)**: hitungan per pengguna
+  tersimpan di data/dzikir.json (aman restart). `.dzikir` tambah 1,
+  `.dzikir 10` tambah 10, `.dzikir mulai [target 1-1000] [zikir]`,
+  `.dzikir kurang [n]`, `.dzikir reset`, `.dzikir status`; progress bar +
+  total sepanjang masa.
 - **Kartu ucapan/poster/sertifikat (`.kartu`, `.poster`, `.sertifikat`)**:
   PNG 1080×1080 via sharp + SVG — latar solid navy, aksen amber, teks
   dibungkus otomatis. `.kartu ucapan <teks>`, `.kartu poster <teks> |
