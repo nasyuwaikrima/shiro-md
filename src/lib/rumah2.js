@@ -8,26 +8,15 @@
 // .furnitur, .tararuang, .koleksi, .tanamhias, .alatmasak, .panensimpan,
 // .resepsaya, .jadwalbersih, .declutter, .panganaman.
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
+import { DATA_DIR } from '../paths.js';
+import { JsonStore } from '../infrastructure/storage/json-store.js';
 
-const DATA_DIR = process.env.SHIRO_DATA_DIR || 'data';
-
-/** Baca JSON dari data dir; bila tidak ada kembalikan default. */
-function muat(namaFile, def) {
-  try {
-    const p = join(DATA_DIR, namaFile);
-    if (!existsSync(p)) return def;
-    return JSON.parse(readFileSync(p, 'utf8'));
-  } catch {
-    return def;
-  }
-}
-
-/** Tulis JSON ke data dir (buat folder bila perlu). */
-function simpan(namaFile, isi) {
-  mkdirSync(DATA_DIR, { recursive: true });
-  writeFileSync(join(DATA_DIR, namaFile), JSON.stringify(isi, null, 2));
+/** Store JSON persisten — pola event.js: load sekali saat init, tulis atomik (tmp+rename, .bak) tiap mutasi. */
+function buatStore(namaFile) {
+  const store = new JsonStore({ file: join(DATA_DIR, namaFile) });
+  const db = /** @type {Record<string, any[]>} */ (store.load());
+  return { db, save: () => store.write(db) };
 }
 
 const angka = (n) => Number(n).toLocaleString('id-ID');
@@ -39,7 +28,7 @@ const kunciUser = (id) => String(id ?? '').trim();
 // #456 PERKAKAS & PERALATAN RUMAH
 // ============================================================
 const PERKAKAS = {
-  'kunci pas': { pakai: 'Mengencangkan/mengurangi baut dan mur.', tips: 'Pilih set kombinasi 8-24 mm bahan chrome vanadium agar tidak mudah melar.', harga: [45000, 180000] },
+  'kunci pas': { pakai: 'Mengencangkan/membuka baut dan mur.', tips: 'Pilih set kombinasi 8-24 mm bahan chrome vanadium agar tidak mudah melar.', harga: [45000, 180000] },
   bor: { pakai: 'Melubangi dinding, kayu, dan besi.', tips: 'Bor listrik 550-750 watt cukup untuk rumah; sediakan mata bor beton & kayu terpisah.', harga: [250000, 900000] },
   meteran: { pakai: 'Mengukur panjang material dan ruangan.', tips: 'Meteran roll 5 m dengan housing karet tahan jatuh paling awet.', harga: [20000, 75000] },
   tangga: { pakai: 'Menggapai area tinggi untuk perbaikan ringan.', tips: 'Tangga lipat aluminium 4 step cukup; pastikan ada sandaran karet anti-slip.', harga: [150000, 450000] },
@@ -111,7 +100,7 @@ export function ukuranBaju(m = {}) {
 /** Panduan jahitan dasar untuk penjahit rumahan. */
 export function panduanJahitDasar() {
   return {
-    teks: `🧵 *Jahitan Dasar Penjahit Rumahan*\n\n◉ *Running stitch* — jahit lurus naik-turun sejajar; untuk bantu sementara & kumpel kain.\n◉ *Backstitch* — mundur 1 langkah setelah maju; jahitan terkuat sekerap mesin, cocok untuk celah bahu.\n◉ *Blanket stitch* — menutup tepi kain agar tidak berhamburan; dipakai di selimut & aplikasi.\n◉ *Hem stitch* — melipat tepi 2× lalu jahit; standar untuk ujung rok & lengan.\n◉ *Blind hem* — jahitan nyaris tak terlihat di lipatan rok/bulu.\n\n*Alat wajib:* gunting kain khusus (jangan buat kertas), meteran kain, jarum nomor 5-9, pita ukur, kapur jahit, ripper, papan pin.\n*Tips:* cuci & setrika kain sebelum pola supaya ukuran tidak menyusut setelah jadi.`,
+    teks: `🧵 *Jahitan Dasar Penjahit Rumahan*\n\n◉ *Running stitch* — jahit lurus naik-turun sejajar; untuk menyatukan sementara & mengumpulkan kain.\n◉ *Backstitch* — mundur 1 langkah setelah maju; jahitan terkuat setara mesin, cocok untuk sambungan bahu.\n◉ *Blanket stitch* — menutup tepi kain agar tidak berhamburan; dipakai di selimut & aplikasi.\n◉ *Hem stitch* — melipat tepi 2× lalu jahit; standar untuk ujung rok & lengan.\n◉ *Blind hem* — jahitan nyaris tak terlihat di lipatan rok/baju.\n\n*Alat wajib:* gunting kain khusus (jangan buat kertas), meteran kain, jarum nomor 5-9, pita ukur, kapur jahit, ripper, papan pin.\n*Tips:* cuci & setrika kain sebelum pola supaya ukuran tidak menyusut setelah jadi.`,
   };
 }
 
@@ -126,10 +115,10 @@ const DIY_IDE = [
   { nama: 'Bunga kertas koran', bahan: 'koran', biaya: 0, langkah: ['Lipat koran jadi kipas 8 lipatan', 'Potong tepi bundar', 'Buka & rekatkan ujung jadi bunga', 'Tempelkan tusuk sate sebagai batang'] },
   { nama: 'Rak dinding kayu palet', bahan: 'kayu palet', biaya: 25000, langkah: ['Bongkar palet, pilih papan bersih', 'Amplas halus nomor 120-240', 'Rakit frame + sekat', 'Finishing cat kayu/warna natural'] },
   { nama: 'Gantungan kunci manik', bahan: 'manik', biaya: 12000, langkah: ['Susun manik di kawat pemantik', 'Rangkai pola 3-5 warna', 'Pasang cincin kunci di ujung', 'Kunci kawat dengan tang kecil'] },
-  { nama: 'Lampu dinder kaleng', bahan: 'kaleng', biaya: 15000, langkah: ['Bersihkan kaleng & bongkar label', 'Buat pola lubang dengan spidol', 'Lubangi paku + palu (dinding kaleng basah)', 'Cat spray & pasang lilin LED'] },
+  { nama: 'Lampu dinding kaleng', bahan: 'kaleng', biaya: 15000, langkah: ['Bersihkan kaleng & bongkar label', 'Buat pola lubang dengan spidol', 'Lubangi paku + palu (kaleng dibasahi dulu)', 'Cat spray & pasang lilin LED'] },
   { nama: 'Frame foto kardus tenun', bahan: 'kardus', biaya: 7000, langkah: ['Potong kardus bentuk frame', 'Buat celah bingkai 1 cm', 'Tenun benang warna di sisi', 'Rekatkan karton belakang'] },
-  { nama: 'Swadaya lilin perca lilin', bahan: 'lilin sisa', biaya: 5000, langkah: ['Leleh sisa lilin dengan double boiler', 'Susun sumbu di gelas bekas', 'Tuang lilin cair perlahan', 'Dinginkan 4 jam sebelum dipakai'] },
-  { nama: 'Tasku jeans bekas', bahan: 'jeans', biaya: 0, langkah: ['Potong kaki jeans 35 cm', 'Jahit dasar dengan backstitch', 'Buat tali dari sisa kain', 'Jahit kantong dalam bila perlu'] },
+  { nama: 'Lilin hias dari sisa lilin', bahan: 'lilin sisa', biaya: 5000, langkah: ['Leleh sisa lilin dengan double boiler', 'Susun sumbu di gelas bekas', 'Tuang lilin cair perlahan', 'Dinginkan 4 jam sebelum dipakai'] },
+  { nama: 'Tas belanja jeans bekas', bahan: 'jeans', biaya: 0, langkah: ['Potong kaki jeans 35 cm', 'Jahit dasar dengan backstitch', 'Buat tali dari sisa kain', 'Jahit kantong dalam bila perlu'] },
   { nama: 'Papan memo kain perca', bahan: 'kain perca', biaya: 10000, langkah: ['Lapisi kardus kapuk busa tipis', 'Bungkus kain perca & rekatkan di belakang', 'Ikat pita criss-cross', 'Pasang gantungan tali'] },
 ];
 
@@ -160,12 +149,12 @@ export function formatDiy(d) {
 // ============================================================
 const LISTRIK_PANDUAN = {
   MCB: { isi: 'Miniature Circuit Breaker memutus arus saat beban lebih (short). Rumah 2200 VA umumnya MCB 10 A, 3500 VA pakai 16-25 A. Jangan diganti dengan yang lebih besar dari daya langganan.' },
-  'kabel SNI': { isi: 'Pakai kabel NYM/NYAF berlabel SNI. Kuat hantar: kabel 1,5 mm² untuk lampu (±10 A), 2,5 mm² untuk colokan (±15 A). Kabel tua mengelupas segera ganti.' },
+  'kabel SNI': { isi: 'Pakai kabel NYM/NYAF berlabel SNI. Kantar arus: kabel 1,5 mm² untuk lampu (±10 A), 2,5 mm² untuk colokan (±15 A). Kabel tua mengelupas segera ganti.' },
   colokan: { isi: 'Satu colokan satu alat berdaya besar (setrika, rice cooker, dispenser). Stiker/kabel panas, bau hangus, atau colokan longgar = segera berhenti pakai & ganti.' },
   'lampu watt': { isi: 'Lampu LED 5-9 W setara 40-60 W pijar. Ruang tamu 3×4 m cukup 2 titik LED 9 W. Jangan menutup downlight dengan isolasi yang mudah terbakar.' },
   'kelistrikan basah': { isi: 'Colokan kamar mandi & dapur wajib tahan lembap (IP44) dan jauh dari percikan. Tangan basah jangan menyentuh saklar. Pasang ELCB/RCD agar arus bocor terputus.' },
   genset: { isi: 'Genset 1000-2000 VA untuk lampu + Wi-Fi + kulkas. Jangan pernah jalan di dalam rumah (karbon monoksida), isi bahan bakar dalam keadaan dingin.' },
-  'token listrik': { isi: 'Cek sisa kWh via aplikasi PLN Mobile atau dial *888# (dial dari meteran pra-bayar). Sisa <20 kWh sebaiknya langsung top up.' },
+  'token listrik': { isi: 'Cek sisa kWh via aplikasi PLN Mobile atau tombol info di meteran prabayar. Sisa <20 kWh sebaiknya langsung top up agar tidak drop mendadak.' },
   korslet: { isi: 'Korslet (sambungan kabel dengan isolasi hanya kertas/lakban) adalah penyebab kebakaran rumah utama. Semua sambungan pakai konektor/kabel NYM utuh dalam pipa conduit.' },
 };
 
@@ -185,8 +174,8 @@ export function listrikPanduan(topik) {
 // ============================================================
 const FURNITUR = {
   'kayu jati': { pilih: 'Pilih serat rapat & warna cokelat keemasan merata; jati tua lebih stabil.', rawat: 'Bersihkan debu kain kering; poles kayu 3-6 bulan; hindari sinar matahari langsung.' },
-  mahoni: { pilih: 'Warna merah kecokelatan ringan; pilih sisi tanpa kuku? mata kayu besar agar tidak mudah retak.', rawat: 'Hindari letak lembap; lap kering; lapisan clear coat diperbarui tiap 1-2 tahun.' },
-  'kayu partikel': { pilih: 'Harga ramah; pastikan density tinggi & lapisan melamin menutup seluruh sisi agar tidak menggembung.', rawat: 'Jauhkan dari air; bersihkan setrika? kain lembap langsung dikeringkan; jangan dibongkar-pasang terlalu sering.' },
+  mahoni: { pilih: 'Warna merah kecokelatan ringan; pilih papan tanpa mata kayu besar agar tidak mudah retak.', rawat: 'Hindari letak lembap; lap kering; lapisan clear coat diperbarui tiap 1-2 tahun.' },
+  'kayu partikel': { pilih: 'Harga ramah; pastikan density tinggi & lapisan melamin menutup seluruh sisi agar tidak menggembung.', rawat: 'Jauhkan dari air; bila terkena kain lembap langsung dikeringkan; jangan dibongkar-pasang terlalu sering.' },
   'kayu blok': { pilih: 'Kayu blok (gabungan) lebih murah dari solid; cek sambungan perekat tidak berongga.', rawat: 'Sama seperti partikel: hindari air & gesekan kasar.' },
   stainless: { pilih: 'Pilih grade 304 untuk peralatan makan & meja dapur; las harus rata tanpa spina tajam.', rawat: 'Cuci dengan sabun lembut; hindari kawat berbulu kasar yang menggores.' },
   rotan: { pilih: 'Rotan sintetis tahan outdoor, rotan asli lebih estetis di indoor; cek anyaman rapat tanpa ujung menonjol.', rawat: 'Vacuum celah anyaman; lap lembap lalu keringkan; hindari hujan langsung untuk rotan asli.' },
@@ -227,9 +216,10 @@ export function tataRuang(o = {}) {
 // #462 KOLEKSI HOBI (persisten per userId — koleksi.json)
 // ============================================================
 const KOLEKSI_MAX = 200;
-const koleksiDb = /** @type {Record<string, any[]>} */ (muat('koleksi.json', {}));
+const storeKoleksi = buatStore('koleksi.json');
+const koleksiDb = storeKoleksi.db;
 
-function simpanKoleksi() { simpan('koleksi.json', koleksiDb); }
+function simpanKoleksi() { storeKoleksi.save(); }
 
 /** @param {unknown} userId @param {{ nama: string, kategori: string, kondisi?: string, nilaiRupiah?: number }} d */
 export function koleksiTambah(userId, d) {
@@ -285,9 +275,10 @@ export function koleksiRekap(userId) {
 // ============================================================
 // #463 TANAMAN HIAS (persisten per chatId — tanamhias.json)
 // ============================================================
-const tanamDb = /** @type {Record<string, any[]>} */ (muat('tanamhias.json', {}));
+const storeTanam = buatStore('tanamhias.json');
+const tanamDb = storeTanam.db;
 
-function simpanTanam() { simpan('tanamhias.json', tanamDb); }
+function simpanTanam() { storeTanam.save(); }
 
 /** @param {unknown} chatId @param {{ nama: string, intervalHari: number, catatan?: string }} d */
 export function tanamTambah(chatId, d) {
@@ -415,9 +406,10 @@ export function formatPanenSimpan(p) {
 // #466 BUKU RESEP PRIBADI (persisten per userId — resepsaya.json)
 // ============================================================
 const RESEP_MAX = 100;
-const resepDb = /** @type {Record<string, any[]>} */ (muat('resepsaya.json', {}));
+const storeResep = buatStore('resepsaya.json');
+const resepDb = storeResep.db;
 
-function simpanResep() { simpan('resepsaya.json', resepDb); }
+function simpanResep() { storeResep.save(); }
 
 /** @param {unknown} userId @param {{ nama: string, bahan: string, langkah: string, porsi?: number }} d */
 export function resepTambah(userId, d) {
@@ -471,7 +463,7 @@ export function jadwalBersih(o = {}) {
   const bulanan = ['Cuci kulkas & cek kedaluwarsa', 'Bersihkan kap mesin cuci', 'Vacuum kasur (anti tungau)', 'Bersihkan celah jendela & exhaust fan', 'Lap plafon & lampu'];
   const bagi = (daftar) => daftar.map((t, i) => `◉ ${t}${penghuni > 1 ? ` — giliran penghuni #${(i % penghuni) + 1}` : ''}`).join('\n');
   return {
-    teks: `🧹 *Jadwal Bersih-bersih* (${penghuni} penghuni, ±${luas} m²)\n\n*Harian (15-20 menit):*\n${bagi(harian)}\n\n*Mingguan (bagi 2 hari akhir pekan):*\n${bagi(mingguan)}\n\n*Bulanan (pilih 1 akhir pekan):*\n${bagi(bulanan)}\n\n_Rumah ${luas > 100 ? 'lebih dari 100 m²: tambahkan 1 sesi mingguan khusus area belakang/garasi._' : '_Total usaha harian ±20 menit bila dibagi rata._'}`,
+    teks: `🧹 *Jadwal Bersih-bersih* (${penghuni} penghuni, ±${luas} m²)\n\n*Harian (15-20 menit):*\n${bagi(harian)}\n\n*Mingguan (bagi 2 hari akhir pekan):*\n${bagi(mingguan)}\n\n*Bulanan (pilih 1 akhir pekan):*\n${bagi(bulanan)}\n\n_${luas > 100 ? 'Rumah di atas 100 m²: tambahkan 1 sesi mingguan untuk area belakang/garasi.' : 'Total usaha harian ±20 menit bila dibagi rata.'}_`,
   };
 }
 

@@ -1032,6 +1032,111 @@ import {
   panganAman,
 } from '../lib/rumah2.js';
 import {
+  domainIde,
+  roasKalk,
+  biayaIklanKalk,
+  packingKalk,
+  deskripsiTokoTemplate,
+  syaratKetentuanBuat,
+  privasiBuat,
+  luncurChecklist,
+  langgananKalk,
+  refundKalk,
+  emailFollowup,
+  livesellingSkrip,
+  patuhChecklist,
+  faqTemplate,
+  afiliasiBuat,
+  afiliasiLink,
+} from '../lib/toko2.js';
+import {
+  kartuUjianPdf,
+  undanganWaliBuat,
+  raporBuat,
+  proposalSekolahBuat,
+  ipkKalk,
+  ipkSimulasi,
+  kuliahAdd,
+  kuliahList,
+  kuliahHapus,
+  ujianAdd,
+  ujianList,
+  ujianHapus,
+  suratAktifBuat,
+  sastraMulai,
+  sastraJawab,
+  sastraBatal,
+  formatSastraSoal,
+} from '../lib/sekolah.js';
+import {
+  lansiaPanduan,
+  obatTambah,
+  obatList,
+  obatMinum,
+  obatHapus,
+  infeksiLansiaPanduan,
+  stimulasiAud,
+  imunisasiDewasa,
+  giziHamil,
+  hamilMulai,
+  hamilJadwal,
+  hamilKontrol,
+  hamilHapus,
+  persalinanSiap,
+  tumbuhLog,
+  tumbuhStatus,
+  tumbuhHapus,
+  pubertasPanduan,
+  screenSet,
+  screenLog,
+  screenStatus,
+  screenHapus,
+  tersedakP3k,
+  sekolahSiapChecklist,
+  nifasPanduan,
+  terapiTambah,
+  terapiList,
+  terapiSelesai,
+  terapiHapus,
+  alergiTambah,
+  alergiList,
+  alergiHapus,
+  riwayatTambah,
+  riwayatList,
+  riwayatHapus,
+} from '../lib/keluarga.js';
+import {
+  majasInfo,
+  istilahSastra,
+  haikuBuat,
+  senryuBuat,
+  intrinsikAnalisis,
+  dramaPanduan,
+  pidatoBuat,
+  kutipanMulai,
+  kutipanJawab,
+  kutipanBatal,
+  formatKutipanSoal,
+  padananCari,
+  bacaCatat,
+  bacaTarget,
+  bacaProgres,
+  bacaSelesai,
+  bacaHapus,
+  bukuRekom,
+  bukuRingkas,
+  esaiBeasiswaPanduan,
+  bacaCepatMulai,
+  bacaCepatSelesai,
+  bacaCepatBatal,
+  pustakaAdd,
+  pustakaCari,
+  pustakaRekap,
+  pustakaHapus,
+  namaPena,
+  bioPenaBuat,
+} from '../lib/sastra.js';
+import {
   logMakan,
   logHari,
   logBersih,
@@ -10389,6 +10494,883 @@ export async function handle(ctx) {
         return reply(panganAman((text || '').trim() || undefined).teks);
       } catch (err) {
         return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= TOKO ONLINE 2 =================
+    case 'domain': {
+      try {
+        return reply(domainIde((text || '').trim()).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .domain <kata kunci usaha>`);
+      }
+    }
+
+    case 'roas': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalkulator ROAS khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      try {
+        const r = roasKalk({
+          omzetIklan: parseAngka(args[0] || '') ?? 0,
+          biayaIklan: parseAngka(args[1] || '') ?? 0,
+          hppPersen: args[2] ? parseAngka(args[2]) ?? undefined : undefined,
+          targetRoaS: args[3] ? parseAngka(args[3]) ?? undefined : undefined,
+        });
+        return reply(r.teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .roas <omzet dari iklan> <biaya iklan> [hpp%] [target ROAS]`);
+      }
+    }
+
+    case 'budgetiklan': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalkulator budget iklan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      try {
+        const r = biayaIklanKalk({
+          targetOmzet: parseAngka(args[0] || '') ?? 0,
+          roasTarget: args[1] ? parseAngka(args[1]) ?? undefined : undefined,
+        });
+        return reply(r.teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .budgetiklan <target omzet> [roas target]`);
+      }
+    }
+
+    case 'biayapacking': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalkulator packing khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      try {
+        const r = packingKalk({
+          jumlahOrder: parseAngka(args[0] || '') ?? 0,
+          biayaKemasanPerOrder: args[1] ? parseAngka(args[1]) ?? undefined : undefined,
+          labelPerOrder: args[2] ? parseAngka(args[2]) ?? undefined : undefined,
+        });
+        return reply(r.teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .biayapacking <jumlah order> [kemasan/order] [label/order]`);
+      }
+    }
+
+    case 'deskripsitoko': {
+      const [nama, jenis, keunggulan] = (text || '').split('|').map((s) => s.trim());
+      try {
+        return reply(deskripsiTokoTemplate({
+          namaToko: nama || '',
+          jenisUsaha: jenis || undefined,
+          keunggulan: (keunggulan || '').split(';').map((s) => s.trim()).filter(Boolean),
+        }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .deskripsitoko <nama toko> | <jenis usaha> | keunggulan1;keunggulan2`);
+      }
+    }
+
+    case 'sk': {
+      const [nama, kategori] = (text || '').split('|').map((s) => s.trim());
+      try {
+        return reply(syaratKetentuanBuat({ namaToko: nama || '', kategoriUsaha: kategori || undefined }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .sk <nama toko> | [kategori usaha]`);
+      }
+    }
+
+    case 'privasi': {
+      try {
+        return reply(privasiBuat({ namaToko: (text || '').trim() }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .privasi <nama toko>`);
+      }
+    }
+
+    case 'luncur': {
+      try {
+        return reply(luncurChecklist((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .luncur [ebook|kursus|template|aplikasi]`);
+      }
+    }
+
+    case 'hargalangganan': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Perencana langganan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      try {
+        const r = langgananKalk({
+          biayaBulanan: parseAngka(args[0] || '') ?? 0,
+          targetMember: parseAngka(args[1] || '') ?? 0,
+          diskonTahunanPersen: args[2] ? parseAngka(args[2]) ?? undefined : undefined,
+        });
+        return reply(r.teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .hargalangganan <biaya bulanan> <target member> [diskon tahunan %]`);
+      }
+    }
+
+    case 'refund': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalkulator refund khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      try {
+        const r = refundKalk({
+          hargaBarang: parseAngka(args[0] || '') ?? 0,
+          jenis: (args[1] || 'retur').toLowerCase(),
+          penanggung: (args[2] || 'penjual').toLowerCase(),
+          biayaKirim: args[3] ? parseAngka(args[3]) ?? undefined : undefined,
+        });
+        return reply(r.teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .refund <harga barang> <retur|rusak|salah_kirim|dibatalkan> [penjual|pembeli] [ongkir]`);
+      }
+    }
+
+    case 'followup': {
+      try {
+        const r = emailFollowup({
+          produk: args[0] || '',
+          harga: parseAngka(args[1] || '') ?? 0,
+          namaPembeli: args.slice(2).join(' ') || undefined,
+        });
+        return reply(r.teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .followup <produk> <harga> [nama pembeli]`);
+      }
+    }
+
+    case 'liveselling': {
+      try {
+        const r = livesellingSkrip({
+          produk: args[0] || '',
+          harga: parseAngka(args[1] || '') ?? 0,
+          stok: args[2] ? parseAngka(args[2]) ?? undefined : undefined,
+          platform: args[3] || undefined,
+        });
+        return reply(r.teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .liveselling <produk> <harga> [stok] [platform]`);
+      }
+    }
+
+    case 'patuh':
+      return reply(patuhChecklist().teks);
+
+    case 'faqtemplate': {
+      const [nama, jenis] = (text || '').split('|').map((s) => s.trim());
+      try {
+        return reply(faqTemplate({ namaToko: nama || '', jenisUsaha: jenis || undefined }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .faqtemplate <nama toko> | [jenis usaha]`);
+      }
+    }
+
+    case 'afiliasi': {
+      try {
+        const r = afiliasiBuat({
+          nama: args[0] || '',
+          panjang: args[1] ? parseAngka(args[1]) ?? undefined : undefined,
+        });
+        return reply(r.teks || `🏷️ Kode afiliasi: *${r.kode}*`);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .afiliasi <nama> [panjang 4-12]`);
+      }
+    }
+
+    case 'afiliasilink': {
+      try {
+        const r = afiliasiLink({ baseUrl: args[0] || '', kode: args[1] || '', produk: args.slice(2).join(' ') || undefined });
+        return reply(r.teks || `🔗 ${r.url}`);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .afiliasilink <url toko> <kode> [produk]`);
+      }
+    }
+
+    // ================= SEKOLAH & KULIAH (USER) =================
+    case 'kartuujian': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kartu ujian khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const [nama, nomor, kelas] = args.slice(0, 3);
+      if (!nama || !nomor) return reply('Format: .kartuujian <nama> <nomor peserta> <kelas> | <tanggal1/jam1/mapel1; tanggal2/jam2/mapel2>');
+      const jadwal = (args.slice(3).join(' ').split('|')[1] || '').split(';').map((s) => {
+        const [tanggal, jam, mapel] = s.split('/').map((x) => x.trim());
+        return { tanggal, jam, mapel };
+      }).filter((j) => j.mapel);
+      try {
+        const r = await kartuUjianPdf({
+          nama,
+          nomorPeserta: nomor,
+          kelas: kelas || '-',
+          jadwal,
+        });
+        await sock.sendMessage(
+          m.chat,
+          { document: r.buffer, fileName: `Kartu-Ujian-${r.nama}.pdf`, mimetype: 'application/pdf', caption: `🎫 Kartu ujian ${r.nama}` },
+          { quoted: m },
+        );
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+      return true;
+    }
+
+    case 'undanganwali': {
+      try {
+        const [sekolah, acara, tanggal, ...sisa] = (text || '').split('|').map((s) => s.trim());
+        return reply(undanganWaliBuat({
+          namaSekolah: sekolah || '',
+          acara: acara || '',
+          tanggal: tanggal || '',
+          tempat: sisa[0] || '',
+          namaSiswa: sisa[1] || undefined,
+        }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .undanganwali <nama sekolah> | <acara> | <tanggal> | <tempat> | [nama siswa]`);
+      }
+    }
+
+    case 'rapor': {
+      try {
+        const bagian = (text || '').split('|').map((s) => s.trim());
+        const nilaiPairs = (bagian[2] || '').split(';').map((s) => {
+          const [mapel, angka] = s.split('=').map((x) => x.trim());
+          return [mapel, parseAngka(angka || '') ?? 0];
+        });
+        const nilai = /** @type {Record<string, number>} */ (Object.fromEntries(nilaiPairs));
+        return reply(raporBuat({ nama: bagian[0] || '', kelas: bagian[1] || '', nilai, waliKelas: bagian[3] || undefined }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .rapor <nama> | <kelas> | MTK=90;IPA=85 | [wali kelas]`);
+      }
+    }
+
+    case 'proposal': {
+      try {
+        const [kegiatan, bidang, anggaran, tanggal] = (text || '').split('|').map((s) => s.trim());
+        return reply(proposalSekolahBuat({
+          namaKegiatan: kegiatan || '',
+          bidang: bidang || undefined,
+          anggaran: anggaran ? parseAngka(anggaran) ?? undefined : undefined,
+          tanggal: tanggal || undefined,
+        }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .proposal <nama kegiatan> | [bidang] | [anggaran] | [tanggal]`);
+      }
+    }
+
+    case 'ipk': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalkulator IPK khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      try {
+        if ((args[0] || '').toLowerCase() === 'sim') {
+          const r = ipkSimulasi({
+            ipkSekarang: parseAngka(args[1] || '') ?? 0,
+            sksLulus: parseAngka(args[2] || '') ?? 0,
+            sksTarget: parseAngka(args[3] || '') ?? 0,
+            ipkTarget: parseAngka(args[4] || '') ?? 0,
+          });
+          return reply(r.teks);
+        }
+        const nilai = args.map((a) => {
+          const [sks, angka] = a.split('=');
+          return { sks: parseAngka(sks || '') ?? 0, angka };
+        });
+        return reply(ipkKalk({ nilai }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .ipk <sks=angka> ... (mis. .ipk 3=A 4=AB) · .ipk sim <ipk> <sks lulus> <sks target> <ipk target>`);
+      }
+    }
+
+    case 'kuliah': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Jadwal kuliah khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'add') {
+          const r = kuliahAdd(id, {
+            hari: (args[1] || '').toLowerCase(),
+            jamMulai: args[2] || '',
+            jamSelesai: args[3] || '',
+            mataKuliah: args[4] || '',
+            ruang: args[5] || undefined,
+          });
+          return reply(`📚 *${r.mataKuliah}* — ${r.hari} ${r.jamMulai}-${r.jamSelesai}${r.ruang ? ` (${r.ruang})` : ''} tersimpan.`);
+        }
+        if (sub === 'hapus') {
+          kuliahHapus(id, args[1] || '');
+          return reply('🗑️ Slot kuliah dihapus.');
+        }
+        const daftar = kuliahList(id, sub === 'list' ? undefined : sub).items;
+        if (!daftar.length) return reply('Belum ada jadwal kuliah. Tambah: .kuliah add <hari> <jam mulai> <jam selesai> <matkul> [ruang]');
+        return reply(`📚 *Jadwal Kuliah*\n${daftar.map((r) => `◉ ${r.hari} ${r.jamMulai}-${r.jamSelesai}: ${r.mataKuliah}${r.ruang ? ` (${r.ruang})` : ''}`).join('\n')}`);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .kuliah add <hari> <jam mulai> <jam selesai> <matkul> [ruang] | list [hari] | hapus <id>`);
+      }
+    }
+
+    case 'ujiankul': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Jadwal UTS/UAS khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'add') {
+          const r = ujianAdd(id, {
+            mataKuliah: args[1] || '',
+            tanggal: args[2] || '',
+            jam: args[3] || '',
+            jenis: (args[4] || 'UTS').toUpperCase(),
+          });
+          return reply(`📝 *${r.jenis} ${r.mataKuliah}* — ${r.tanggal} ${r.jam} tercatat.`);
+        }
+        if (sub === 'hapus') {
+          ujianHapus(id, args[1] || '');
+          return reply('🗑️ Jadwal ujian dihapus.');
+        }
+        const daftar = ujianList(id).items;
+        if (!daftar.length) return reply('Belum ada jadwal ujian. Tambah: .ujiankul add <matkul> <YYYY-MM-DD> <jam> [UTS|UAS]');
+        return reply(`📝 *Jadwal Ujian*\n${daftar.map((r) => `◉ ${r.tanggal} ${r.jam}: ${r.jenis} ${r.mataKuliah}`).join('\n')}`);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .ujiankul add <matkul> <tanggal> <jam> [UTS|UAS] | list | hapus <id>`);
+      }
+    }
+
+    case 'surataktif': {
+      try {
+        const [jenis, nama, nim, ...sisa] = (text || '').split('|').map((s) => s.trim());
+        return reply(suratAktifBuat({
+          jenis: (jenis || 'kampus').toLowerCase(),
+          nama: nama || '',
+          nim: nim || undefined,
+          kelas: jenis.toLowerCase() === 'sekolah' ? nim || undefined : undefined,
+          prodi: sisa[0] || undefined,
+          keperluan: sisa[1] || sisa[0] || '',
+        }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .surataktif <sekolah|kampus> | <nama> | <nis/nim> | <kelas/prodi> | <keperluan>`);
+      }
+    }
+
+    case 'sastra': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kuis sastra khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const isi = (text || '').trim().toLowerCase();
+      try {
+        if (isi === 'batal') return reply(sastraBatal(m.chat) ? 'Kuis dibatalkan.' : 'Tidak ada kuis aktif.');
+        if (/^[abc]$|^[123]$/.test(isi)) {
+          const r = /** @type {Record<string, any>} */ (sastraJawab(m.chat, isi));
+          if (!r) return reply('Tidak ada kuis aktif. Mulai: .sastra');
+          if (r.error) return reply(`❌ ${r.error}`);
+          if (r.selesai) return reply(`${r.benar ? '✅ Benar!' : `❌ Salah! Jawaban: *${r.jawabanBenar}*`}\n${r.pesan || '🏁 Kuis selesai!'}`);
+          return reply(`${r.benar ? '✅ Benar!' : `❌ Salah! Jawaban: *${r.jawabanBenar}*`}\n\n${formatSastraSoal(r.berikutnya)}`);
+        }
+        return reply(formatSastraSoal(sastraMulai(m.chat)));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    // ================= KELUARGA & KESEHATAN =================
+    case 'lansia': {
+      try {
+        const r = lansiaPanduan((text || '').trim() || undefined);
+        return reply(r.teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'obatlansia': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Pengingat obat lansia khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'tambah') {
+          const r = obatTambah(id, { nama: args[1] || '', dosis: args[2] || undefined, jadwal: args[3] || 'pagi' });
+          return reply(`💊 *${r.nama}* tersimpan — jadwal: ${r.jadwal}.`);
+        }
+        if (sub === 'minum') {
+          const r = /** @type {Record<string, any>} */ (obatMinum(id, args[1] || '', (args[2] || '').toLowerCase()));
+          return reply(`✅ ${r.obat} ditandai diminum sesi ${r.sesi}.`);
+        }
+        if (sub === 'hapus') {
+          obatHapus(id, args[1] || '');
+          return reply('🗑️ Obat dihapus dari pengingat.');
+        }
+        return reply(obatList(id).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .obatlansia tambah <nama> [dosis] <pagi,sore> | minum <nama> <sesi> | list | hapus <nama>`);
+      }
+    }
+
+    case 'infeksi':
+      return reply(infeksiLansiaPanduan().teks);
+
+    case 'stimulasi': {
+      try {
+        return reply(stimulasiAud((text || '').trim()).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .stimulasi <0-1|1-2|2-3|3-4|4-5> (usia tahun)`);
+      }
+    }
+
+    case 'imundewasa':
+      return reply(imunisasiDewasa().teks);
+
+    case 'gizihamil': {
+      try {
+        return reply(giziHamil(parseAngka(args[0] || '') ?? 1).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'anc': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Pengingat kontrol kehamilan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'jadwal').toLowerCase();
+      try {
+        if (sub === 'mulai') {
+          const r = hamilMulai(id, args[1] || '');
+          return reply(`🤰 Rekam kehamilan dimulai. HPHT ${r.hpht} — HPL ${r.hpl}.\nJadwal kontrol: .anc jadwal`);
+        }
+        if (sub === 'kontrol') {
+          const r = /** @type {Record<string, any>} */ (hamilKontrol(id, args[1] || undefined));
+          return reply(r.teks || `🩺 Kontrol ${r.kode ?? ''} tercatat.`);
+        }
+        if (sub === 'hapus') {
+          hamilHapus(id);
+          return reply('🗑️ Rekam kehamilan dihapus. Mulai lagi: .anc mulai <HPHT YYYY-MM-DD>');
+        }
+        return reply(hamilJadwal(id).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .anc mulai <HPHT YYYY-MM-DD> | jadwal | kontrol | hapus`);
+      }
+    }
+
+    case 'persalinan':
+      return reply(persalinanSiap().teks);
+
+    case 'tumbuhkel': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Log pertumbuhan anak khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'status').toLowerCase();
+      try {
+        if (sub === 'log') {
+          const r = /** @type {Record<string, any>} */ (tumbuhLog(id, {
+            namaAnak: args[1] || '',
+            usiaBulan: parseAngka(args[2] || '') ?? 0,
+            tinggiCm: parseAngka(args[3] || '') ?? 0,
+            beratKg: parseAngka(args[4] || '') ?? 0,
+          }));
+          return reply(`📏 *${r.namaAnak ?? args[1]}* — ${r.usiaBulan ?? args[2]} bln: ${r.tinggiCm ?? args[3]} cm / ${r.beratKg ?? args[4]} kg tercatat.`);
+        }
+        if (sub === 'hapus') {
+          const r = /** @type {Record<string, any>} */ (tumbuhHapus(id, args[1] || '', args[2] ? parseAngka(args[2]) ?? undefined : undefined));
+          return reply(`🗑️ Data ${r.namaAnak ?? args[1]} dihapus.`);
+        }
+        return reply(tumbuhStatus(id, args[1] || '').teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .tumbuhkel log <nama anak> <usia bulan> <tinggi cm> <berat kg> | status <nama> | hapus <nama>`);
+      }
+    }
+
+    case 'pubertas': {
+      try {
+        return reply(pubertasPanduan((text || '').trim().toLowerCase() || 'putri').teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .pubertas <putra|putri>`);
+      }
+    }
+
+    case 'screentime': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Pengingat screen time khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'status').toLowerCase();
+      try {
+        if (sub === 'set') {
+          const r = screenSet(id, { usiaAnak: parseAngka(args[1] || '') ?? 0, batasMenit: parseAngka(args[2] || '') ?? 0 });
+          return reply(`⏰ Jatah layar: ${r.batasMenit} menit/hari untuk anak usia ${r.usiaAnak} tahun.`);
+        }
+        if (sub === 'log') {
+          const r = /** @type {Record<string, any>} */ (screenLog(id, parseAngka(args[1] || '') ?? 0));
+          return reply(`📱 ${r.menit} menit tercatat hari ini. ${r.sisa != null ? `Sisa jatah: ${r.sisa} menit.` : ''}`);
+        }
+        if (sub === 'hapus') {
+          screenHapus(id);
+          return reply('🗑️ Pengaturan screen time dihapus. Set lagi: .screentime set <usia> <batas menit>');
+        }
+        return reply(screenStatus(id).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .screentime set <usia anak> <batas menit> | log <menit> | status | hapus`);
+      }
+    }
+
+    case 'tersedak': {
+      try {
+        return reply(tersedakP3k((text || '').trim().toLowerCase() || 'anak').teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .tersedak <balita|anak>`);
+      }
+    }
+
+    case 'sekolahsiap': {
+      try {
+        return reply(sekolahSiapChecklist({
+          jenjang: (args[0] || 'sd').toLowerCase(),
+          kelas: args[1] ? parseAngka(args[1]) ?? undefined : undefined,
+        }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .sekolahsiap <tk|sd|smp|sma> [kelas]`);
+      }
+    }
+
+    case 'nifas': {
+      try {
+        return reply(nifasPanduan(parseAngka(args[0] || '') ?? 1).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .nifas <minggu 1-6>`);
+      }
+    }
+
+    case 'terapi': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Jadwal terapi khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'tambah') {
+          const r = terapiTambah(id, {
+            jenis: args[1] || '',
+            hariPekan: args[2] || '',
+            jam: args[3] || '',
+            tempat: args[4] || undefined,
+          });
+          return reply(`🏥 *${r.jenis}* — ${r.hariPekan} ${r.jam}${r.tempat ? ` (${r.tempat})` : ''} tersimpan.`);
+        }
+        if (sub === 'selesai') {
+          terapiSelesai(id, args[1] || '');
+          return reply('✅ Sesi terapi ditandai selesai.');
+        }
+        if (sub === 'hapus') {
+          terapiHapus(id, args[1] || '');
+          return reply('🗑️ Jadwal terapi dihapus.');
+        }
+        return reply(terapiList(id).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .terapi tambah <jenis> <hari1,hari2> <jam> [tempat] | list | selesai <id> | hapus <id>`);
+      }
+    }
+
+    case 'alergikel': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Catatan alergi & riwayat kesehatan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'tambah') {
+          const r = alergiTambah(id, {
+            namaAnggota: args[1] || '',
+            alergen: args[2] || '',
+            reaksi: args[3] || undefined,
+            tingkat: (args[4] || 'ringan').toLowerCase(),
+          });
+          return reply(`⚠️ Alergi ${r.namaAnggota}: *${r.alergen}* (${r.tingkat}). Beritahu tenaga medis saat berobat.`);
+        }
+        if (sub === 'riwayat') {
+          if ((args[1] || '').toLowerCase() === 'tambah') {
+            riwayatTambah(id, { namaAnggota: args[2] || '', kondisi: args[3] || '', tahun: args[4] ? parseAngka(args[4]) ?? undefined : undefined });
+            return reply('📋 Riwayat kesehatan tercatat.');
+          }
+          if ((args[1] || '').toLowerCase() === 'hapus') {
+            riwayatHapus(id, args[2] || '');
+            return reply('🗑️ Riwayat dihapus.');
+          }
+          return reply(riwayatList(id).teks);
+        }
+        if (sub === 'hapus') {
+          alergiHapus(id, args[1] || '');
+          return reply('🗑️ Catatan alergi dihapus.');
+        }
+        return reply(alergiList(id).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .alergikel tambah <nama> <alergen> [reaksi] [ringan|sedang|berat] | riwayat [tambah|hapus|list] | list | hapus <id>`);
+      }
+    }
+
+    // ================= SASTRA & MENULIS =================
+    case 'majas': {
+      try {
+        return reply(majasInfo((text || '').trim() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'istilahsastra': {
+      try {
+        return reply(istilahSastra((text || '').trim() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'haiku':
+      return reply(haikuBuat({ tema: (text || '').trim().toLowerCase() || undefined }).teks);
+
+    case 'senryu':
+      return reply(senryuBuat().teks);
+
+    case 'intrinsik': {
+      const ambil = (kunci) => {
+        const m = (text || '').match(new RegExp(`${kunci}[=:\\s]+([^\\n]+?)(?=\\s+(?:tokoh|latar|konflik|judul|tema|amanat)[=:\\s]|$)`, 'i'));
+        return m ? m[1].trim() : '';
+      };
+      try {
+        return reply(intrinsikAnalisis({
+          judul: ambil('judul') || undefined,
+          tokoh: ambil('tokoh'),
+          latar: ambil('latar'),
+          konflik: ambil('konflik'),
+          tema: ambil('tema') || undefined,
+          amanat: ambil('amanat') || undefined,
+        }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .intrinsik tokoh=Aminah latar=desa pesisir 1945 konflik=perang memisahkan keluarga`);
+      }
+    }
+
+    case 'drama':
+      return reply(dramaPanduan((text || '').trim().toLowerCase() || undefined).teks);
+
+    case 'pidato': {
+      const [acara, audiens, durasi, poin] = (text || '').split('|').map((s) => s.trim());
+      try {
+        return reply(pidatoBuat({
+          acara: acara || '',
+          audiens: audiens || undefined,
+          durasiMenit: durasi ? parseAngka(durasi) ?? undefined : undefined,
+          poinKunci: (poin || '').split(';').map((s) => s.trim()).filter(Boolean),
+        }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .pidato <acara> | [audiens] | [durasi menit] | [poin1;poin2]`);
+      }
+    }
+
+    case 'kutipan': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kuis kutipan sastra khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const isi = (text || '').trim().toLowerCase();
+      try {
+        if (isi === 'batal') return reply(kutipanBatal(m.chat) ? 'Kuis dibatalkan.' : 'Tidak ada kuis aktif.');
+        if (/^[abc]$|^[123]$/.test(isi)) {
+          const r = /** @type {Record<string, any>} */ (kutipanJawab(m.chat, isi));
+          if (!r) return reply('Tidak ada kuis aktif. Mulai: .kutipan');
+          if (r.error) return reply(`❌ ${r.error}`);
+          if (r.selesai) return reply(`${r.benar ? '✅ Benar!' : `❌ Salah! Jawaban: *${r.jawabanBenar}*`}\n${r.pesan || '🏁 Kuis selesai!'}`);
+          return reply(`${r.benar ? '✅ Benar!' : `❌ Salah! Jawaban: *${r.jawabanBenar}*`}\n\n${formatKutipanSoal(r.berikutnya)}`);
+        }
+        return reply(formatKutipanSoal(kutipanMulai(m.chat)));
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'padanan': {
+      try {
+        return reply(padananCari((text || '').trim() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'baca': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Pencatat bacaan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'progres').toLowerCase();
+      try {
+        if (sub === 'target') return reply(bacaTarget(id, parseAngka(args[1] || '') ?? 0).teks);
+        if (sub === 'selesai') return reply(bacaSelesai(id, args.slice(1).join(' ')).teks);
+        if (sub === 'hapus') {
+          bacaHapus(id, args.slice(1).join(' '));
+          return reply('🗑️ Buku dihapus dari daftar bacaan.');
+        }
+        if (sub === 'catat') {
+          const [judul, hal, total] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = bacaCatat(id, { judul: judul || '', halamanSekarang: parseAngka(hal || '') ?? 0, halamanTotal: total ? parseAngka(total) ?? undefined : undefined });
+          return reply(`📚 *${r.judul}* — hal ${r.sekarang}${r.total ? `/${r.total}` : ''} tercatat.`);
+        }
+        return reply(bacaProgres(id).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .baca catat <judul> | <halaman> [total] | target <n/hari> | selesai <judul> | hapus <judul>`);
+      }
+    }
+
+    case 'bukurekom': {
+      try {
+        return reply(bukuRekom((text || '').trim() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'bukuringkas': {
+      try {
+        return reply(bukuRingkas((text || '').trim()).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'esaibeasiswa':
+      return reply(esaiBeasiswaPanduan((text || '').trim().toLowerCase() || undefined).teks);
+
+    case 'bacacepat': {
+      const isi = (text || '').trim().toLowerCase();
+      try {
+        if (isi.startsWith('selesai')) {
+          const angkaDibaca = isi.match(/\d+/);
+          return reply(bacaCepatSelesai(m.chat, angkaDibaca ? parseAngka(angkaDibaca[0]) ?? 0 : 0).teks);
+        }
+        if (isi === 'batal') return reply(bacaCepatBatal(m.chat) ? 'Latihan dibatalkan.' : 'Tidak ada latihan aktif.');
+        return reply(bacaCepatMulai(m.chat).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'pustaka': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Perpustakaan pribadi khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'cari').toLowerCase();
+      try {
+        if (sub === 'add') {
+          const [judul, pengarang, tahun, rak, genre] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = pustakaAdd(id, { judul, pengarang, tahun: tahun ? parseAngka(tahun) ?? undefined : undefined, rak, genre });
+          return reply(`🏛️ *${r.judul}* (${r.pengarang}) masuk rak *${r.rak}*.`);
+        }
+        if (sub === 'rekap') return reply(pustakaRekap(id).teks);
+        if (sub === 'hapus') {
+          const r = pustakaHapus(id, args.slice(1).join(' '));
+          return reply(`🗑️ *${r.dihapus.judul}* dihapus. Sisa ${r.sisa} judul.`);
+        }
+        const cocok = pustakaCari(id, sub === 'cari' ? args.slice(1).join(' ') : args.slice(0).join(' '));
+        return reply(`🏛️ *Rak (${cocok.length})*\n${cocok.map((b) => `◉ ${b.judul} — ${b.pengarang}${b.tahun ? ` (${b.tahun})` : ''} [${b.rak}]`).join('\n')}`);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .pustaka add <judul> | [pengarang] | [tahun] | [rak] | cari [kata] | rekap | hapus <judul>`);
+      }
+    }
+
+    case 'namapena': {
+      try {
+        const r = namaPena({ genre: (args[0] || '').toLowerCase() || undefined });
+        return reply(`${r.teks}\n\nBuat bio: .biope <nama pena> | <genre> | <minat>`);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'biope': {
+      const [nama, genre, minat] = (text || '').split('|').map((s) => s.trim());
+      try {
+        return reply(bioPenaBuat({ namaPena: nama || undefined, genre: genre || undefined, minat: minat || undefined }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .biope <nama pena> | <genre> | <minat>`);
       }
     }
 
