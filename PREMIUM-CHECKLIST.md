@@ -10,6 +10,12 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Toolkit PDF (`.pdf`)** — #51 di katalog
+  - Command: `.pdf info`, `.pdf split`, `.pdf compress` (kirim/quote PDF), `.pdf merge`, `.pdf list`, `.pdf clear`
+  - Lokasi: `src/lib/pdf-tool.js`, `src/commands/utility.js`, hook cache di `src/handler.js`
+  - Gate: pengguna premium/owner (`isPremium || isOwner`)
+  - Data: pdf-lib lokal — merge 2-5 PDF, split per halaman (maks 20), kompres ulang object streams, info halaman/judul/penulis; cache dokumen per chat maks 5 file TTL 30 menit; split/compress kirim ulang dokumen
+  - Test: `test/unit/pdf-tool.test.js` (8 test)
 - [x] **Word counter & keterbacaan (`.wordcount`, `.hitungkata`)** — #55 di katalog
   - Command: `.wordcount <teks>`, reply pesan lalu `.wordcount`; alias `.hitungkata`; batas 12000 karakter
   - Lokasi: `src/lib/wordcount.js`, `src/commands/utility.js`
@@ -218,11 +224,11 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Toolkit PDF merge/split/compress (#51)
+- [ ] Toolkit gambar crop/resize/compress/watermark (#50)
 
 ## Status verifikasi
 
-- `npm test`: 667/667 lulus (1 Jan 2027)
+- `npm test`: 675/675 lulus (1 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
@@ -234,4 +240,5 @@ Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
   #158 (air & tidur), #159 (tekanan darah), #160 (subur & kehamilan),
   #161 (imunisasi anak), #162 (sains anak), #163 (pomodoro & stopwatch),
   #164 (hijaiyah), #165 (bank soal), #166 (tesaurus), #167 (ejaan baku),
-  #168 (dongeng anak), #169 (materi pelajaran), #170 (word counter)
+  #168 (dongeng anak), #169 (materi pelajaran), #170 (word counter),
+  #171 (toolkit PDF)

@@ -6,6 +6,11 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Toolkit PDF (`.pdf`)**: merge, split per halaman, info, dan kompres
+  ulang via pdf-lib — lokal tanpa jaringan. Kirim/quote PDF lalu
+  `.pdf info|split|compress`; untuk merge, PDF yang dikirim ke chat
+  otomatis tersimpan di cache (maks 5, hangus 30 menit) lalu ketik
+  `.pdf merge`. Split maks 20 halaman; `.pdf list`, `.pdf clear`.
 - **Word counter & keterbacaan (`.wordcount`, `.hitungkata`)**: statistik
   lokal teks — jumlah kata/karakter/kalimat/paragraf, kata unik, kata
   terpanjang, 5 kata paling sering muncul, estimasi waktu baca (200 kata/

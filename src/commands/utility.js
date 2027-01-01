@@ -181,6 +181,17 @@ import {
   formatWordcount,
 } from '../lib/wordcount.js';
 import {
+  PDF_CACHE_MAX,
+  PDF_SPLIT_MAX_PAGES,
+  cachePdf,
+  getPdfCache,
+  clearPdfCache,
+  mergePdfFiles,
+  pdfInfo,
+  splitPdf,
+  compressPdf,
+} from '../lib/pdf-tool.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -1430,6 +1441,109 @@ export async function handle(ctx) {
         );
       }
       return reply(formatMateri(item));
+    }
+
+    // ================= TOOLKIT PDF =================
+    case 'pdf': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Toolkit PDF khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+      const ukuran = (b) =>
+        b >= 1_048_576 ? `${(b / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+      const kirimPdf = (buffer, fileName) =>
+        sock.sendMessage(
+          m.chat,
+          { document: buffer, fileName, mimetype: 'application/pdf', contextInfo: styleContext() },
+          { quoted: m },
+        );
+      const ambilPdf = async () => {
+        if (!mime || !/pdf/i.test(mime)) return null;
+        return downloadMedia(sock, quoted);
+      };
+      if (sub === 'info' || sub === 'split' || sub === 'compress') {
+        const buffer = await ambilPdf();
+        if (!buffer) {
+          return reply('Kirim/quote PDF lalu ketik .pdf info · .pdf split · .pdf compress');
+        }
+        try {
+          if (sub === 'info') {
+            const info = await pdfInfo(buffer);
+            return reply(
+              '📄 *Info PDF*\n' +
+                `◉ Halaman : ${info.pages}\n` +
+                `◉ Judul   : ${info.title}\n` +
+                `◉ Penulis : ${info.author}\n` +
+                `◉ Ukuran  : ${ukuran(info.sizeBytes)}\n` +
+                `◉ Hal. 1  : ${info.halamanPertama.width}×${info.halamanPertama.height} pt`,
+            );
+          }
+          if (sub === 'split') {
+            const bagian = await splitPdf(buffer, { maxPages: PDF_SPLIT_MAX_PAGES });
+            await reply(`✂️ *PDF dipecah jadi ${bagian.length} file* — mengirim...`);
+            for (const b of bagian) {
+              await kirimPdf(b.buffer, `halaman-${b.page}.pdf`);
+            }
+            return true;
+          }
+          const c = await compressPdf(buffer);
+          await kirimPdf(c.buffer, 'compressed.pdf');
+          return reply(
+            '🗜️ *PDF dikompres ulang*\n' +
+              `◉ Sebelum : ${ukuran(c.before)}\n` +
+              `◉ Sesudah : ${ukuran(c.after)} (hemat ${c.hematPersen}%)\n` +
+              `◉ Halaman : ${c.pages}\n\n` +
+              '_Besarnya penghematan tergantung PDF sumber._',
+          );
+        } catch (err) {
+          return reply(`❌ ${err.message}`);
+        }
+      }
+      if (sub === 'merge') {
+        const files = getPdfCache(m.chat);
+        try {
+          const res = await mergePdfFiles(files);
+          await kirimPdf(res.buffer, 'merged.pdf');
+          clearPdfCache(m.chat);
+          return reply(
+            `🧩 *PDF digabung*\n` +
+              `◉ File    : ${files.length}\n` +
+              `◉ Halaman : ${res.pages}\n` +
+              `◉ Ukuran  : ${ukuran(res.buffer.length)}\n\n` +
+              'Cache dikosongkan — kirim PDF baru untuk merge berikutnya.',
+          );
+        } catch (err) {
+          return reply(`❌ ${err.message}`);
+        }
+      }
+      if (sub === 'list') {
+        const files = getPdfCache(m.chat);
+        if (!files.length) {
+          return reply('Cache kosong. Kirim PDF (tanpa caption) lalu ketik .pdf merge bila sudah lengkap.');
+        }
+        const rows = files
+          .map((f, i) => `◉ ${i + 1}. ${f.name} — ${f.pages} halaman, ${ukuran(f.buffer.length)}`)
+          .join('\n');
+        return reply(
+          `📎 *Cache PDF (${files.length}/${PDF_CACHE_MAX})*\n${rows}\n\n` +
+            'Gabung: .pdf merge · Kosongkan: .pdf clear',
+        );
+      }
+      if (sub === 'clear') {
+        return reply(
+          clearPdfCache(m.chat) ? 'Cache PDF dikosongkan.' : 'Cache PDF sudah kosong.',
+        );
+      }
+      return reply(
+        'Format:\n' +
+          '◉ Kirim/quote PDF lalu .pdf info · .pdf split · .pdf compress\n' +
+          `◉ .pdf merge — gabung ${2}-${PDF_CACHE_MAX} PDF yang dikirim ke chat ini\n` +
+          '◉ .pdf list · .pdf clear',
+      );
     }
 
     // ================= WORD COUNTER & KETERBACAAN =================
