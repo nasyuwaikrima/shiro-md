@@ -123,6 +123,17 @@ import {
   formatEksperimen,
 } from '../lib/sains-anak.js';
 import {
+  POMODORO_FOCUS_MIN,
+  POMODORO_BREAK_MIN,
+  formatDurasi,
+  startPomodoro,
+  getPomodoro,
+  stopPomodoro,
+  startStopwatch,
+  getStopwatch,
+  stopStopwatch,
+} from '../lib/pomodoro.js';
+import {
   formatJson,
   diffLines,
   parseRegexSlash,
@@ -924,6 +935,109 @@ export async function handle(ctx) {
       const item = randomEksperimen(null);
       return reply(
         `${formatEksperimen(item)}\n\n_Acak · .sains <kategori> · .sains list_`,
+      );
+    }
+
+    // ================= TIMER POMODORO & STOPWATCH =================
+    case 'pomodoro':
+    case 'stopwatch': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Timer Pomodoro & stopwatch khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const sub = (args[0] || '').toLowerCase();
+
+      if (command === 'pomodoro') {
+        if (sub === 'mulai' || sub === 'start') {
+          try {
+            const focusMin = args[1] !== undefined ? parseAngka(args[1]) : POMODORO_FOCUS_MIN.default;
+            const breakMin = args[2] !== undefined ? parseAngka(args[2]) : POMODORO_BREAK_MIN.default;
+            const aktif = getPomodoro(m.chat);
+            if (aktif && !aktif.done) {
+              return reply(
+                `⏳ *Pomodoro masih jalan*\n` +
+                  `◉ Fase   : ${aktif.phase === 'fokus' ? 'Fokus' : 'Istirahat'}\n` +
+                  `◉ Sisa   : ${formatDurasi(aktif.sisaMs)}\n\n` +
+                  'Stop dulu: .pomodoro stop',
+              );
+            }
+            const s = startPomodoro(m.chat, { focusMin, breakMin });
+            return reply(
+              `🍅 *Pomodoro dimulai*\n` +
+                `◉ Fokus     : ${s.focusMin} menit\n` +
+                `◉ Istirahat : ${s.breakMin} menit\n\n` +
+                'Cek sisa waktu: .pomodoro status · Berhenti: .pomodoro stop',
+            );
+          } catch (err) {
+            return reply(`❌ ${err.message}`);
+          }
+        }
+        if (sub === 'status' || sub === 'cek') {
+          const s = getPomodoro(m.chat);
+          if (!s) return reply('Tidak ada pomodoro aktif. Mulai: .pomodoro mulai');
+          if (s.done) {
+            return reply('🎉 *Sesi pomodoro selesai!* Lanjut lagi: .pomodoro mulai');
+          }
+          const fase = s.phase === 'fokus'
+            ? `Fokus (sisa ${formatDurasi(s.sisaMs)})`
+            : `Istirahat (sisa ${formatDurasi(s.sisaMs)})`;
+          if (s.faseBaru) {
+            return reply(`✅ *Fokus selesai!* Sekarang istirahat ${s.breakMin} menit.\nSisa: ${formatDurasi(s.sisaMs)}`);
+          }
+          return reply(
+            `🍅 *Pomodoro*\n◉ Fase: ${fase}\n\nBerhenti: .pomodoro stop`,
+          );
+        }
+        if (sub === 'stop' || sub === 'batal') {
+          const s = stopPomodoro(m.chat);
+          return reply(
+            s
+              ? '🛑 Pomodoro dihentikan.'
+              : 'Tidak ada pomodoro aktif di chat ini.',
+          );
+        }
+        return reply(
+          'Format:\n' +
+            `◉ .pomodoro mulai [fokus 1-${POMODORO_FOCUS_MIN.max}] [istirahat 1-${POMODORO_BREAK_MIN.max}] (default ${POMODORO_FOCUS_MIN.default}/${POMODORO_BREAK_MIN.default})\n` +
+            '◉ .pomodoro status\n' +
+            '◉ .pomodoro stop',
+        );
+      }
+
+      // stopwatch
+      if (sub === 'mulai' || sub === 'start') {
+        const aktif = getStopwatch(m.chat);
+        if (aktif) {
+          return reply(
+            `⏳ Stopwatch masih jalan: ${formatDurasi(aktif.elapsedMs)}\nStop: .stopwatch stop`,
+          );
+        }
+        startStopwatch(m.chat);
+        return reply('⏱️ *Stopwatch dimulai.*\nStop: .stopwatch stop · Batal: .stopwatch batal');
+      }
+      if (sub === 'stop') {
+        const s = stopStopwatch(m.chat);
+        if (!s) return reply('Tidak ada stopwatch aktif. Mulai: .stopwatch mulai');
+        return reply(`⏱️ *Hasil Stopwatch*\n◉ Durasi: ${formatDurasi(s.elapsedMs)}\n\nMulai lagi: .stopwatch mulai`);
+      }
+      if (sub === 'status' || sub === 'cek') {
+        const s = getStopwatch(m.chat);
+        if (!s) return reply('Tidak ada stopwatch aktif. Mulai: .stopwatch mulai');
+        return reply(`⏱️ *Stopwatch*\n◉ Berjalan: ${formatDurasi(s.elapsedMs)}\n\nStop: .stopwatch stop`);
+      }
+      if (sub === 'batal') {
+        const s = stopStopwatch(m.chat);
+        return reply(s ? '🛑 Stopwatch dibatalkan.' : 'Tidak ada stopwatch aktif di chat ini.');
+      }
+      return reply(
+        'Format:\n' +
+          '◉ .stopwatch mulai\n' +
+          '◉ .stopwatch status\n' +
+          '◉ .stopwatch stop — tampilkan hasil\n' +
+          '◉ .stopwatch batal — buang tanpa hasil',
       );
     }
 
