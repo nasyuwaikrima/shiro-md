@@ -1571,6 +1571,7 @@ import {
   whisperPerintah,
 } from '../lib/mesin.js';
 import { denganCache, apiLaju } from '../lib/apicache.js';
+import { apiPakai, BOBOT_API } from '../lib/apiquota.js';
 import { menuTampil, menuKategoriDaftar } from '../lib/menu-katalog.js';
 import {
   ttsUrl,
@@ -1766,6 +1767,14 @@ export async function handle(ctx) {
     mime,
   } = ctx;
   const isPremium = ctx.isPremium || ctx.isOwner;
+
+  /** Gerbang kuota API harian — bila habis kembalikan pesan penolakan (string) atau null. */
+  const cekApiKuota = (namaCommand) => {
+    const bobot = BOBOT_API[namaCommand] ?? 1;
+    const q = apiPakai(m.sender || ctx.sender, bobot);
+    if (!q.ok) return q.pesan;
+    return null;
+  };
 
   switch (command) {
     // ================= SHIRO ID (M19) =================
@@ -13755,6 +13764,8 @@ export async function handle(ctx) {
         return true;
       }
       if (!apiLaju(m.chat, 'anime')) return reply('⏳ Tunggu ±5 detik sebelum cari anime lagi.');
+      const tolak = cekApiKuota('anime');
+      if (tolak) return reply(tolak);
       try {
         const r = await denganCache(`api:anime:${(text || '').trim().toLowerCase()}`, 600_000, () => animeCari((text || '').trim()));
         return reply(r.teks);
@@ -13787,6 +13798,8 @@ export async function handle(ctx) {
         );
         return true;
       }
+      const tolak = cekApiKuota('film');
+      if (tolak) return reply(tolak);
       try {
         const r = await denganCache(`api:film:${(text || '').trim().toLowerCase()}`, 600_000, () => filmCari((text || '').trim()));
         return reply(r.teks);
@@ -13901,6 +13914,8 @@ export async function handle(ctx) {
         return true;
       }
       if (!apiLaju(m.chat, 'cuacadetail')) return reply('⏳ Tunggu ±5 detik sebelum cek cuaca lagi.');
+      const tolak = cekApiKuota('cuacadetail');
+      if (tolak) return reply(tolak);
       try {
         const r = await denganCache(`api:cuaca:${(text || '').trim().toLowerCase()}`, 900_000, () => cuacaDetail((text || '').trim()));
         return reply(r.teks);
@@ -13920,6 +13935,8 @@ export async function handle(ctx) {
 
     // ================= BERITA (RSS) =================
     case 'berita': {
+      const tolak = cekApiKuota('berita');
+      if (tolak) return reply(tolak);
       try {
         const r = await denganCache(`api:berita:${(text || 'antara').trim().toLowerCase()}`, 600_000, () => beritaTerbaru((text || '').trim().toLowerCase() || undefined));
         return reply(r.teks);
@@ -14115,6 +14132,8 @@ export async function handle(ctx) {
     }
 
     case 'kripto': {
+      const tolak = cekApiKuota('kripto');
+      if (tolak) return reply(tolak);
       try {
         if (!apiLaju(m.chat, 'kripto')) return reply('⏳ Tunggu ±5 detik sebelum cek kripto lagi.');
         return reply((await denganCache(`api:kripto:${(text || '').trim()}`, 120_000, () => kriptoCari((text || '').trim() || undefined))).teks);
@@ -14147,6 +14166,8 @@ export async function handle(ctx) {
         );
         return true;
       }
+      const tolak = cekApiKuota('saham');
+      if (tolak) return reply(tolak);
       try {
         if (!apiLaju(m.chat, 'saham')) return reply('⏳ Tunggu ±5 detik sebelum cek saham lagi.');
         return reply((await denganCache(`api:saham:${(text || '').trim().toUpperCase()}`, 120_000, () => sahamCari((text || '').trim().toUpperCase() || undefined))).teks);
@@ -14391,6 +14412,8 @@ export async function handle(ctx) {
         );
         return true;
       }
+      const tolak = cekApiKuota('gambarai');
+      if (tolak) return reply(tolak);
       try {
         const r = gambarAi((text || '').trim());
         await sock.sendMessage(m.chat, { image: { url: r.url }, caption: r.teks }, { quoted: m });
@@ -14409,6 +14432,8 @@ export async function handle(ctx) {
         return true;
       }
       if (!apiLaju(m.chat, 'aichat', 10_000)) return reply('⏳ Chat AI dipakai berturut-turut — tunggu ±10 detik.');
+      const tolak = cekApiKuota('aichat');
+      if (tolak) return reply(tolak);
       try {
         const r = await aiChat((text || '').trim());
         return reply(r.teks);
