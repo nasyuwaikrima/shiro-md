@@ -1346,6 +1346,11 @@ import {
   ensureUserShiroId,
   findNameByJid,
 } from '../lib/users.js';
+import {
+  backupBuat,
+  backupList,
+  backupRestore,
+} from '../lib/backup-otomatis.js';
 
 const USER_AGENT = 'ShiroMD/2.0 (+https://shirocloud.nasyuwaikrima.cv)';
 
@@ -12304,6 +12309,27 @@ export async function handle(ctx) {
         reply(`❌ Gagal konversi sticker: ${err.message}`);
       }
       return true;
+    }
+
+    // ================= BACKUP DB (OWNER) =================
+    case 'backupdb': {
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'buat') {
+          const r = backupBuat();
+          return reply(r.teks);
+        }
+        if (sub === 'restore') {
+          const r = backupRestore(args[1] || '');
+          return reply(r.teks);
+        }
+        const daftar = backupList();
+        if (!daftar.length) return reply('💾 Belum ada snapshot. Buat: .backupdb buat');
+        const baris = daftar.map((b) => `◉ ${b.nama} — ${b.jumlah} file (${(b.byte / 1024).toFixed(1)} KB)`).join('\n');
+        return reply(`💾 *Snapshot db (${daftar.length}/7)*\n${baris}\n\nRestore: .backupdb restore <snapshot>`);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .backupdb buat | list | restore <snapshot>`);
+      }
     }
 
     default:

@@ -28,6 +28,18 @@ ESM penuh, session SQLite, plugin system hot-reload, dan command bawaan
 - 🤖 **AI Shiro** — tag bot di grup (`@shiro <pertanyaan>`) + `.ai` (NVIDIA)
 - ⏳ **Pacing pesan** — react → sticker → typing → jeda acak → hasil → ✅
 - 🌏 **Sadar LID** — permission owner/admin tetap benar di era JID `@lid`
+- 📚 **Katalog premium 700 fitur** — 18 kategori (`DAFTAR-COMMAND.md`), menu dinamis `.daftar [kategori]`, kuota API harian berbobot, backup db `.backupdb` (owner), panel statistik `.panelowner` (owner)
+- 🧪 **2.141 test** — semua command ter-guard registry, `data/` bebas sentuhan test
+
+## Env opsional API (default off)
+
+```bash
+SHIRO_API_CACHE=1   # cache TTL untuk command ber-API (hemat kuota provider)
+SHIRO_RATE_LIMIT=1  # jeda per chat per fitur API
+```
+
+Kuota API harian (60 poin/user, bobot per fitur) selalu aktif tanpa env —
+lihat `.panelowner` untuk monitoring.
 
 ## Requirements
 

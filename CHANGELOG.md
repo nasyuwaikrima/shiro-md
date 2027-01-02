@@ -6,6 +6,14 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Backup db + README onboarding + fix game minus** (PR #206):
+  - `src/lib/backup-otomatis.js` — snapshot `data/*.json` ke
+    `data/backup/<stamp>/` (presisi detik), rotasi 7 snapshot
+    terakhir, restore penuh. Command owner `.backupdb buat|list|restore`.
+  - README — bagian env opsional API & katalog premium 700 fitur.
+  - Fix bug game tebak: soal matematika pengurangan bisa negatif
+    (`a-b`), padahal normalize jawaban membuang minus → tak terjawabkan.
+    Kini a/b ditukar bila perlu.
 - **Panel statistik owner + pembersihan import** (PR #205):
   - `src/commands/fitur/owner-panel.js` — command `.panelowner`
     (owner-only): uptime, RAM, jumlah user/premium/grup/grup premium,
