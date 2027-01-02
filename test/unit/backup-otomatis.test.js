@@ -7,7 +7,7 @@ import { importWithTestData } from '../helper.js';
 
 /** @type {any} */
 const backup = (await importWithTestData(['src/lib/backup-otomatis.js']))['backup-otomatis'];
-const { BACKUP_SIMPAN } = backup;
+const { BACKUP_SIMPAN, INFRA_DIR, infraList, infraRestore } = backup;
 
 /** @type {string} */ const DATA = process.env.SHIRO_DATA_DIR || '';
 
@@ -58,4 +58,18 @@ test('backupRestore: menimpa file dari snapshot', () => {
 test('backupRestore: format & snapshot salah → error', () => {
   assert.throws(() => backup.backupRestore('salah-format'), /Format snapshot/);
   assert.throws(() => backup.backupRestore('2099-01-01_00-00-00'), /tidak ada/);
+});
+
+test('infraList & infraRestore: jembatan snapshot infrastruktur', () => {
+  const infraDir = join(INFRA_DIR, 'data-2027-01-02T00-00-00-000Z');
+  mkdirSync(infraDir, { recursive: true });
+  writeFileSync(join(infraDir, 'users.json'), JSON.stringify({ u: 1 }));
+  const daftar = infraList();
+  assert.ok(daftar.some((b) => b.nama === 'data-2027-01-02T00-00-00-000Z'));
+
+  const r = infraRestore('data-2027-01-02T00-00-00-000Z');
+  assert.equal(r.jumlah, 1);
+  assert.match(r.teks, /Restore infra selesai/);
+  assert.throws(() => infraRestore('data-tidak-ada'), /tidak ada/);
+  assert.throws(() => infraRestore('salah'), /diawali "data-"/);
 });

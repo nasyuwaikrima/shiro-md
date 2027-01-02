@@ -1350,6 +1350,8 @@ import {
   backupBuat,
   backupList,
   backupRestore,
+  infraList,
+  infraRestore,
 } from '../lib/backup-otomatis.js';
 
 const USER_AGENT = 'ShiroMD/2.0 (+https://shirocloud.nasyuwaikrima.cv)';
@@ -12323,12 +12325,27 @@ export async function handle(ctx) {
           const r = backupRestore(args[1] || '');
           return reply(r.teks);
         }
+        if (sub === 'infra') {
+          const daftar = infraList();
+          if (!daftar.length) return reply('🗄️ Belum ada snapshot infrastruktur (terbuat otomatis tiap 6 jam).');
+          const baris = daftar.map((b) => `◉ ${b.nama} — ${b.jumlah} file (${(b.byte / 1024).toFixed(1)} KB)`).join('\n');
+          return reply(`🗄️ *Snapshot infrastruktur (12 terakhir)*\n${baris}\n\nRestore: .backupdb infrarest <nama>`);
+        }
+        if (sub === 'infrarest') {
+          const r = infraRestore(args[1] || '');
+          return reply(r.teks);
+        }
         const daftar = backupList();
-        if (!daftar.length) return reply('💾 Belum ada snapshot. Buat: .backupdb buat');
-        const baris = daftar.map((b) => `◉ ${b.nama} — ${b.jumlah} file (${(b.byte / 1024).toFixed(1)} KB)`).join('\n');
-        return reply(`💾 *Snapshot db (${daftar.length}/7)*\n${baris}\n\nRestore: .backupdb restore <snapshot>`);
+        const infra = infraList();
+        const baris = daftar.length
+          ? daftar.map((b) => `◉ ${b.nama} — ${b.jumlah} file (${(b.byte / 1024).toFixed(1)} KB)`).join('\n')
+          : '◉ Belum ada snapshot manual. Buat: .backupdb buat';
+        const barisInfra = infra.length
+          ? `\n\n🗄️ *Infrastruktur (6 jam-an, ${infra.length})*\n${infra.slice(0, 3).map((b) => `◉ ${b.nama} — ${b.jumlah} file`).join('\n')}\n   Lihat semua: .backupdb infra`
+          : '';
+        return reply(`💾 *Snapshot manual (${daftar.length}/7)*\n${baris}${barisInfra}\n\nRestore: .backupdb restore <snapshot>`);
       } catch (err) {
-        return reply(`❌ ${err.message}\nFormat: .backupdb buat | list | restore <snapshot>`);
+        return reply(`❌ ${err.message}\nFormat: .backupdb buat | list | restore <snapshot> | infra | infrarest <nama>`);
       }
     }
 

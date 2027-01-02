@@ -5,7 +5,10 @@
 
 import { readdirSync, mkdirSync, copyFileSync, existsSync, statSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DATA_DIR } from '../paths.js';
+import { DATA_DIR, ROOT } from '../paths.js';
+
+/** Folder snapshot infrastruktur (backup-manager, interval 6 jam). */
+export const INFRA_DIR = process.env.SHIRO_BACKUP_DIR || join(ROOT, 'backups');
 
 /** Simpanan snapshot yang dipertahankan. */
 export const BACKUP_SIMPAN = 7;
@@ -99,5 +102,57 @@ export function backupRestore(stamp) {
   return {
     stamp: nama, jumlah,
     teks: `♻️ *Restore selesai*\n◉ Snapshot : ${nama}\n◉ File dipulihkan : ${jumlah} JSON\n\n⚠️ Bot perlu restart agar db di memori menyatu dengan file hasil restore. Buat backup baru dulu bila ingin menyimpan kondisi sekarang.`,
+  };
+}
+
+
+/** @typedef {{ nama: string, tanggal: string, jumlah: number, byte: number }} EntriInfra */
+
+/** Daftar snapshot infrastruktur (backups/data-*), terbaru dulu. @returns {EntriInfra[]} */
+export function infraList() {
+  try {
+    return readdirSync(INFRA_DIR)
+      .filter((f) => f.startsWith('data-'))
+      .map((nama) => {
+        const dir = join(INFRA_DIR, nama);
+        let jumlah = 0;
+        let byte = 0;
+        try {
+          for (const f of readdirSync(dir)) {
+            byte += statSync(join(dir, f)).size;
+            jumlah += 1;
+          }
+        } catch {
+          // snapshot rusak — tetap tampil
+        }
+        return { nama, tanggal: nama.replace('data-', ''), jumlah, byte };
+      })
+      .sort((a, b) => b.nama.localeCompare(a.nama))
+      .slice(0, 12);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Restore snapshot infrastruktur (menimpa file yang ada di snapshot).
+ * @param {string} nama nama folder, mis. 'data-2027-01-02T10-00-00-000Z'
+ * @returns {{ nama: string, jumlah: number, teks: string }}
+ */
+export function infraRestore(nama) {
+  const n = String(nama ?? '').trim();
+  if (!n.startsWith('data-')) throw new Error('Nama snapshot infrastruktur harus diawali "data-". Lihat: .backupdb infra');
+  const dir = join(INFRA_DIR, n);
+  if (!existsSync(dir)) throw new Error(`Snapshot infrastruktur "${n}" tidak ada. Lihat: .backupdb infra`);
+  let jumlah = 0;
+  for (const f of readdirSync(dir)) {
+    copyFileSync(join(dir, f), join(DATA_DIR, f));
+    jumlah += 1;
+  }
+  return {
+    nama: n, jumlah,
+    teks: `♻️ *Restore infra selesai*
+◉ Snapshot : ${n}
+◉ File dipulihkan : ${jumlah} JSON\n\n⚠️ Restart bot agar db di memori menyatu dengan hasil restore.`,
   };
 }
