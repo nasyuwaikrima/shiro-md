@@ -6,6 +6,35 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Wave 11 FINAL — gelombang API 72 fitur, KATALOG 700 NOMOR TUNTAS** (PR #198):
+  Berita RSS (#17, #41, #42, #131, #137, #139, #18, #43): `.berita`,
+  `.beritatech`, `.esports`, `.beritadaerah`, `.pengumuman`,
+  `.hiburanberita`, `.cekfakta`, `.wayback`. Hiburan (#13, #39,
+  #40, #135, #136): `.anime`, `.animewed`, `.film`, `.topfilm`,
+  `.jadtv`, `.eventjadwal`. Islam & musik API (#2, #3, #121, #125,
+  #97, #14, #150, #151, #152, #15): `.sholat` (+arah kiblat),
+  `.imsakiyah`, `.quran`, `.hadits`, `.kamusen`, `.lirik`, `.radio`,
+  `.radiogenre`, `.mbsearch`, `.resepapi`. Pasar (#4, #5, #6, #141,
+  #142, #83, #35, #268, #198, #36): `.kurs`, `.kurskonvert`,
+  `.kripto`, `.kriptowatch`, `.saham`, `.sahamwatch`, `.birate`,
+  `.feargreed`, `.indeks`, `.hargapangan`, `.hargabangunan`,
+  `.hargabekas`, `.linkproduk`. Bencana (#1, #31, #33, #34, #132,
+  #133, #134, #8, #32): `.gempa`, `.gempaglobal`, `.peringatan`,
+  `.vulkanik`, `.banjir`, `.hotspot`, `.pemadaman`, `.cuacadetail`,
+  `.udara`. Net info (#9, #11, #12, #44, #19, #21, #46, #47):
+  `.ipwhois`, `.domaincek`, `.githubstats`, `.githubrelease`,
+  `.usernamecek`, `.screenshot`, `.preview`, `.wallpaperweb`,
+  `.stikerweb`, `.gambarai`, `.aichat`. Temuan Overpass (#119,
+  #202-#207, #485): `.faskes`, `.spbu`, `.restarea`, `.wisatadekat`,
+  `.kulinerdekat`, `.penginapan`, `.atm`, `.masjid`, `.toilet`.
+  Layanan publik (#28, #29, #37, #38, #84, #86, #200, #273): `.resi`,
+  `.kereta`, `.lowongan`, `.beasiswa`, `.imei`, `.tariftol`, `.krl`,
+  `.transjakarta`, `.kapal`. Utilitas (#20, #59, #16, #673, #675):
+  `.tsstext`, `.terjemah`, `.kbbi`, `.goldenhour`, `.pasangsurut`.
+  Rute & mesin (#10, #23, #49): `.rute`, `.ocr`, `.whisper`.
+  Pola API: `{ fetchImpl }` injectable, test 100% mock tanpa jaringan,
+  error seragam, timeout 10 detik. **Total katalog premium: 700/700
+  nomor selesai** (fitur offline 620 + API 80).
 - **Wave 10 katalog premium — 40 fitur lokal baru (pool offline 620 habis)** (PR #197):
   Tani & ternak (#658-#672): `.bibit`, `.pupuk`, `.tanamluas`,
   `.hidroponik`, `.irigasi`, `.ayamkampung`, `.produksi`,

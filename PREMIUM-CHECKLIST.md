@@ -10,6 +10,44 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Wave 11 FINAL — gelombang API 72 fitur (PR #198) — KATALOG 700 NOMOR TUNTAS**:
+  - Berita RSS (#17, #41, #42, #131, #137, #139, #18, #43): `.berita`,
+    `.beritatech`, `.esports`, `.beritadaerah`, `.pengumuman`,
+    `.hiburanberita`, `.cekfakta`, `.wayback` — lib `berita.js`
+  - Hiburan (#13, #39, #40, #135, #136): `.anime`, `.animewed`,
+    `.film`, `.topfilm`, `.jadtv`, `.eventjadwal` — lib `hiburan.js`
+  - Islam & musik API (#2, #3, #121, #125, #97, #14, #150, #151,
+    #152, #15): `.sholat` (+arah kiblat), `.imsakiyah`, `.quran`,
+    `.hadits`, `.kamusen`, `.lirik`, `.radio`, `.radiogenre`,
+    `.mbsearch`, `.resepapi` — lib `mediaapi.js`
+  - Pasar & harga (#4, #5, #6, #141, #142, #83, #35, #268, #198,
+    #36): `.kurs`, `.kurskonvert`, `.kripto`, `.kriptowatch`,
+    `.saham`, `.sahamwatch`, `.birate`, `.feargreed`, `.indeks`,
+    `.hargapangan`, `.hargabangunan`, `.hargabekas`, `.linkproduk`
+    — lib `market.js`
+  - Bencana & cuaca (#1, #31, #33, #34, #132, #133, #134, #8, #32):
+    `.gempa`, `.gempaglobal`, `.peringatan`, `.vulkanik`, `.banjir`,
+    `.hotspot`, `.pemadaman`, `.cuacadetail`, `.udara` — lib
+    `bencana.js`
+  - Net info (#9, #11, #12, #44, #19, #21, #46, #47): `.ipwhois`,
+    `.domaincek`, `.githubstats`, `.githubrelease`, `.usernamecek`,
+    `.screenshot`, `.preview`, `.wallpaperweb`, `.stikerweb`,
+    `.gambarai`, `.aichat` — lib `netinfo.js`
+  - Temuan Overpass (#119, #202-#207, #485): `.faskes`, `.spbu`,
+    `.restarea`, `.wisatadekat`, `.kulinerdekat`, `.penginapan`,
+    `.atm`, `.masjid`, `.toilet` — lib `temuan.js`
+  - Layanan publik (#28, #29, #37, #38, #84, #86, #200, #273):
+    `.resi`, `.kereta`, `.lowongan`, `.beasiswa`, `.imei` (Luhn),
+    `.tariftol`, `.krl`, `.transjakarta`, `.kapal` — lib `layanan.js`
+  - Utilitas API (#20, #59, #16, #673, #675): `.tsstext`,
+    `.terjemah`, `.kbbi`, `.goldenhour`, `.pasangsurut` — lib
+    `utilapi.js`
+  - Rute & mesin eksternal (#10, #23, #49): `.rute` (haversine +
+    OSRM), `.ocr` & `.whisper` (generator perintah CLI Tesseract/
+    Whisper untuk server user) — lib `mesin.js`
+  - Pola API: semua fungsi terima `{ fetchImpl }` injectable,
+    test 100% mock tanpa jaringan, error "Layanan <nama> sedang
+    tidak bisa dihubungi" seragam, `AbortSignal.timeout(10s)`.
 - [x] **Wave 10 — 40 fitur katalog (PR #197) — pool offline 620 nomor HABIS**:
   - Tani & ternak (#658-#672): `.bibit`, `.pupuk`, `.tanamluas`,
     `.hidroponik`, `.irigasi`, `.ayamkampung`, `.produksi`,
@@ -629,14 +667,16 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Sisa katalog: 61 fitur API (mock test) + #23 OCR & #49 whisper (butuh mesin eksternal: tesseract.js / whisper.cpp)
-- [ ] Butuh mesin eksternal (engine tidak tersedia di sandbox): OCR
-  `tesseract.js` (#23), transkripsi `whisper.cpp` (#49), ffmpeg video
-  (#147 #148)
+- [x] ~~Sisa katalog~~ — TUNTAS: 700/700 nomor dibangun (10 Jan 2027)
+- [x] Butuh mesin eksternal: OCR `tesseract.js` (#23) & transkripsi
+  `whisper.cpp` (#49) hadir sebagai generator perintah CLI (lib
+  `mesin.js`) karena engine tidak tersedia di sandbox — pasang di
+  server lalu jalankan perintah yang dihasilkan `.ocr` / `.whisper`;
+  ffmpeg video (#147 #148) juga generator perintah (lib `video.js`)
 
 ## Status verifikasi
 
-- `npm test`: 1869/1869 lulus (2 Jan 2027)
+- `npm test`: 2121/2121 lulus (10 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),
