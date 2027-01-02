@@ -1,9 +1,11 @@
 // Test menu katalog dinamis.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { importWithTestData } from '../helper.js';
 
 const { MENU_KATEGORI, menuKategoriDaftar, menuTampil } = await import('../../src/lib/menu-katalog.js');
-const { handle } = await import('../../src/commands/utility.js');
+const { utility } = await importWithTestData(['src/commands/utility.js']);
+const handle = utility.handle;
 
 test('menu: peta kategori valid', () => {
   const daftar = menuKategoriDaftar();

@@ -1,8 +1,10 @@
 // Test command edukasi & bahasa.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { importWithTestData } from '../helper.js';
 
-const { handle } = await import('../../src/commands/utility.js');
+const { utility } = await importWithTestData(['src/commands/utility.js']);
+const handle = utility.handle;
 
 function ctx(text, overrides = {}) {
   const sent = {
