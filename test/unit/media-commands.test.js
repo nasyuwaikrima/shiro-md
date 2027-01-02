@@ -1,9 +1,11 @@
 // Test command studio media & QR lokal di utility.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { importWithTestData } from '../helper.js';
 import sharp from 'sharp';
 
-const { handle } = await import('../../src/commands/utility.js');
+const { utility } = await importWithTestData(['src/commands/utility.js']);
+const handle = utility.handle;
 
 const GIF_1X1 = Buffer.from(
   'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',

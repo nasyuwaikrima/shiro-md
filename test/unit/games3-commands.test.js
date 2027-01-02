@@ -1,8 +1,10 @@
 // Test command game grup: .kata .hewan .liga .streak .skor .catur .duel
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { importWithTestData } from '../helper.js';
 
-const { handle } = await import('../../src/commands/utility.js');
+const { utility } = await importWithTestData(['src/commands/utility.js']);
+const handle = utility.handle;
 const { kataDaerahAktif, hewanAktif } = await import('../../src/lib/games-more3.js');
 
 function ctx(text, overrides = {}) {
