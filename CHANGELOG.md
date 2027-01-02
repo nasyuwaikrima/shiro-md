@@ -6,6 +6,19 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Audit & dokumentasi katalog 700 fitur** (PR #199):
+  - `DAFTAR-COMMAND.md` — daftar 927 command unik tergenerate
+    otomatis per kategori (utility 767 + group 161 + main).
+  - Test guard `command-registry.test.js`: anti duplikat case
+    (dead code dalam switch), anti command hilang diam-diam
+    (minimum 900), wajib ada `default: return false`, dan
+    verifikasi command ikonik tiap wave masih ter-wire.
+  - Perbaikan ditemukan audit: 4 duplikat case di `utility.js`
+    (case kedua = dead code) di-rename — `.regextest`, `.airtagihan`,
+    `.remind`→`.reminder`, `.passcek`.
+  - Gap katalog tertutup: #475 `.terminal` (stasiun/terminal
+    terdekat via Overpass) & #483 `.bus` (jadwal & tarif AKAP,
+    10 rute utama).
 - **Wave 11 FINAL — gelombang API 72 fitur, KATALOG 700 NOMOR TUNTAS** (PR #198):
   Berita RSS (#17, #41, #42, #131, #137, #139, #18, #43): `.berita`,
   `.beritatech`, `.esports`, `.beritadaerah`, `.pengumuman`,

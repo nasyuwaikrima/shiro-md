@@ -323,3 +323,14 @@ export function masjidTerdekat(lat, lon, opts) {
 export function toiletTerdekat(lat, lon, opts) {
   return cariTemuan(lat, lon, ['amenity=toilets'], { emoji: '🚻', judul: 'Toilet Umum Terdekat', label: 'toilet umum' }, opts);
 }
+
+/**
+ * #475 Stasiun/terminal terdekat (railway=station + amenity=bus_station).
+ * @param {unknown} lat Latitude titik user (-90 sampai 90).
+ * @param {unknown} lon Longitude titik user (-180 sampai 180).
+ * @param {{ fetchImpl?: unknown, radiusM?: unknown, endpoint?: unknown }} [opts]
+ * @returns {Promise<HasilTemuan>}
+ */
+export function terminalTerdekat(lat, lon, opts) {
+  return cariTemuan(lat, lon, ['amenity=bus_station', 'railway=station'], { emoji: '🚉', judul: 'Stasiun & Terminal Terdekat', label: 'stasiun/terminal' }, opts);
+}

@@ -46,7 +46,7 @@ test('temuan: semua command Overpass berjalan (mock global)', async () => {
     json: async () => OVERPASS_JSON,
   }));
   try {
-    for (const cmd of ['faskes', 'spbu', 'restarea', 'wisatadekat', 'kulinerdekat', 'penginapan', 'atm', 'masjid', 'toilet']) {
+    for (const cmd of ['faskes', 'spbu', 'restarea', 'wisatadekat', 'kulinerdekat', 'penginapan', 'atm', 'masjid', 'terminal', 'toilet']) {
       const { ctx: c, sent } = ctx(`${cmd} -6.2,106.8`);
       await handle(c);
       assert.match(sent.reply[0], /Al-Ikhlas|ditemukan|Tidak ada/i, cmd);

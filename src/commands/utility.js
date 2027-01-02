@@ -1563,6 +1563,8 @@ import {
   masjidTerdekat,
   toiletTerdekat,
 } from '../lib/temuan.js';
+import { terminalTerdekat } from '../lib/temuan.js';
+import { busJadwal } from '../lib/layanan.js';
 import {
   ruteCek,
   ocrPerintah,
@@ -5273,8 +5275,7 @@ export async function handle(ctx) {
 
     // ================= PENGINGAT =================
     case 'remind':
-    case 'reminder':
-    case 'pengingat': {
+    case 'reminder': {
       const first = (args[0] || '').toLowerCase();
 
       if (first === 'list') {
@@ -6121,9 +6122,9 @@ export async function handle(ctx) {
     }
 
     case 'pw':
-    case 'password': {
+    case 'passcek': {
       const pw = (text || '').trim();
-      if (!pw) return reply('Format: .pw <password>\n_Kekuatan dicek lokal, tidak dikirim ke mana pun._');
+      if (!pw) return reply('Format: .passcek <password>\n_Kekuatan dicek lokal, tidak dikirim ke mana pun._');
       const r = kekuatanPassword(pw);
       const bar = '■'.repeat(r.skor) + '□'.repeat(4 - r.skor);
       return reply(
@@ -8477,10 +8478,10 @@ export async function handle(ctx) {
       }
     }
 
-    case 'regex': {
+    case 'regextest': {
       const isi = (text || '').trim();
       try {
-        if (!isi) return reply('Format: .regex <nama> [teks]\nContoh: .regex email · .regex email budi@mail.com');
+        if (!isi) return reply('Format: .regextest <nama> [teks]\nContoh: .regextest email · .regextest email budi@mail.com');
         const spasi = isi.indexOf(' ');
         const nama = spasi === -1 ? isi : isi.slice(0, spasi);
         const teks = spasi === -1 ? '' : isi.slice(spasi + 1);
@@ -14213,6 +14214,7 @@ export async function handle(ctx) {
     case 'penginapan':
     case 'atm':
     case 'masjid':
+    case 'terminal':
     case 'toilet': {
       const koordinat = (text || '').match(/(-?\d+[.,]?\d*)\s*,\s*(-?\d+[.,]?\d*)/);
       const lat = koordinat ? parseFloat(koordinat[1].replace(',', '.')) : null;
@@ -14230,6 +14232,7 @@ export async function handle(ctx) {
           penginapan: penginapanTerdekat,
           atm: atmTerdekat,
           masjid: masjidTerdekat,
+          terminal: terminalTerdekat,
           toilet: toiletTerdekat,
         };
         const r = await peta[command](lat, lon);
@@ -14480,6 +14483,14 @@ export async function handle(ctx) {
       }
     }
 
+    case 'bus': {
+      try {
+        return reply((await busJadwal((text || '').trim().toLowerCase() || undefined)).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .bus [kota/rute, mis. bandung]`);
+      }
+    }
+
     // ================= RUTE & MESIN EKSTERNAL =================
     case 'rute': {
       try {
@@ -14644,7 +14655,7 @@ export async function handle(ctx) {
     }
 
     case 'tagihan':
-    case 'air': {
+    case 'airtagihan': {
       if (!isPremium) {
         await alert.premiumAlert(
           'Hitung tagihan air khusus pengguna premium 💎\n\n' +
