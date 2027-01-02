@@ -6,6 +6,19 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Pengembangan pasca-tuntas: dokumentasi hidup, cache API, menu kategori** (PR #200):
+  - `PREMIUM-FEATURES.md` — 700 baris katalog ditandai ✅ (realisasi
+    700/700) + header status mengarah ke `DAFTAR-COMMAND.md`.
+  - `src/lib/apicache.js` — cache TTL & rate limit per chat untuk
+    command ber-API; aktif hanya dengan env `SHIRO_API_CACHE=1` /
+    `SHIRO_RATE_LIMIT=1` (default off supaya test mock bebas state).
+    Ter-wire di 30 titik: gempa, cuaca, udara, kurs, kripto, saham,
+    birate, feargreed, indeks, banjir, berita (6 varian), sholat,
+    imsakiyah, quran, anime, film, topfilm, github, kbbi.
+  - `src/lib/menu-katalog.js` — menu kategori dinamis (18 grup,
+    948 command) tergenerate dari handler; command baru `.daftar
+    [kategori]` (premium).
+  - Regenerasi `DAFTAR-COMMAND.md` (927 → terkini).
 - **Audit & dokumentasi katalog 700 fitur** (PR #199):
   - `DAFTAR-COMMAND.md` — daftar 927 command unik tergenerate
     otomatis per kategori (utility 767 + group 161 + main).

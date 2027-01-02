@@ -1570,6 +1570,8 @@ import {
   ocrPerintah,
   whisperPerintah,
 } from '../lib/mesin.js';
+import { denganCache, apiLaju } from '../lib/apicache.js';
+import { menuTampil, menuKategoriDaftar } from '../lib/menu-katalog.js';
 import {
   ttsUrl,
   ttsBahasa,
@@ -13752,8 +13754,9 @@ export async function handle(ctx) {
         );
         return true;
       }
+      if (!apiLaju(m.chat, 'anime')) return reply('⏳ Tunggu ±5 detik sebelum cari anime lagi.');
       try {
-        const r = await animeCari((text || '').trim());
+        const r = await denganCache(`api:anime:${(text || '').trim().toLowerCase()}`, 600_000, () => animeCari((text || '').trim()));
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .anime <judul> · .animewed [senin-minggu]`);
@@ -13769,7 +13772,7 @@ export async function handle(ctx) {
         return true;
       }
       try {
-        const r = await animeJadwal((text || '').trim().toLowerCase() || undefined);
+        const r = await denganCache(`api:animewed:${(text || '').trim().toLowerCase()}`, 600_000, () => animeJadwal((text || '').trim().toLowerCase() || undefined));
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}`);
@@ -13785,7 +13788,7 @@ export async function handle(ctx) {
         return true;
       }
       try {
-        const r = await filmCari((text || '').trim());
+        const r = await denganCache(`api:film:${(text || '').trim().toLowerCase()}`, 600_000, () => filmCari((text || '').trim()));
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .film <judul> (cakupan film animasi — sumber MAL)`);
@@ -13794,7 +13797,7 @@ export async function handle(ctx) {
 
     case 'topfilm': {
       try {
-        const r = await boxOffice();
+        const r = await denganCache('api:topfilm', 3_600_000, () => boxOffice());
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}`);
@@ -13825,8 +13828,9 @@ export async function handle(ctx) {
 
     // ================= BENCANA & CUACA (API PUBLIK) =================
     case 'gempa': {
+      if (!apiLaju(m.chat, 'gempa')) return reply('⏳ Tunggu ±5 detik sebelum cek gempa lagi.');
       try {
-        const r = await gempaTerkini();
+        const r = await denganCache('api:gempa', 60_000, () => gempaTerkini());
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}`);
@@ -13834,8 +13838,9 @@ export async function handle(ctx) {
     }
 
     case 'gempaglobal': {
+      if (!apiLaju(m.chat, 'gempaglobal')) return reply('⏳ Tunggu ±5 detik sebelum cek lagi.');
       try {
-        const r = await gempaGlobal();
+        const r = await denganCache('api:gempaglobal', 300_000, () => gempaGlobal());
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}`);
@@ -13844,7 +13849,7 @@ export async function handle(ctx) {
 
     case 'peringatan': {
       try {
-        const r = await peringatanCuaca();
+        const r = await denganCache('api:peringatan', 300_000, () => peringatanCuaca());
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}`);
@@ -13862,7 +13867,7 @@ export async function handle(ctx) {
 
     case 'banjir': {
       try {
-        const r = await banjirKota((text || '').trim().toLowerCase() || 'jbd');
+        const r = await denganCache(`api:banjir:${(text || 'jbd').trim().toLowerCase()}`, 120_000, () => banjirKota((text || '').trim().toLowerCase() || 'jbd'));
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .banjir [jbd|bdg|sby|srk|mks|tgr]`);
@@ -13895,8 +13900,9 @@ export async function handle(ctx) {
         );
         return true;
       }
+      if (!apiLaju(m.chat, 'cuacadetail')) return reply('⏳ Tunggu ±5 detik sebelum cek cuaca lagi.');
       try {
-        const r = await cuacaDetail((text || '').trim());
+        const r = await denganCache(`api:cuaca:${(text || '').trim().toLowerCase()}`, 900_000, () => cuacaDetail((text || '').trim()));
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .cuacadetail <nama kota>`);
@@ -13905,7 +13911,7 @@ export async function handle(ctx) {
 
     case 'udara': {
       try {
-        const r = await udaraCek((text || '').trim());
+        const r = await denganCache(`api:udara:${(text || '').trim().toLowerCase()}`, 900_000, () => udaraCek((text || '').trim()));
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .udara <nama kota>`);
@@ -13915,7 +13921,7 @@ export async function handle(ctx) {
     // ================= BERITA (RSS) =================
     case 'berita': {
       try {
-        const r = await beritaTerbaru((text || '').trim().toLowerCase() || undefined);
+        const r = await denganCache(`api:berita:${(text || 'antara').trim().toLowerCase()}`, 600_000, () => beritaTerbaru((text || '').trim().toLowerCase() || undefined));
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .berita [antara|kompas|detik|cnn|tempo]`);
@@ -13924,7 +13930,7 @@ export async function handle(ctx) {
 
     case 'beritatech': {
       try {
-        return reply((await beritaTech()).teks);
+        return reply((await denganCache('api:beritatech', 600_000, () => beritaTech())).teks);
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }
@@ -13932,7 +13938,7 @@ export async function handle(ctx) {
 
     case 'esports': {
       try {
-        return reply((await beritaEsports()).teks);
+        return reply((await denganCache('api:esports', 600_000, () => beritaEsports())).teks);
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }
@@ -13940,7 +13946,7 @@ export async function handle(ctx) {
 
     case 'beritadaerah': {
       try {
-        return reply((await beritaDaerah((text || '').trim().toLowerCase() || 'jogja')).teks);
+        return reply((await denganCache(`api:beritadaerah:${(text || 'jogja').trim().toLowerCase()}`, 600_000, () => beritaDaerah((text || '').trim().toLowerCase() || 'jogja'))).teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .beritadaerah [jogja|surabaya|medan|makassar|semarang|bandung]`);
       }
@@ -13948,7 +13954,7 @@ export async function handle(ctx) {
 
     case 'pengumuman': {
       try {
-        return reply((await pengumumanGov()).teks);
+        return reply((await denganCache('api:pengumuman', 600_000, () => pengumumanGov())).teks);
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }
@@ -13956,7 +13962,7 @@ export async function handle(ctx) {
 
     case 'hiburanberita': {
       try {
-        return reply((await beritaHiburan()).teks);
+        return reply((await denganCache('api:hiburan', 600_000, () => beritaHiburan())).teks);
       } catch (err) {
         return reply(`❌ ${err.message}`);
       }
@@ -13984,7 +13990,7 @@ export async function handle(ctx) {
     case 'sholat': {
       try {
         const [kota, tanggal] = (text || '').split('|').map((s) => s.trim());
-        const r = await sholatJadwal(kota || '', tanggal || null);
+        const r = await denganCache(`api:sholat:${(kota || '').toLowerCase()}:${tanggal || 'hari-ini'}`, 10_800_000, () => sholatJadwal(kota || '', tanggal || null));
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .sholat <nama kota> | [YYYY-MM-DD]`);
@@ -13994,7 +14000,7 @@ export async function handle(ctx) {
     case 'imsakiyah': {
       try {
         const [kota, tanggal] = (text || '').split('|').map((s) => s.trim());
-        const r = await imsakiyah(kota || '', tanggal || null);
+        const r = await denganCache(`api:imsakiyah:${(kota || '').toLowerCase()}`, 10_800_000, () => imsakiyah(kota || '', tanggal || null));
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .imsakiyah <nama kota> | [YYYY-MM-DD]`);
@@ -14004,7 +14010,7 @@ export async function handle(ctx) {
     case 'quran': {
       try {
         const [surat, ayat] = (text || '').split('|').map((s) => s.trim());
-        const r = await quranCari(surat || '', ayat ? parseAngka(ayat) ?? null : null);
+        const r = await denganCache(`api:quran:${(surat || '').toLowerCase()}:${ayat || ''}`, 86_400_000, () => quranCari(surat || '', ayat ? parseAngka(ayat) ?? null : null));
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .quran <nomor/nama surat> | [nomor ayat]`);
@@ -14093,7 +14099,7 @@ export async function handle(ctx) {
     case 'kurs': {
       try {
         const [kode] = (text || '').trim().split(/\s+/);
-        return reply((await kursCari(kode || undefined)).teks);
+        return reply((await denganCache('api:kurs', 10_800_000, () => kursCari(kode || undefined))).teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .kurs [kode mata uang, mis. IDR] · konversi: .kurskonvert 100 USD IDR`);
       }
@@ -14102,7 +14108,7 @@ export async function handle(ctx) {
     case 'kurskonvert': {
       try {
         const [nilai, dari, ke] = (text || '').trim().split(/\s+/);
-        return reply((await kursKonvert(parseAngka(nilai || '') ?? 0, (dari || 'USD').toUpperCase(), (ke || 'IDR').toUpperCase())).teks);
+        return reply((await denganCache(`api:kurskonv:${(dari || 'USD').toUpperCase()}:${(ke || 'IDR').toUpperCase()}`, 10_800_000, () => kursKonvert(parseAngka(nilai || '') ?? 0, (dari || 'USD').toUpperCase(), (ke || 'IDR').toUpperCase()))).teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .kurskonvert <nilai> <dari> <ke>`);
       }
@@ -14110,7 +14116,8 @@ export async function handle(ctx) {
 
     case 'kripto': {
       try {
-        return reply((await kriptoCari((text || '').trim() || undefined)).teks);
+        if (!apiLaju(m.chat, 'kripto')) return reply('⏳ Tunggu ±5 detik sebelum cek kripto lagi.');
+        return reply((await denganCache(`api:kripto:${(text || '').trim()}`, 120_000, () => kriptoCari((text || '').trim() || undefined))).teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .kripto [bitcoin|ethereum|...] · watchlist: .kriptowatch <koin>`);
       }
@@ -14141,7 +14148,8 @@ export async function handle(ctx) {
         return true;
       }
       try {
-        return reply((await sahamCari((text || '').trim().toUpperCase() || undefined)).teks);
+        if (!apiLaju(m.chat, 'saham')) return reply('⏳ Tunggu ±5 detik sebelum cek saham lagi.');
+        return reply((await denganCache(`api:saham:${(text || '').trim().toUpperCase()}`, 120_000, () => sahamCari((text || '').trim().toUpperCase() || undefined))).teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .saham <simbol, mis. BBCA.JK> · watchlist: .sahamwatch`);
       }
@@ -14164,13 +14172,13 @@ export async function handle(ctx) {
     }
 
     case 'birate':
-      return reply((await biRate()).teks);
+      return reply((await denganCache('api:birate', 21_600_000, () => biRate())).teks);
 
     case 'feargreed':
-      return reply((await fearGreed()).teks);
+      return reply((await denganCache('api:feargreed', 1_800_000, () => fearGreed())).teks);
 
     case 'indeks':
-      return reply((await indeksGlobal()).teks);
+      return reply((await denganCache('api:indeks', 300_000, () => indeksGlobal())).teks);
 
     case 'hargapangan': {
       try {
@@ -14266,7 +14274,7 @@ export async function handle(ctx) {
 
     case 'kbbi': {
       try {
-        const r = await kbbiCari((text || '').trim());
+        const r = await denganCache(`api:kbbi:${(text || '').trim().toLowerCase()}`, 86_400_000, () => kbbiCari((text || '').trim()));
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .kbbi <kata baku>`);
@@ -14314,7 +14322,7 @@ export async function handle(ctx) {
 
     case 'githubstats': {
       try {
-        const r = await githubStats((text || '').trim());
+        const r = await denganCache(`api:ghstats:${(text || '').trim().toLowerCase()}`, 600_000, () => githubStats((text || '').trim()));
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .githubstats <pemilik/repo>`);
@@ -14323,7 +14331,7 @@ export async function handle(ctx) {
 
     case 'githubrelease': {
       try {
-        const r = await githubRelease((text || '').trim());
+        const r = await denganCache(`api:ghrel:${(text || '').trim().toLowerCase()}`, 3_600_000, () => githubRelease((text || '').trim()));
         return reply(r.teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .githubrelease <pemilik/repo>`);
@@ -14400,6 +14408,7 @@ export async function handle(ctx) {
         );
         return true;
       }
+      if (!apiLaju(m.chat, 'aichat', 10_000)) return reply('⏳ Chat AI dipakai berturut-turut — tunggu ±10 detik.');
       try {
         const r = await aiChat((text || '').trim());
         return reply(r.teks);
@@ -14489,6 +14498,19 @@ export async function handle(ctx) {
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .bus [kota/rute, mis. bandung]`);
       }
+    }
+
+    // ================= DAFTAR COMMAND =================
+    case 'daftar': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Daftar command khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const r = menuTampil((text || '').trim().toLowerCase() || undefined);
+      return reply(r.teks);
     }
 
     // ================= RUTE & MESIN EKSTERNAL =================
