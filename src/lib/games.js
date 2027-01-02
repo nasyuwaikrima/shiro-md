@@ -38,8 +38,9 @@ const TEBAKAN = [
 /** Soal baru: math atau teka-teki. Return { question, answer, answerTeks }. */
 function soalBaru() {
   if (Math.random() < 0.5) {
-    const a = 5 + Math.floor(Math.random() * 46);
-    const b = 2 + Math.floor(Math.random() * 19);
+    let a = 5 + Math.floor(Math.random() * 46);
+    let b = 2 + Math.floor(Math.random() * 19);
+    if (a < b) [a, b] = [b, a]; // pengurangan tak boleh negatif — normalize membuang minus
     const ops = [
       { op: '+', f: (x, y) => x + y },
       { op: '-', f: (x, y) => x - y },
