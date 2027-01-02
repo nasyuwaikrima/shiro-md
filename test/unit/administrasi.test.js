@@ -117,7 +117,7 @@ test('arsip: siklus tambah/cari/kategori/hapus', () => {
   assert.equal(administrasi.arsipByKategori(G_ARSIP, 'surat').length, 1);
   assert.throws(() => administrasi.arsipByKategori(G_ARSIP, 'hutang'), /Kategori harus salah satu/);
 
-  assert.throws(() => administrasi.arsipHapus(G_ARSIP, 'ar-999'), /Arsip tidak ditemukan/);
+  assert.throws(() => administrasi.arsipHapus(G_ARSIP, 'ar-tidak-ada'), /Arsip tidak ditemukan/);
   assert.equal(administrasi.arsipHapus(G_ARSIP, a.id), true);
   assert.equal(administrasi.arsipCari(G_ARSIP, 'kain').length, 0);
   assert.match(administrasi.formatArsip(administrasi.arsipCari(G_ARSIP, 'ketua')), /\[surat\] SK ketua panitia/);
@@ -259,7 +259,7 @@ test('invoice: siklus, status tempo (now injeksi), lunas, rekap, maks 50 aktif',
   assert.equal(rekap.jumlahTerlambat, 1);
   assert.equal(rekap.jumlahLunas, 0);
 
-  assert.throws(() => administrasi.invoiceLunas(G_INVOICE, 'inv-999'), /Invoice tidak ditemukan/);
+  assert.throws(() => administrasi.invoiceLunas(G_INVOICE, 'inv-tidak-ada'), /Invoice tidak ditemukan/);
   const lunas = administrasi.invoiceLunas(G_INVOICE, i1.id);
   assert.equal(lunas.status, 'lunas');
   assert.ok(lunas.tanggalLunas);

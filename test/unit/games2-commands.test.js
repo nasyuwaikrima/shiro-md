@@ -72,10 +72,11 @@ test('.lagu: mulai, jawab dari sesi, batal', async () => {
 });
 
 test('.scatter: mulai, jawab valid & salah awal', async () => {
-  const mulai = ctx('scatter');
+  const mulai = ctx('scatter A');
   await handle(mulai.ctx);
   assert.match(mulai.sent.reply[0], /Scattergories/);
 
+  // Huruf sesi dikunci 'A' — jawaban "xx" pasti gagal aturan huruf awal.
   const jawab = ctx('scatter jawab xx | xx | xx | xx | xx');
   await handle(jawab.ctx);
   assert.match(jawab.sent.reply[0], /awal/);

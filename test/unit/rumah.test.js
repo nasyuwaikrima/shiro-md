@@ -88,7 +88,7 @@ test('belanja: add → cek → total → clear selesai lalu semua', () => {
   assert.throws(() => rumah.belanjaAdd(G, ''), /wajib 1-60/);
   assert.throws(() => rumah.belanjaAdd(G, 'X', { qty: 0 }), /Qty harus/);
   assert.throws(() => rumah.belanjaAdd(G, 'X', { harga: -1 }), /Harga harus/);
-  assert.throws(() => rumah.belanjaCek(G, 'bl-999'), /tidak ditemukan/);
+  assert.throws(() => rumah.belanjaCek(G, 'bl-tidak-ada'), /tidak ditemukan/);
 });
 
 test('meal: plan 7 hari × 3 makan, gaya invalid, deterministik dengan rand stub', () => {

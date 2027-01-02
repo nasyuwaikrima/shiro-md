@@ -97,7 +97,7 @@ test('stok: tolak minus, duplikat nama, item tak ada, dan validasi', () => {
   assert.equal(toko.stokList(G_STOK2)[0]?.jumlah, 5);
   assert.throws(() => toko.stokAdd(G_STOK2, 'kain', 1), /sudah terdaftar/);
   assert.throws(() => toko.stokMasuk(G_STOK2, 'Ritsleting', 1), /tidak ditemukan/);
-  assert.throws(() => toko.stokKeluar(G_STOK2, 'or-999', 1), /tidak ditemukan/);
+  assert.throws(() => toko.stokKeluar(G_STOK2, 'or-tidak-ada', 1), /tidak ditemukan/);
   assert.throws(() => toko.stokAdd(G_STOK2, '', 1), /Nama item wajib/);
   assert.throws(() => toko.stokAdd(G_STOK2, 'A', -1), /Jumlah stok harus/);
   assert.throws(() => toko.stokAdd(G_STOK2, 'A', 1, { min: -2 }), /Minimal stok harus/);
@@ -136,7 +136,7 @@ test('orderan: tolak lompat status, status asing, batal, dan order tak ada', () 
   assert.throws(() => toko.orderanStatus(G_ORD2, o.id, 'jadi'), /Urutan status/);
   assert.throws(() => toko.orderanStatus(G_ORD2, o.id, 'selesai'), /Urutan status/);
   assert.throws(() => toko.orderanStatus(G_ORD2, o.id, 'ngaco'), /Status harus salah satu/);
-  assert.throws(() => toko.orderanStatus(G_ORD2, 'or-999', 'proses'), /tidak ditemukan/);
+  assert.throws(() => toko.orderanStatus(G_ORD2, 'or-tidak-ada', 'proses'), /tidak ditemukan/);
   assert.throws(() => toko.orderanList(G_ORD2, 'hilang'), /Status harus salah satu/);
 
   assert.equal(toko.orderanStatus(G_ORD2, o.id, 'batal').status, 'batal');
