@@ -4,9 +4,12 @@
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
 import sharp from 'sharp';
-import { thumbnail } from '../config.js';
+import {
+  thumbnail,
+} from '../config.js';
 import taniHandle from './fitur/tani.js';
 import apiLuarHandle from './fitur/api-luar.js';
+import ownerPanelHandle from './fitur/owner-panel.js';
 import outdoorHandle from './fitur/outdoor.js';
 import tripHandle from './fitur/trip.js';
 import syariahHandle from './fitur/syariah.js';
@@ -14,8 +17,13 @@ import islamKeluargaHandle from './fitur/islam-keluarga.js';
 import rumahHandle from './fitur/rumah.js';
 import mediaKreatifHandle from './fitur/media-kreatif.js';
 import mediaDesainHandle from './fitur/media-desain.js';
-import { box, ogThumb, styleContext } from '../lib/style.js';
-import { evaluate } from '../lib/calc.js';
+import {
+  box,
+  styleContext,
+} from '../lib/style.js';
+import {
+  evaluate,
+} from '../lib/calc.js';
 import {
   parseAngka,
   zakatMal,
@@ -30,7 +38,10 @@ import {
   thrProrata,
   ZAKAT_NISAB_DEFAULT,
 } from '../lib/premium-calc.js';
-import { parseDuration, sisaWaktu } from '../lib/bans.js';
+import {
+  parseDuration,
+  sisaWaktu,
+} from '../lib/bans.js';
 import {
   getZoneInfo,
   indonesiaTime,
@@ -123,13 +134,17 @@ import {
   kebutuhanAir,
   kebutuhanTidur,
 } from '../lib/air-tidur.js';
-import { klasifikasiTekanan } from '../lib/tekanan-darah.js';
+import {
+  klasifikasiTekanan,
+} from '../lib/tekanan-darah.js';
 import {
   SIKLUS_DEFAULT,
   masaSubur,
   infoKehamilan,
 } from '../lib/subur.js';
-import { jadwalImunisasi } from '../lib/imunisasi.js';
+import {
+  jadwalImunisasi,
+} from '../lib/imunisasi.js';
 import {
   SAINS_KATEGORI,
   resolveKategori,
@@ -261,7 +276,6 @@ import {
   formatDompet,
 } from '../lib/dompet.js';
 import {
-  resolvePola,
   listPola,
   formatNapas,
 } from '../lib/napas.js';
@@ -275,7 +289,6 @@ import {
 } from '../lib/cv-pdf.js';
 import {
   formatCharset,
-  encodeCharset,
   decodeCharset,
 } from '../lib/charset-convert.js';
 import {
@@ -284,7 +297,6 @@ import {
 } from '../lib/yaml-convert.js';
 import {
   utangTambah,
-  utangList,
   utangLunas,
   utangHapus,
   utangHapusSemua,
@@ -304,16 +316,29 @@ import {
   wallpaperKutipan,
   buatThumbnail,
 } from '../lib/media-studio.js';
-import { buatQr, qrBerlogo, decodeQr } from '../lib/qr-studio.js';
-import { gifKeWebpSticker } from '../lib/sticker-gif.js';
-import { markdownToHtml } from '../lib/md-html.js';
+import {
+  buatQr,
+  qrBerlogo,
+  decodeQr,
+} from '../lib/qr-studio.js';
+import {
+  gifKeWebpSticker,
+} from '../lib/sticker-gif.js';
+import {
+  markdownToHtml,
+} from '../lib/md-html.js';
 import {
   suratLamaran,
   suratUndangan,
   penawaranHarga,
 } from '../lib/surat-advance.js';
-import { buatInvoicePdf } from '../lib/invoice-pdf.js';
-import { kpr, formatKpr } from '../lib/kpr.js';
+import {
+  buatInvoicePdf,
+} from '../lib/invoice-pdf.js';
+import {
+  kpr,
+  formatKpr,
+} from '../lib/kpr.js';
 import {
   TABEL_GIZI,
   gizi,
@@ -364,11 +389,20 @@ import {
   formatKisah,
   formatDoa,
 } from '../lib/islam-kit.js';
-import { cekStatus, formatUptime } from '../lib/uptime-check.js';
-import { validasiNik, formatNik } from '../lib/nik-wilayah.js';
-import { latinKeBali, latinKeLontara, formatAksaraLain } from '../lib/aksara-lain.js';
 import {
-  resolveTopik,
+  cekStatus,
+  formatUptime,
+} from '../lib/uptime-check.js';
+import {
+  validasiNik,
+  formatNik,
+} from '../lib/nik-wilayah.js';
+import {
+  latinKeBali,
+  latinKeLontara,
+  formatAksaraLain,
+} from '../lib/aksara-lain.js';
+import {
   kuisMulai,
   kuisJawab,
   kuisStatus,
@@ -395,7 +429,6 @@ import {
 } from '../lib/harian.js';
 import {
   laguMulai,
-  laguAktif,
   laguJawab,
   laguBatal,
   scatterMulai,
@@ -428,7 +461,6 @@ import {
   warnaKonversi,
   charKode,
   entityKeChar,
-  charKeEntity,
   minifyCss,
   minifyJs,
   minifyHtml,
@@ -540,7 +572,6 @@ import {
   formatCs,
   formatKontenKalender,
   formatSop,
-  formatWaLink,
   formatBep,
   formatOmzetTarget,
   formatEmailPenawaran,
@@ -559,7 +590,6 @@ import {
   travelChecklist,
   budgetLiburan,
   beacukaiInfo,
-  
   formatServisJadwal,
   formatServisBiaya,
   formatServisTotal,
@@ -898,31 +928,6 @@ import {
   envTemplate,
 } from '../lib/devkit4.js';
 import {
-  galonKalk,
-  lpgKalk,
-  jurnalTambah as tripJurnalTambah,
-  jurnalList as tripJurnalList,
-  jurnalRekap as tripJurnalRekap,
-  jurnalHapus as tripJurnalHapus,
-  formatJurnalList as formatTripJurnalList,
-  formatJurnalRekap as formatTripJurnalRekap,
-  waktuTempuh,
-  visaPanduan,
-  bandaraPanduan,
-  berkendaraHujan,
-  evakuasiPanduan,
-  listrikHemat,
-  listrikBanding,
-  komposPanduan,
-  daurUlangInfo,
-  hijauMulai,
-  hijauCekin,
-  hijauStatus,
-  hijauHapus,
-  formatHijauStatus,
-  anakChecklist,
-} from '../lib/trip2.js';
-import {
   makananMulai,
   makananJawab,
   makananBatal,
@@ -989,57 +994,6 @@ import {
   slugBuat,
   urlInspeksi,
 } from '../lib/devkit3.js';
-import {
-  murabahahKalk,
-  mudharabahSim,
-  zakatTani,
-  zakatTernak,
-  wasiatCek,
-  qurbanKalk,
-  ribaChecklist,
-  pendidikanTabung,
-  nafkahKalk,
-  biayaSekolah,
-  zakatCatat,
-  zakatRekap,
-  zakatHapus,
-  formatZakatRekap,
-  sedekahTarget,
-  sedekahCatat,
-  sedekahProgres,
-  sedekahHapus,
-  formatSedekahProgres,
-  investSyariahTambah,
-  investSyariahRekap,
-  investSyariahHapus,
-  formatInvestRekap,
-} from '../lib/syariah.js';
-import {
-  perkakasInfo,
-  ukuranBaju,
-  panduanJahitDasar,
-  diyIde,
-  listrikPanduan,
-  furniturTips,
-  tataRuang,
-  koleksiTambah,
-  koleksiList,
-  koleksiRekap,
-  koleksiHapus,
-  tanamTambah,
-  tanamJatuhTempo,
-  tanamSiram,
-  tanamHapus,
-  alatMasakResep,
-  panenSimpan,
-  resepTambah,
-  resepCari,
-  resepHapus,
-  resepBuku,
-  jadwalBersih,
-  declutterTips,
-  panganAman,
-} from '../lib/rumah2.js';
 import {
   domainIde,
   roasKalk,
@@ -1146,79 +1100,6 @@ import {
   bioPenaBuat,
 } from '../lib/sastra.js';
 import {
-  pernikahanPanduan,
-  sakinahPanduan,
-  tarbiyahPanduan,
-  tebaksuratMulai,
-  tebaksuratJawab,
-  tebaksuratBatal,
-  formatTebakSurat,
-  aqiqahPanduan,
-  walimahChecklist,
-  manasikDzikir,
-  sedekahJariyahPanduan,
-  jamakQasharPanduan,
-  doaMusafir,
-  adatNikahDaerah,
-  prosesiMakna,
-  sambutanPanitiaBuat,
-  hafalSet,
-  hafalMurajaah,
-  hafalStatus,
-  hafalHapus,
-} from '../lib/islam4.js';
-import {
-  pasporBuat,
-  hapusBgSolid,
-  cropVertikal,
-  watermarkBuat,
-  polaroidBuat,
-  gridEstetik,
-  komikPanel,
-  coverEbookBuat,
-  siluetBuat,
-  kalenderFotoBuat,
-  katalogStikerBuat,
-  slideshowPerintah,
-  framePerintah,
-  audioPotongPerintah,
-  audioTempoPerintah,
-  kartuGifPerintah,
-  metronomBuat,
-  tapTempoDaftar,
-  chordInfo,
-  formatChord,
-  hashtagBuat,
-  bioMedsosBuat,
-  carouselRencana,
-  ucapanHariBesar,
-  checksumBuat,
-  checksumBanding,
-} from '../lib/media2.js';
-import {
-  infografisBuat,
-  chartBuat,
-  spandukBuat,
-  backdropBuat,
-  slideBuat,
-  labelKemasanBuat,
-  mockupHp,
-  mockupKaos,
-  kartuNamaBuat,
-  vCardQrBuat,
-  avatarPixelBuat,
-  wallpaperPolaBuat,
-  brosurBuat,
-  storyBuat,
-  thumbnailMarketplaceBuat,
-  enhanceBuat,
-  gifTeksPerintah,
-  logoTeksBuat,
-  posterMotivasiBuat,
-  idCardBuat,
-  idCardQrBuat,
-} from '../lib/media3.js';
-import {
   acakSeed,
   slovinKalk,
   statistikDeskriptif,
@@ -1308,7 +1189,6 @@ import {
   changelogDariCommit,
   semverParse,
   semverBump,
-  semverBanding,
   sshConfigBuat,
   xmlCek,
   xmlPretty,
@@ -1338,63 +1218,6 @@ import {
   mergePerintah,
 } from '../lib/video.js';
 import {
-  animeCari,
-  animeJadwal,
-  filmCari,
-  boxOffice,
-  jadwalTvScrape,
-  jadwalTv,
-  eventJadwal,
-} from '../lib/hiburan.js';
-import {
-  gempaTerkini,
-  gempaGlobal,
-  peringatanCuaca,
-  statusVulkanik,
-  banjirKota,
-  hotspot,
-  pemadamanCari,
-  cuacaDetail,
-  udaraCek,
-} from '../lib/bencana.js';
-import {
-  beritaTerbaru,
-  beritaTech,
-  beritaEsports,
-  beritaDaerah,
-  pengumumanGov,
-  beritaHiburan,
-  cekFakta,
-  waybackCari,
-} from '../lib/berita.js';
-import {
-  sholatJadwal,
-  imsakiyah,
-  quranCari,
-  haditsAcak,
-  kamusEn,
-  lirikCari,
-  radioCari,
-  radioGenre,
-  musicBrainzCari,
-  resepCari as resepApiCari,
-} from '../lib/mediaapi.js';
-import {
-  kursCari,
-  kursKonvert,
-  kriptoCari,
-  kriptoWatchlist,
-  sahamCari,
-  sahamWatchlist,
-  biRate,
-  fearGreed,
-  indeksGlobal,
-  hargaPangan,
-  hargaBangunan,
-  hargaBekas,
-  linkProduk,
-} from '../lib/market.js';
-import {
   peliharaanPanduan,
   vaksinTambah,
   vaksinList,
@@ -1410,30 +1233,6 @@ import {
   kulinerDaerah,
   umrahChecklist,
 } from '../lib/varia.js';
-import {
-  faseBulan,
-  kalenderBulan,
-  menyelamPanduan,
-  memancingPanduan,
-  tangkapanCatat,
-  tangkapanList,
-  tangkapanRekap,
-  tangkapanHapus,
-  formatTangkapanList,
-  navigasiPanduan,
-  gpsKonvert,
-  jarakHaversine,
-  waypointTambah,
-  waypointList,
-  waypointJarak,
-  waypointHapus,
-  formatWaypointList,
-  cuacaEkstremPanduan,
-  luarNegeriChecklist,
-  etikaKunjungan,
-  trailPanduan,
-  cuacaMini,
-} from '../lib/outdoor.js';
 import {
   logMakan,
   logHari,
@@ -1471,7 +1270,6 @@ import {
   tajwidJawab,
   tajwidBatal,
   tajwidStatus,
-  formatFiqih,
   formatHaji,
   formatManasik,
   formatDzikir as formatDzikirWaktu,
@@ -1505,7 +1303,6 @@ import {
 import {
   PDF_CACHE_MAX,
   PDF_SPLIT_MAX_PAGES,
-  cachePdf,
   getPdfCache,
   clearPdfCache,
   mergePdfFiles,
@@ -1539,61 +1336,16 @@ import {
   cancelReminder,
 } from '../lib/reminders.js';
 import {
-  faskesTerdekat,
-  spbuTerdekat,
-  restAreaTerdekat,
-  wisataTerdekat,
-  kulinerTerdekat as kulinerDekatCari,
-  penginapanTerdekat,
-  atmTerdekat,
-  masjidTerdekat,
-  toiletTerdekat,
-} from '../lib/temuan.js';
-import { terminalTerdekat } from '../lib/temuan.js';
-import { busJadwal } from '../lib/layanan.js';
+  apiPakai,
+  BOBOT_API,
+} from '../lib/apiquota.js';
 import {
-  ruteCek,
-  ocrPerintah,
-  whisperPerintah,
-} from '../lib/mesin.js';
-import { denganCache, apiLaju } from '../lib/apicache.js';
-import { apiPakai, BOBOT_API } from '../lib/apiquota.js';
-import { menuTampil, menuKategoriDaftar } from '../lib/menu-katalog.js';
+  ensureShiroId,
+} from '../lib/groups.js';
 import {
-  ttsUrl,
-  ttsBahasa,
-  terjemahTeks,
-  kbbiCari,
-  goldenHour,
-  pasangSurut,
-} from '../lib/utilapi.js';
-import {
-  ipWhois,
-  domainCek,
-  sslExpirySaran,
-  githubStats,
-  githubRelease,
-  usernameCek,
-  screenshotCek,
-  previewMeta,
-  wallpaperCari,
-  stikerCari,
-  gambarAi,
-  aiChat,
-} from '../lib/netinfo.js';
-import {
-  resiCek,
-  keretaJadwal,
-  lowonganCari,
-  beasiswaInfo,
-  imeiInfo,
-  tarifTol,
-  krlJadwal,
-  transjakartaJadwal,
-  kapalJadwal,
-} from '../lib/layanan.js';
-import { ensureShiroId } from '../lib/groups.js';
-import { ensureUserShiroId, findNameByJid } from '../lib/users.js';
+  ensureUserShiroId,
+  findNameByJid,
+} from '../lib/users.js';
 
 const USER_AGENT = 'ShiroMD/2.0 (+https://shirocloud.nasyuwaikrima.cv)';
 
@@ -1758,6 +1510,7 @@ export async function handle(ctx) {
   const modulFitur = [
     taniHandle, apiLuarHandle, outdoorHandle, tripHandle, syariahHandle,
     islamKeluargaHandle, rumahHandle, mediaKreatifHandle, mediaDesainHandle,
+    ownerPanelHandle,
   ];
   for (const modul of modulFitur) {
     const selesai = await modul(ctx);
