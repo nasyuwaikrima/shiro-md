@@ -28,6 +28,13 @@ const FITUR = [
   'src/commands/fitur/media-kreatif.js',
   'src/commands/fitur/media-desain.js',
   'src/commands/fitur/owner-panel.js',
+  'src/commands/fitur/investasi-utang-cerdas.js',
+  'src/commands/fitur/keuangan-pribadi.js',
+  'src/commands/fitur/toko-online-2.js',
+  'src/commands/fitur/tools-teks.js',
+  'src/commands/fitur/umkm-jualan.js',
+  'src/commands/fitur/umkm-keuangan.js',
+  'src/commands/fitur/umkm-operasional.js',
 ];
 // Command inti (menu dsb) tinggal di handler terpisah — ikut dihitung gabungan.
 const SEMUA_SUMBER = [...SUMBER, ...FITUR, 'src/commands/main.js'];

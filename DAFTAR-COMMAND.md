@@ -1,9 +1,9 @@
 # Daftar Command SHIRO MD
 
-Tergenerate otomatis dari handler — 928 command unik (utility + group + 9 modul fitur).
-Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
+Tergenerate otomatis dari handler — 929 command unik (utility + group + modul fitur).
+Dijaga test `command-registry.test.js`.
 
-## utility (553 command)
+## utility (470 command)
 
 **Shiro Id (M19)**
 
@@ -12,12 +12,6 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 **Kalkulator**
 
 `.kalk` · `.kalkulator` · `.hitung`
-
-**Tools Teks**
-
-`.json` · `.diff` · `.regex` · `.md` · `.markdown` · `.case` · `.upper` · `.lower`
-`.uppercase` · `.lowercase` · `.kapital` · `.judul` · `.title` · `.sentence` · `.kalimat` · `.snake`
-`.kebab` · `.camel` · `.pascal` · `.toggle`
 
 **Kalkulator Kalori & Tdee**
 
@@ -45,7 +39,11 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 
 **Timer Pomodoro & Stopwatch**
 
-`.pomodoro` · `.stopwatch` · `.hijaiyah` · `.arab`
+`.pomodoro` · `.stopwatch`
+
+**Latin → Hijaiyah**
+
+`.hijaiyah` · `.arab`
 
 **Bank Soal Latihan Sekolah**
 
@@ -93,7 +91,11 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 
 **Gambar Ke Ascii Art**
 
-`.ascii` · `.csv`
+`.ascii`
+
+**Csv → Json/Tabel**
+
+`.csv`
 
 **Sitasi / Daftar Pustaka**
 
@@ -137,7 +139,11 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 
 **Konverter Charset**
 
-`.charset` · `.yaml` · `.toyaml`
+`.charset`
+
+**Json ↔ Yaml**
+
+`.yaml` · `.toyaml`
 
 **Utang & Piutang**
 
@@ -241,9 +247,19 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 
 **Sticker Image**
 
-`.sticker` · `.stiker` · `.s` · `.mdhtml` · `.suratl` · `.suratu` · `.penawaran` · `.invoice`
-`.kpr` · `.wordle` · `.hangman` · `.kilat` · `.ular` · `.ibadah` · `.asmaulhusna` · `.kisah`
-`.doasholat` · `.doa`
+`.sticker` · `.stiker` · `.s`
+
+**Dokumen: Md→Html, Surat, Invoice, Kpr**
+
+`.mdhtml` · `.suratl` · `.suratu` · `.penawaran` · `.invoice` · `.kpr`
+
+**Games: Wordle, Hangman, Kilat, Ular Tangga**
+
+`.wordle` · `.hangman` · `.kilat` · `.ular`
+
+**Ibadah: Niat, Tata Cara, Asmaul Husna, Kisah, Doa**
+
+`.ibadah` · `.asmaulhusna` · `.kisah` · `.doasholat` · `.doa`
 
 **Game & Hiburan Lain**
 
@@ -258,21 +274,6 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 
 `.dapur` · `.belanja` · `.meal` · `.masak` · `.katering` · `.simpan` · `.tanam` · `.hama`
 `.pakan` · `.akua`
-
-**Investasi & Utang Cerdas**
-
-`.dividen` · `.sbn` · `.dca` · `.rr` · `.jurnal` · `.sizing` · `.emas` · `.lunasin`
-`.inflasi` · `.networth` · `.kur`
-
-**Keuangan Pribadi**
-
-`.renovasi` · `.budget` · `.danadarurat` · `.asuransijiwa` · `.dendapajak` · `.kreditkartu` · `.nikah` · `.pensiun`
-`.rumahbiaya`
-
-**Umkm & Jualan**
-
-`.reseller` · `.langganan` · `.caption` · `.namausaha` · `.katalogpdf` · `.posterdiskon` · `.cs` · `.konten`
-`.sop` · `.walink` · `.bep` · `.emailb2b`
 
 **Trip & Properti**
 
@@ -291,15 +292,6 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 **Media Visual 2**
 
 `.feed` · `.banner` · `.batik` · `.logo` · `.sertifikatbatch`
-
-**Umkm Keuangan**
-
-`.sahamtax` · `.polis` · `.pinjol` · `.kartuku` · `.crm` · `.loyal` · `.komisi`
-
-**Umkm Operasional**
-
-`.deskripsi` · `.ongkir` · `.komplain` · `.kontrak` · `.suratjalan` · `.bazar` · `.ramadan` · `.bundling`
-`.retur`
 
 **Administrasi & Surat**
 
@@ -360,11 +352,6 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 `.gitignore` · `.dockerfile` · `.curl` · `.robots` · `.sitemap` · `.htmlcek` · `.csscek` · `.json2ts`
 `.json2qs` · `.qs2json` · `.slug` · `.urlinfo`
 
-**Toko Online 2**
-
-`.domain` · `.roas` · `.budgetiklan` · `.biayapacking` · `.deskripsitoko` · `.sk` · `.privasi` · `.luncur`
-`.hargalangganan` · `.refund` · `.followup` · `.liveselling` · `.patuh` · `.faqtemplate` · `.afiliasi` · `.afiliasilink`
-
 **Sekolah & Kuliah (User)**
 
 `.kartuujian` · `.undanganwali` · `.rapor` · `.proposal` · `.ipk` · `.kuliah` · `.ujiankul` · `.surataktif`
@@ -424,7 +411,15 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 **Studio Media (Sharp Lokal)**
 
 `.efek` · `.meme` · `.kolase` · `.wallpaper` · `.thumb` · `.thumbnail` · `.qrlogo` · `.qrdecode`
-`.sticker2` · `.toimg` · `.toimage`
+`.sticker2`
+
+**Sticker → Image**
+
+`.toimg` · `.toimage`
+
+**Backup Db (Owner)**
+
+`.backupdb`
 
 ## group (161 command)
 
@@ -470,7 +465,11 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 
 **Daftar Admin**
 
-`.adminlist` · `.listadmin` · `.admins` · `.antilink`
+`.adminlist` · `.listadmin` · `.admins`
+
+**Antilink (Premium Grup)**
+
+`.antilink`
 
 **Antispam / Antiflood**
 
@@ -504,7 +503,7 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 
 `.absen` · `.hadir`
 
-**Faq Auto-Reply**
+**Komunitas: Turnamen, Poin, Piket, Tiket, Dll**
 
 `.turnamen` · `.poin` · `.piket` · `.tiket` · `.kartu` · `.referral` · `.welcome` · `.pasif`
 `.export` · `.backup` · `.aturan` · `.namagrup`
@@ -566,8 +565,16 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 
 **Punishment Engine**
 
-`.setpunishment` · `.setname` · `.setdesc` · `.setppgc` · `.add` · `.setrules` · `.rules` · `.grouplock`
-`.groupbackup` · `.grouprestore` · `.mediacontrol`
+`.setpunishment`
+
+**Group Administration (Phase 4)**
+
+`.setname` · `.setdesc` · `.setppgc` · `.add` · `.setrules` · `.rules` · `.grouplock` · `.groupbackup`
+`.grouprestore`
+
+**Media / Content Control (Phase 3)**
+
+`.mediacontrol`
 
 **Policy Management (M9)**
 
@@ -575,8 +582,11 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 
 **Entry Security (M8)**
 
-`.joinapproval` · `.joinrequests` · `.joinapprove` · `.joinreject` · `.verify` · `.unverify` · `.entrysecurity` · `.analytics`
-`.insight`
+`.joinapproval` · `.joinrequests` · `.joinapprove` · `.joinreject` · `.verify` · `.unverify` · `.entrysecurity`
+
+**Analytics & Monitoring (Phase 7)**
+
+`.analytics` · `.insight`
 
 **Group Health (M13)**
 
@@ -584,11 +594,19 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 
 **Audit Aktivitas Admin (M14)**
 
-`.audit` · `.announce` · `.lockdown`
+`.audit`
+
+**Automation (Phase 6)**
+
+`.announce` · `.lockdown`
 
 **Polling**
 
-`.poll` · `.voting` · `.permission` · `.setrole` · `.permissions`
+`.poll` · `.voting`
+
+**Permission System (Phase 5)**
+
+`.permission` · `.setrole` · `.permissions`
 
 **Guardian Status**
 
@@ -596,27 +614,43 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 
 **Smart Moderation (M11)**
 
-`.smartmod` · `.mute` · `.unmute` · `.ban` · `.unban`
+`.smartmod`
+
+**Mute / Unmute (Phase 2)**
+
+`.mute` · `.unmute`
+
+**Ban Internal Grup (Phase 2)**
+
+`.ban` · `.unban`
 
 **Shared Blacklist Antar Grup**
 
-`.blacklist` · `.sblacklist` · `.memberinfo` · `.checkmember` · `.memberstats` · `.resetmember`
+`.blacklist` · `.sblacklist`
+
+**Member Info / Check (Phase 2)**
+
+`.memberinfo` · `.checkmember` · `.memberstats` · `.resetmember`
 
 **Warning Engine**
 
-`.warn` · `.unwarn` · `.warnings` · `.antidoc` · `.whitelist` · `.welcomeset` · `.goodbyeset` · `.quietset`
-`.senyap`
+`.warn` · `.unwarn` · `.warnings`
+
+**Antidoc (Premium Grup)**
+
+`.antidoc`
+
+**Whitelist (Premium Grup)**
+
+`.whitelist`
+
+**Welcome Custom (Premium Grup)**
+
+`.welcomeset` · `.goodbyeset` · `.quietset` · `.senyap`
 
 **Jam Tenang Per-User (M15)**
 
 `.quietaku`
-
-## fitur:tani (16 command)
-
-**Umum**
-
-`.bibit` · `.pupuk` · `.tanamluas` · `.hidroponik` · `.irigasi` · `.ayamkampung` · `.produksi` · `.ternakharga`
-`.bobottaksir` · `.ikanbudidaya` · `.pakanikan` · `.poc` · `.mendaki` · `.jalur` · `.kemah` · `.pengamatan`
 
 ## fitur:api-luar (86 command)
 
@@ -670,26 +704,12 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 
 `.rute` · `.ocr` · `.whisper`
 
-## fitur:outdoor (14 command)
+## fitur:investasi-utang-cerdas (11 command)
 
-**Outdoor & Alam**
+**Investasi & Utang Cerdas**
 
-`.fasebulan` · `.kalenderbulan` · `.menyelam` · `.memancing` · `.tangkapan` · `.navigasi` · `.gps` · `.jarak`
-`.waypoint` · `.cuacaekstrem` · `.luarnegeri` · `.etikaibadah` · `.trail` · `.cuacamini`
-
-## fitur:trip (14 command)
-
-**Trip & Rumah Hijau**
-
-`.galon` · `.lpg` · `.travel` · `.tempuh` · `.visa` · `.bandara` · `.hujan` · `.evakuasi`
-`.listrikhemat` · `.listrikbanding` · `.kompos` · `.daurulang` · `.hijau` · `.anakchecklist`
-
-## fitur:syariah (13 command)
-
-**Keuangan Syariah**
-
-`.murabahah` · `.mudharabah` · `.zakattani` · `.zakatternak` · `.zakatku` · `.wasiat` · `.qurban` · `.sedekahku`
-`.investsyariah` · `.ribacek` · `.tabungankuliah` · `.nafkah` · `.biayasekolah`
+`.dividen` · `.sbn` · `.dca` · `.rr` · `.jurnal` · `.sizing` · `.emas` · `.lunasin`
+`.inflasi` · `.networth` · `.kur`
 
 ## fitur:islam-keluarga (14 command)
 
@@ -698,12 +718,20 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 `.nikahpanduan` · `.sakinah` · `.tarbiyah` · `.tebaksurat` · `.aqiqah` · `.walimah` · `.manasikdzikir` · `.sedekahjariyah`
 `.jamakqashar` · `.doamusafir` · `.adatnikah` · `.prosesi` · `.sambutan` · `.hafalan`
 
-## fitur:rumah (15 command)
+## fitur:keuangan-pribadi (9 command)
 
-**Rumah Tangga**
+**Keuangan Pribadi**
 
-`.perkakas` · `.ukuranbaju` · `.jahitdasar` · `.diy` · `.listrikaman` · `.furnitur` · `.tararuang` · `.koleksi`
-`.tanamhias` · `.alatmasak` · `.panensimpan` · `.resepsaya` · `.jadwalbersih` · `.declutter` · `.panganaman`
+`.renovasi` · `.budget` · `.danadarurat` · `.asuransijiwa` · `.dendapajak` · `.kreditkartu` · `.nikah` · `.pensiun`
+`.rumahbiaya`
+
+## fitur:media-desain (20 command)
+
+**Media Desain**
+
+`.infografis` · `.chart` · `.spanduk` · `.backdrop` · `.slide` · `.labelkemasan` · `.mockuphp` · `.mockupkaos`
+`.kartunama` · `.vcardqr` · `.avatarpixel` · `.wallpaperpola` · `.brosur` · `.storyig` · `.thumbmarket` · `.enhance`
+`.gifteks` · `.logoteks` · `.postermotiv` · `.idcard`
 
 ## fitur:media-kreatif (22 command)
 
@@ -713,10 +741,74 @@ Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 `.kalenderfoto` · `.katalogstiker` · `.slideshow` · `.framevid` · `.audiopotong` · `.audiotempo` · `.kartugif` · `.metronom`
 `.chord` · `.hashtag` · `.biomedsos` · `.carousel` · `.ucapanbesar` · `.checksum`
 
-## fitur:media-desain (20 command)
+## fitur:outdoor (14 command)
 
-**Media Desain**
+**Outdoor & Alam**
 
-`.infografis` · `.chart` · `.spanduk` · `.backdrop` · `.slide` · `.labelkemasan` · `.mockuphp` · `.mockupkaos`
-`.kartunama` · `.vcardqr` · `.avatarpixel` · `.wallpaperpola` · `.brosur` · `.storyig` · `.thumbmarket` · `.enhance`
-`.gifteks` · `.logoteks` · `.postermotiv` · `.idcard`
+`.fasebulan` · `.kalenderbulan` · `.menyelam` · `.memancing` · `.tangkapan` · `.navigasi` · `.gps` · `.jarak`
+`.waypoint` · `.cuacaekstrem` · `.luarnegeri` · `.etikaibadah` · `.trail` · `.cuacamini`
+
+## fitur:owner-panel (0 command)
+
+## fitur:rumah (15 command)
+
+**Rumah Tangga**
+
+`.perkakas` · `.ukuranbaju` · `.jahitdasar` · `.diy` · `.listrikaman` · `.furnitur` · `.tararuang` · `.koleksi`
+`.tanamhias` · `.alatmasak` · `.panensimpan` · `.resepsaya` · `.jadwalbersih` · `.declutter` · `.panganaman`
+
+## fitur:syariah (13 command)
+
+**Keuangan Syariah**
+
+`.murabahah` · `.mudharabah` · `.zakattani` · `.zakatternak` · `.zakatku` · `.wasiat` · `.qurban` · `.sedekahku`
+`.investsyariah` · `.ribacek` · `.tabungankuliah` · `.nafkah` · `.biayasekolah`
+
+## fitur:tani (16 command)
+
+**Umum**
+
+`.bibit` · `.pupuk` · `.tanamluas` · `.hidroponik` · `.irigasi` · `.ayamkampung` · `.produksi` · `.ternakharga`
+`.bobottaksir` · `.ikanbudidaya` · `.pakanikan` · `.poc` · `.mendaki` · `.jalur` · `.kemah` · `.pengamatan`
+
+## fitur:toko-online-2 (16 command)
+
+**Toko Online 2**
+
+`.domain` · `.roas` · `.budgetiklan` · `.biayapacking` · `.deskripsitoko` · `.sk` · `.privasi` · `.luncur`
+`.hargalangganan` · `.refund` · `.followup` · `.liveselling` · `.patuh` · `.faqtemplate` · `.afiliasi` · `.afiliasilink`
+
+## fitur:tools-teks (20 command)
+
+**Tools Teks**
+
+`.json` · `.diff` · `.regex` · `.md` · `.markdown` · `.case` · `.upper` · `.lower`
+`.uppercase` · `.lowercase` · `.kapital` · `.judul` · `.title` · `.sentence` · `.kalimat` · `.snake`
+`.kebab` · `.camel` · `.pascal` · `.toggle`
+
+## fitur:trip (14 command)
+
+**Trip & Rumah Hijau**
+
+`.galon` · `.lpg` · `.travel` · `.tempuh` · `.visa` · `.bandara` · `.hujan` · `.evakuasi`
+`.listrikhemat` · `.listrikbanding` · `.kompos` · `.daurulang` · `.hijau` · `.anakchecklist`
+
+## fitur:umkm-jualan (12 command)
+
+**Umkm & Jualan**
+
+`.reseller` · `.langganan` · `.caption` · `.namausaha` · `.katalogpdf` · `.posterdiskon` · `.cs` · `.konten`
+`.sop` · `.walink` · `.bep` · `.emailb2b`
+
+## fitur:umkm-keuangan (7 command)
+
+**Umkm Keuangan**
+
+`.sahamtax` · `.polis` · `.pinjol` · `.kartuku` · `.crm` · `.loyal` · `.komisi`
+
+## fitur:umkm-operasional (9 command)
+
+**Umkm Operasional**
+
+`.deskripsi` · `.ongkir` · `.komplain` · `.kontrak` · `.suratjalan` · `.bazar` · `.ramadan` · `.bundling`
+`.retur`
