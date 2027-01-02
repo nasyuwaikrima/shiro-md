@@ -1321,6 +1321,77 @@ import {
   outlierDeteksi,
 } from '../lib/devkit5.js';
 import {
+  kompresPerintah,
+  videoKeGifPerintah,
+  ekstrakAudioPerintah,
+  audioInfoSaran,
+  trimPerintah,
+  mergePerintah,
+} from '../lib/video.js';
+import {
+  peliharaanPanduan,
+  vaksinTambah,
+  vaksinList,
+  vaksinJatuhTempo,
+  vaksinHapus,
+  rumahPerawatan,
+  asetCatat,
+  asetList,
+  asetRekap,
+  asetUpdate,
+  asetHapus,
+  transportLokal,
+  kulinerDaerah,
+  umrahChecklist,
+} from '../lib/varia.js';
+import {
+  faseBulan,
+  kalenderBulan,
+  menyelamPanduan,
+  memancingPanduan,
+  tangkapanCatat,
+  tangkapanList,
+  tangkapanRekap,
+  tangkapanHapus,
+  formatTangkapanList,
+  navigasiPanduan,
+  gpsKonvert,
+  jarakHaversine,
+  waypointTambah,
+  waypointList,
+  waypointJarak,
+  waypointHapus,
+  formatWaypointList,
+  cuacaEkstremPanduan,
+  luarNegeriChecklist,
+  etikaKunjungan,
+  trailPanduan,
+  cuacaMini,
+} from '../lib/outdoor.js';
+import {
+  bibitPanduan,
+  pupukKalk,
+  tanamLuasKalk,
+  hidroponikPanduan,
+  irigasiKalk,
+  ayamKampungPanduan,
+  produksiCatat,
+  produksiRekap,
+  produksiHapus,
+  bobotTaksiran,
+  ternakHargaKalk,
+  ikanBudidaya,
+  pakanIkanPanduan,
+  pocPanduan,
+  mendakiPanduan,
+  jalurPendakian,
+  kemahChecklist,
+  pengamatanCatat,
+  pengamatanList,
+  pengamatanRekap,
+  pengamatanHapus,
+} from '../lib/tani.js';
+import {
   logMakan,
   logHari,
   logBersih,
@@ -13033,6 +13104,535 @@ export async function handle(ctx) {
         return reply(outlierDeteksi(angka).teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .outlier <angka1 angka2 ... (min 5)>`);
+      }
+    }
+
+    // ================= VIDEO (GENERATOR FFMPEG) =================
+    case 'kompres': {
+      try {
+        const [path, kualitas, resolusi] = (text || '').split('|').map((s) => s.trim());
+        return reply(kompresPerintah(path || '', { kualitas: (kualitas || 'sedang').toLowerCase(), resolusi: (resolusi || '720p').toLowerCase() }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .kompres <path video> | [rendah|sedang|tinggi] | [480p|720p|1080p]`);
+      }
+    }
+
+    case 'videogif': {
+      try {
+        const [path, mulai, durasi] = (text || '').split('|').map((s) => s.trim());
+        return reply(videoKeGifPerintah(path || '', {
+          mulaiDetik: mulai ? parseAngka(mulai) ?? 0 : 0,
+          durasiDetik: durasi ? parseAngka(durasi) ?? 10 : 10,
+        }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .videogif <path video> | [mulai detik] | [durasi 1-60]`);
+      }
+    }
+
+    case 'ekstrakaudio': {
+      try {
+        const [path, format] = (text || '').split('|').map((s) => s.trim());
+        const r = ekstrakAudioPerintah(path || '', { format: (format || 'mp3').toLowerCase() });
+        return reply(`${r.teks}\n\n${audioInfoSaran((format || 'mp3').toLowerCase())}`);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .ekstrakaudio <path video> | [mp3|aac|opus]`);
+      }
+    }
+
+    case 'trim': {
+      try {
+        const [path, mulai, akhir, encode] = (text || '').split('|').map((s) => s.trim());
+        return reply(trimPerintah(path || '', {
+          mulaiDetik: parseAngka(mulai || '') ?? 0,
+          akhirDetik: parseAngka(akhir || '') ?? 0,
+          encodeUlang: encode === 'encode',
+        }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .trim <path video> | <mulai detik> | <akhir detik> | [encode]`);
+      }
+    }
+
+    case 'merge': {
+      try {
+        const paths = (text || '').split(/[\s|]+/).filter((s) => s.includes('.'));
+        return reply(mergePerintah(paths).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .merge <path1> <path2> [path3...] — min 2 video`);
+      }
+    }
+
+    // ================= VARIA (PELIHARAAN, ASET, PERJALANAN) =================
+    case 'peliharaan': {
+      try {
+        return reply(peliharaanPanduan((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'vaksinhewan': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Pencatat vaksin hewan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'tambah') {
+          const [namaHewan, jenis, tanggal, ...catatan] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = /** @type {Record<string, any>} */ (vaksinTambah(id, { namaHewan: namaHewan || '', jenis: (jenis || 'vaksin').toLowerCase(), tanggal: tanggal || '', catatan: catatan.join('|') || undefined }));
+          return reply(`💉 ${r.teks || `${r.namaHewan} — ${r.jenis} tercatat ${r.tanggal}.`}`);
+        }
+        if (sub === 'jatuhtempo') return reply(vaksinJatuhTempo(id).teks);
+        if (sub === 'hapus') {
+          vaksinHapus(id, args[1] || '');
+          return reply('🗑️ Entri perawatan hewan dihapus.');
+        }
+        return reply(vaksinList(id).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .vaksinhewan tambah <nama hewan> | <vaksin|grooming|obat_cacing|vet> | <YYYY-MM-DD> | list | jatuhtempo | hapus <id>`);
+      }
+    }
+
+    case 'rumahperawatan': {
+      try {
+        return reply(rumahPerawatan((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'aset': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Portofolio aset khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'rekap').toLowerCase();
+      try {
+        if (sub === 'catat') {
+          const [jenis, nama, nilai, ...catatan] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = /** @type {Record<string, any>} */ (asetCatat(id, {
+            jenis: (jenis || 'tabungan').toLowerCase(),
+            nama: nama || '',
+            nilaiRupiah: parseAngka(nilai || '') ?? 0,
+            catatan: catatan.join('|') || undefined,
+          }));
+          return reply(`💼 ${r.teks || `${r.nama} — Rp ${Number(r.nilai).toLocaleString('id-ID')} tercatat.`}`);
+        }
+        if (sub === 'update') {
+          const r = /** @type {Record<string, any>} */ (asetUpdate(id, args[1] || '', parseAngka(args[2] || '') ?? 0));
+          return reply(`🔄 ${r.teks || `${r.nama} → Rp ${Number(r.nilai ?? args[2]).toLocaleString('id-ID')}`}`);
+        }
+        if (sub === 'hapus') {
+          asetHapus(id, args[1] || '');
+          return reply('🗑️ Aset dihapus.');
+        }
+        if (sub === 'list') return reply(asetList(id).teks);
+        return reply(asetRekap(id).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .aset catat <jenis> | <nama> | <nilai Rp> | list | rekap | update <id> <nilai> | hapus <id>`);
+      }
+    }
+
+    case 'transportasi': {
+      try {
+        return reply(transportLokal((text || '').trim()).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'kuliner': {
+      try {
+        return reply(kulinerDaerah((text || '').trim()).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'umrah': {
+      try {
+        const [jenis, paket] = (text || '').split('|').map((s) => s.trim());
+        return reply(umrahChecklist({ jenis: (jenis || 'umrah').toLowerCase(), paketRupiah: paket ? parseAngka(paket) ?? undefined : undefined }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .umrah [umrah|haji] | [paket Rp]`);
+      }
+    }
+
+    // ================= OUTDOOR & ALAM =================
+    case 'fasebulan': {
+      try {
+        const tgl = (text || '').trim() || new Date().toISOString().slice(0, 10);
+        const r = faseBulan(tgl);
+        return reply(r.teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .fasebulan [YYYY-MM-DD]`);
+      }
+    }
+
+    case 'kalenderbulan': {
+      try {
+        const tahun = parseAngka(args[0] || '') ?? new Date().getFullYear();
+        const bulan = parseAngka(args[1] || '') ?? new Date().getMonth() + 1;
+        const r = /** @type {Record<string, any>} */ (kalenderBulan(tahun, bulan));
+        return reply(r.teks || `📅 *Fase Bulan*\n${r.fase.map((f) => `◉ ${f.fase}: ${f.tanggal}`).join('\n')}`);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .kalenderbulan <tahun> <bulan>`);
+      }
+    }
+
+    case 'menyelam': {
+      try {
+        return reply(menyelamPanduan((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .menyelam [snorkeling|freedive|scuba]`);
+      }
+    }
+
+    case 'memancing': {
+      try {
+        const [target, ikan] = (text || '').split('|').map((s) => s.trim());
+        return reply(memancingPanduan((target || 'kolam').toLowerCase(), ikan || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .memancing [kolam|laut|sungai|rawa] | [ikan]`);
+      }
+    }
+
+    case 'tangkapan': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Log tangkapan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'rekap').toLowerCase();
+      try {
+        if (sub === 'catat') {
+          const [ikan, jumlah, berat, lokasi, umpan] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = /** @type {Record<string, any>} */ (tangkapanCatat(id, {
+            ikan: ikan || '',
+            jumlah: parseAngka(jumlah || '') ?? 1,
+            beratKg: berat ? parseAngka(berat) ?? undefined : undefined,
+            lokasi,
+            umpan,
+          }));
+          return reply(`🐟 ${r.teks || `${r.ikan} ×${r.jumlah} tercatat.`}`);
+        }
+        if (sub === 'list') return reply(formatTangkapanList(tangkapanList(id, parseAngka(args[1] || '') ?? 30), parseAngka(args[1] || '') ?? 30));
+        if (sub === 'hapus') {
+          tangkapanHapus(id, args[1] || '');
+          return reply('🗑️ Entri tangkapan dihapus.');
+        }
+        return reply(tangkapanRekap(id).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .tangkapan catat <ikan> | <jumlah> | [berat kg] | [lokasi] | [umpan] | list [hari] | rekap | hapus <id>`);
+      }
+    }
+
+    case 'navigasi': {
+      try {
+        return reply(navigasiPanduan((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .navigasi [kompas|peta|azimuth|matahari]`);
+      }
+    }
+
+    case 'gps': {
+      try {
+        const r = /** @type {Record<string, any>} */ (gpsKonvert((text || '').trim(), /^[-\d.]+\s*,/.test((text || '').trim()) ? 'desimal' : 'dms'));
+        return reply(`📍 *${r.dms}*\n◉ Desimal: ${r.desimal}\n◉ Derajat ${r.derajat}°, menit ${r.menit}', detik ${r.detik}" ${r.arah}`);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .gps <6°12'34.8"S atau -6.2096>`);
+      }
+    }
+
+    case 'jarak': {
+      try {
+        const [a, b] = (text || '').split('|').map((s) => s.trim());
+        const [lat1, lon1] = a.split(',').map((s) => parseAngka(s.trim()) ?? 0);
+        const [lat2, lon2] = b.split(',').map((s) => parseAngka(s.trim()) ?? 0);
+        const km = jarakHaversine(lat1, lon1, lat2, lon2);
+        return reply(`📏 Jarak: *${km} km*`);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .jarak <lat,lon> | <lat,lon>`);
+      }
+    }
+
+    case 'waypoint': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Waypoint khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'simpan') {
+          const [nama, lat, lon, ...ket] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = /** @type {Record<string, any>} */ (waypointTambah(id, { nama: nama || '', lat: parseAngka(lat || '') ?? 0, lon: parseAngka(lon || '') ?? 0, keterangan: ket.join('|') || undefined }));
+          return reply(`📍 ${r.teks || `${r.nama} tersimpan (${r.lat}, ${r.lon}).`}`);
+        }
+        if (sub === 'jarak') {
+          const r = waypointJarak(id, args[1] || '', args[2] || '');
+          return reply(r.teks);
+        }
+        if (sub === 'hapus') {
+          waypointHapus(id, args[1] || '');
+          return reply('🗑️ Waypoint dihapus.');
+        }
+        return reply(formatWaypointList(waypointList(id)));
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .waypoint simpan <nama> | <lat> | <lon> | [ket] | list | jarak <idA> <idB> | hapus <id>`);
+      }
+    }
+
+    case 'cuacaekstrem': {
+      try {
+        return reply(cuacaEkstremPanduan((text || '').trim().toLowerCase()).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .cuacaekstrem <banjir|angin_kencang|hujan_lebat|gelombang_laut|cuaca_panas>`);
+      }
+    }
+
+    case 'luarnegeri':
+      return reply(luarNegeriChecklist({ hari: parseAngka(args[0] || '') ?? 7, negara: args[1] || undefined }).teks);
+
+    case 'etikaibadah': {
+      try {
+        return reply(etikaKunjungan((text || '').trim().toLowerCase()).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .etikaibadah <masjid|gereja|pura|vihara|klenteng|kampung_adat>`);
+      }
+    }
+
+    case 'trail':
+      return reply(trailPanduan((text || '').trim().toLowerCase() || undefined).teks);
+
+    case 'cuacamini': {
+      try {
+        const [suhu, kelembapan] = args.map((s) => parseAngka(s) ?? 0);
+        const r = /** @type {Record<string, any>} */ (cuacaMini({ suhu, kelembapan }));
+        return reply(`🌡️ ${suhu}°C / RH ${kelembapan}%\n◉ Indeks panas: ${r.heatIndexC}°C (${r.kategori})`);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .cuacamini <suhu C> <kelembapan %>`);
+      }
+    }
+
+    // ================= TANI & TERNAK =================
+    case 'bibit': {
+      try {
+        return reply(bibitPanduan((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'pupuk': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalkulator pupuk khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      try {
+        const [komoditas, luas, fase] = (text || '').split('|').map((s) => s.trim());
+        return reply(pupukKalk({ komoditas: komoditas || '', luasM2: parseAngka(luas || '') ?? 0, fase: fase || undefined }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .pupuk <komoditas> | <luas m²> | [vegetatif|generatif]`);
+      }
+    }
+
+    case 'tanamluas': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalkulator tanam khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      try {
+        const [panjang, lebar, jarak] = (text || '').split('|').map((s) => s.trim());
+        return reply(tanamLuasKalk({ panjangM: parseAngka(panjang || '') ?? 0, lebarM: parseAngka(lebar || '') ?? 0, jarakTanam: jarak || undefined }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .tanamluas <panjang m> | <lebar m> | [jarak 50x50]`);
+      }
+    }
+
+    case 'hidroponik': {
+      try {
+        return reply(hidroponikPanduan((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'irigasi': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalkulator irigasi khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      try {
+        const [luas, komoditas, et0] = (text || '').split('|').map((s) => s.trim());
+        return reply(irigasiKalk({ luasHa: parseAngka(luas || '') ?? 0, komoditas: komoditas || undefined, et0: et0 ? parseAngka(et0) ?? undefined : undefined }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .irigasi <luas ha> | [komoditas] | [et0 mm/hari]`);
+      }
+    }
+
+    case 'ayamkampung': {
+      try {
+        return reply(ayamKampungPanduan((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .ayamkampung [telur|pedaging|bibit]`);
+      }
+    }
+
+    case 'produksi': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Log produksi khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'rekap').toLowerCase();
+      try {
+        if (/^\d/.test(sub)) {
+          const [telur, susu] = sub.split('|');
+          const r = /** @type {Record<string, any>} */ (produksiCatat(id, { telur: parseAngka(telur || '') ?? 0, literSusu: susu ? parseAngka(susu) ?? 0 : 0 }));
+          return reply(r.diperbarui ? `🔄 Produksi ${r.tanggal} diperbarui: ${r.telur} telur${r.literSusu ? `, ${r.literSusu} L susu` : ''}.` : `📈 Produksi ${r.tanggal}: ${r.telur} telur${r.literSusu ? `, ${r.literSusu} L susu` : ''} tercatat.`);
+        }
+        if (sub === 'hapus') {
+          produksiHapus(id, args[1] || '');
+          return reply('🗑️ Catatan produksi dihapus.');
+        }
+        const hariRekap = parseAngka(args[1] || '');
+        return reply(produksiRekap(id, Number.isFinite(hariRekap) ? hariRekap : 7).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .produksi <telur> [susu L] | rekap [hari] | hapus <YYYY-MM-DD>`);
+      }
+    }
+
+    case 'ternakharga': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Kalkulator ternak khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      try {
+        const [jenis, berat, skema, harga] = (text || '').split('|').map((s) => s.trim());
+        const r = ternakHargaKalk({
+          jenis: jenis || 'sapi',
+          beratKg: parseAngka(berat || '') ?? 0,
+          skema: (skema || 'per_kg').toLowerCase(),
+          hargaPerKg: harga ? parseAngka(harga) ?? undefined : undefined,
+          hargaEkor: harga ? parseAngka(harga) ?? undefined : undefined,
+        });
+        return reply(r.teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .ternakharga <sapi|kambing|ayam> | <berat kg> | [per_kg|per_ekor] | [harga]\nTaksiran bobot: .bobottaksir <lingkar dada cm> | <panjang badan cm>`);
+      }
+    }
+
+    case 'bobottaksir': {
+      try {
+        const [ld, pb, jenis] = (text || '').split('|').map((s) => s.trim());
+        return reply(bobotTaksiran({ lingkarDadaCm: parseAngka(ld || '') ?? 0, panjangBadanCm: parseAngka(pb || '') ?? 0, jenis: jenis || 'sapi' }).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .bobottaksir <lingkar dada cm> | <panjang badan cm> | [sapi|kambing]`);
+      }
+    }
+
+    case 'ikanbudidaya': {
+      try {
+        return reply(ikanBudidaya((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'pakanikan': {
+      try {
+        return reply(pakanIkanPanduan((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'poc': {
+      try {
+        return reply(pocPanduan((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'mendaki': {
+      try {
+        return reply(mendakiPanduan((text || '').trim().toLowerCase() || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+    }
+
+    case 'jalur': {
+      try {
+        const [gunung, jalur] = (text || '').split('|').map((s) => s.trim());
+        return reply(jalurPendakian(gunung || '', jalur || undefined).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .jalur <gunung> | [jalur]`);
+      }
+    }
+
+    case 'kemah':
+      return reply(kemahChecklist({ hari: parseAngka(args[0] || '') ?? 2, orang: parseAngka(args[1] || '') ?? 4 }).teks);
+
+    case 'pengamatan': {
+      if (!isPremium) {
+        await alert.premiumAlert(
+          'Log pengamatan khusus pengguna premium 💎\n\n' +
+            'Paket trial 3 hari gratis: ketik .claim\nLihat paket: .plans',
+        );
+        return true;
+      }
+      const id = m.sender || ctx.sender;
+      const sub = (args[0] || 'rekap').toLowerCase();
+      try {
+        if (sub === 'catat') {
+          const [jenis, nama, lokasi, ...catatan] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = /** @type {Record<string, any>} */ (pengamatanCatat(id, { jenis, nama, lokasi, catatan: catatan.join('|') || undefined }));
+          return reply(`🔭 ${r.nama} (${r.jenis}) tercatat di ${r.lokasi} — ${r.tanggal}.`);
+        }
+        if (sub === 'list') {
+          const daftar = pengamatanList(id, sub === 'list' ? undefined : undefined);
+          if (!daftar.length) return reply('Log kosong. Catat: .pengamatan catat <burung|tanaman> | <nama> | [lokasi]');
+          return reply(`🔭 *Log (${daftar.length})*\n${daftar.map((r) => `◉ #${r.id} ${r.nama} — ${r.jenis} · ${r.lokasi} · ${r.tanggal}`).join('\n')}`);
+        }
+        if (sub === 'hapus') {
+          pengamatanHapus(id, args[1] || '');
+          return reply('🗑️ Catatan pengamatan dihapus.');
+        }
+        return reply(pengamatanRekap(id).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .pengamatan catat <burung|tanaman> | <nama> | [lokasi] | list | rekap | hapus <id>`);
       }
     }
 
