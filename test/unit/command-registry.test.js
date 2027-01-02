@@ -16,8 +16,13 @@ function ekstrakCommand(file) {
 }
 
 const SUMBER = ['src/commands/utility.js', 'src/commands/group.js'];
+// Modul fitur hasil modularisasi (didelegasi dari utility.js).
+const FITUR = [
+  'src/commands/fitur/tani.js',
+  'src/commands/fitur/api-luar.js',
+];
 // Command inti (menu dsb) tinggal di handler terpisah — ikut dihitung gabungan.
-const SEMUA_SUMBER = [...SUMBER, 'src/commands/main.js'];
+const SEMUA_SUMBER = [...SUMBER, ...FITUR, 'src/commands/main.js'];
 
 test('registry: tidak ada duplikat case dalam satu handler', () => {
   for (const file of SUMBER) {
