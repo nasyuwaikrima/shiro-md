@@ -73,6 +73,14 @@ test('layanan: .imei & .tariftol & .krl & .transjakarta & .kapal', async () => {
   const kapal = ctx('kapal merak');
   await handle(kapal.ctx);
   assert.match(kapal.sent.reply[0], /Bakauheni|ferizy/i);
+
+  const bus = ctx('bus bandung');
+  await handle(bus.ctx);
+  assert.match(bus.sent.reply[0], /Jakarta–Bandung|Cipularang/i);
+
+  const busSalah = ctx('bus planet mars');
+  await handle(busSalah.ctx);
+  assert.match(busSalah.sent.reply[0], /❌/);
 });
 
 test('layanan: input salah → pesan jelas', async () => {

@@ -817,3 +817,97 @@ export async function kapalJadwal(pelabuhan, opts) {
   ].join('\n');
   return { pelabuhan: k ? String(pelabuhan).trim() : null, jumlah: daftar.length, daftar: [...daftar], disclaimer: DISCLAIMER_KAPAL, teks };
 }
+
+// --- #483 jadwal & tarif bus antar kota (bank statis AKAP rute utama) ---
+
+/** @typedef {{ nama: string, kelas: string, jadwal: string, durasi: string, tarif: string, catatan?: string }} EntriBus */
+
+/** Rute AKAP (antar kota antar provinsi) utama dengan bus populer. @type {EntriBus[]} */
+export const BANK_BUS = [
+  {
+    nama: 'Jakarta–Bandung', kelas: 'Ekonomi AC / Patas / Sleeper', jadwal: 'Tiap ±15-30 menit, 05.00-22.00', durasi: '±3 jam lewat Cipularang',
+    tarif: 'Rp 60.000-150.000',
+    catatan: 'Terminal Kampung Rambutan / Pulo Gebang → Cicaheum / Leuwi Panjang.',
+  },
+  {
+    nama: 'Jakarta–Semarang', kelas: 'Ekonomi AC / Eksekutif', jadwal: 'Tiap ±1 jam siang-malam', durasi: '±10-12 jam',
+    tarif: 'Rp 180.000-350.000',
+    catatan: 'Terminal Pulo Gebang → Terboyo; bus malam paling ramai.',
+  },
+  {
+    nama: 'Jakarta–Surabaya', kelas: 'Eksekutif / Sleeper (Sleeper Class)', jadwal: 'Tiap ±1-2 jam', durasi: '±15-18 jam',
+    tarif: 'Rp 300.000-550.000',
+    catatan: 'Pulo Gebang → Purabaya (Bungurasih).',
+  },
+  {
+    nama: 'Jakarta–Yogyakarta', kelas: 'Eksekutif / Sleeper', jadwal: 'Tiap ±1 jam', durasi: '±11-13 jam',
+    tarif: 'Rp 230.000-450.000',
+    catatan: 'Turun di Terminal Giwangan.',
+  },
+  {
+    nama: 'Bandung–Yogyakarta', kelas: 'Ekonomi AC / Eksekutif', jadwal: 'Tiap ±1-2 jam', durasi: '±9-11 jam',
+    tarif: 'Rp 165.000-300.000',
+    catatan: 'Leuwi Panjang → Giwangan, lewat Banjar/Purwokerto.',
+  },
+  {
+    nama: 'Jakarta–Merak', kelas: 'Ekonomi AC', jadwal: '24 jam tiap ±15-30 menit', durasi: '±2-3 jam',
+    tarif: 'Rp 30.000-45.000',
+    catatan: 'Kalideres → Merak; lanjut ferry ke Bakauheni.',
+  },
+  {
+    nama: 'Jakarta–Palembang', kelas: 'Eksekutif / Sleeper', jadwal: 'Beberapa keberangkatan per hari', durasi: '±20-24 jam',
+    tarif: 'Rp 420.000-650.000',
+    catatan: 'Melewati Bakauheni + ferry ke Tripa/Kertapati.',
+  },
+  {
+    nama: 'Surabaya–Denpasar', kelas: 'Eksekutif / Sleeper', jadwal: 'Tiap ±1-2 jam', durasi: '±12-14 jam',
+    tarif: 'Rp 280.000-500.000',
+    catatan: 'Purabaya → Ubung, includes ferry Ketapang-Gilimanuk.',
+  },
+  {
+    nama: 'Yogyakarta–Surabaya', kelas: 'Ekonomi AC / Patas', jadwal: 'Tiap ±1 jam', durasi: '±5-6 jam',
+    tarif: 'Rp 90.000-160.000',
+    catatan: 'Giwangan → Purabaya, lewat Ngawi/Madiun.',
+  },
+  {
+    nama: 'Medan–Banda Aceh', kelas: 'Ekonomi AC / Eksekutif', jadwal: 'Tiap ±1 jam', durasi: '±8-10 jam',
+    tarif: 'Rp 130.000-250.000',
+    catatan: 'Terminal Amplas → Jitra/Asan? gunakan Terminal Batohor? terminal: Pinang Baris → Aceh.',
+  },
+];
+
+const DISCLAIMER_BUS = 'Jadwal & tarif kasar per akhir 2025 dan bisa berubah (musim liburan, kebijakan po); beli tiket resmi di loket terminal atau aplikasi bus resmi) — ini estimasi, bukan penawaran harga.';
+
+/**
+ * #483 Jadwal & tarif bus antar kota — filter kasar by asal/kata kunci.
+ * @param {unknown} [kata] kata kunci kota/rute, kosong = tampil semua
+ * @param {{ fetchImpl?: unknown, endpoint?: unknown }} [opts]
+ * @returns {Promise<{ kata: string|null, jumlah: number, daftar: EntriBus[], disclaimer: string, teks: string }>}
+ */
+export async function busJadwal(kata, opts = {}) {
+  if (norm(opts?.endpoint) && typeof opts?.fetchImpl === 'function') {
+    const res = await opts.fetchImpl(String(opts.endpoint), { signal: AbortSignal.timeout(10_000) });
+    const data = await bacaJson(res, 'Bus AKAP');
+    return { kata: norm(kata) || null, jumlah: Array.isArray(data) ? data.length : 0, daftar: Array.isArray(data) ? data : [], disclaimer: DISCLAIMER_BUS, teks: `🚌 *Bus AKAP (endpoint kustom)*\n${JSON.stringify(data).slice(0, 1500)}` };
+  }
+  const k = norm(kata);
+  const daftar = k ? BANK_BUS.filter((b) => b.nama.toLowerCase().includes(k)) : BANK_BUS;
+  if (!daftar.length) {
+    throw new Error(`Rute bus dengan kata "${kata}" tidak ada di bank. Rute tersedia: ${BANK_BUS.map((b) => b.nama).join(' · ')}.`);
+  }
+  const teks = [
+    '🚌 *Bus Antar Kota (AKAP)*',
+    ...(k ? [`◉ Filter : ${kata}`] : []),
+    '',
+    ...daftar.map((b) => [
+      `◉ *${b.nama}*`,
+      `   ◉ Kelas : ${b.kelas}`,
+      `   ◉ Jadwal : ${b.jadwal}`,
+      `   ◉ Durasi : ${b.durasi}`,
+      `   ◉ Tarif : ${b.tarif}`,
+      ...(b.catatan ? [`   ◉ ${b.catatan}`] : []),
+    ].join('\n')),
+    '', `_${DISCLAIMER_BUS}_`,
+  ].join('\n');
+  return { kata: k ? norm(kata) : null, jumlah: daftar.length, daftar: [...daftar], disclaimer: DISCLAIMER_BUS, teks };
+}
