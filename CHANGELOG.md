@@ -6,6 +6,13 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Panel statistik owner + pembersihan import** (PR #205):
+  - `src/commands/fitur/owner-panel.js` — command `.panelowner`
+    (owner-only): uptime, RAM, jumlah user/premium/grup/grup premium,
+    subscription aktif, poin API terpakai hari ini, status cache &
+    rate limit, ukuran file db. Read-only, tanpa memutasi apa pun.
+  - Pembersihan 262 import mati sisa modularisasi di `utility.js`
+    (12.559 → 12.310 baris) — codemod deteksi pemakaian per nama.
 - **Kuota API harian berbobot** (PR #202):
   - `src/lib/apiquota.js` — 60 poin/hari per pengguna, bobot per fitur
     (`.aichat` 5, `.gambarai` 5, `.cuacadetail`/`.film`/`.anime`/

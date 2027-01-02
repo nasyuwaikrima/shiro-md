@@ -27,6 +27,7 @@ const FITUR = [
   'src/commands/fitur/rumah.js',
   'src/commands/fitur/media-kreatif.js',
   'src/commands/fitur/media-desain.js',
+  'src/commands/fitur/owner-panel.js',
 ];
 // Command inti (menu dsb) tinggal di handler terpisah — ikut dihitung gabungan.
 const SEMUA_SUMBER = [...SUMBER, ...FITUR, 'src/commands/main.js'];
