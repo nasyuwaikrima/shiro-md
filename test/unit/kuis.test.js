@@ -170,7 +170,13 @@ test('kuisMulai: kelima topik menghasilkan pertanyaan sesuai format', () => {
     assert.ok(t.pertanyaan.length > 0, 'pertanyaan terisi');
     assert.ok(t.jawabanBenar.length > 0, 'kunci terisi');
     if (norm(t.jawabanBenar).length >= 4) {
-      assert.ok(!norm(t.pertanyaan).includes(norm(t.jawabanBenar)), `kunci bocor: ${t.pertanyaan}`);
+      // Topik ibukota memakai template "Ibu kota {negara}?" — nama negara
+      // sah mengandung nama ibu kotanya (Meksiko → Kota Meksiko), jadi
+      // template negara dihapus dulu sebelum cek bocor.
+      const pertanyaanBersih = topik === 'ibukota'
+        ? norm(t.pertanyaan).replace('ibu kota', '')
+        : norm(t.pertanyaan);
+      assert.ok(!pertanyaanBersih.includes(norm(t.jawabanBenar)), `kunci bocor: ${t.pertanyaan}`);
     }
 
     if (topik === 'bendera') {

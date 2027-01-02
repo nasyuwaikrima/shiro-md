@@ -5915,8 +5915,8 @@ export async function handle(ctx) {
       }
       const isi = (text || '').trim();
       try {
-        if (!isi || isi === 'baru') {
-          const s = scatterMulai(m.chat, { huruf: isi ? undefined : undefined });
+        if (!isi || isi === 'baru' || /^[A-Za-z]$/.test(isi)) {
+          const s = scatterMulai(m.chat, { huruf: /^[A-Za-z]$/.test(isi) ? isi : undefined });
           return reply(
             `🔤 *Scattergories — huruf ${s.huruf}*\n${s.kategori.map((k, i) => `${i + 1}. ${k}`).join('\n')}\n\nJawab: .scatter jawab <jwb1> | <jwb2> | <jwb3> | <jwb4> | <jwb5>`,
           );

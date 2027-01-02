@@ -116,7 +116,7 @@ test('tiket: siklus buka → proses → tutup + list filter + maks 50 aktif', ()
   const t2 = komunitas.tiketBuat(G_TIKET, '628222', 'Ganti jadwal piket');
 
   assert.throws(() => komunitas.tiketSet(G_TIKET, t1.id, 'hilang'), /buka, proses, atau tutup/);
-  assert.throws(() => komunitas.tiketTutup(G_TIKET, 'tk-999'), /Tiket tidak ditemukan/);
+  assert.throws(() => komunitas.tiketTutup(G_TIKET, 'tk-tidak-ada'), /Tiket tidak ditemukan/);
 
   assert.equal(komunitas.tiketSet(G_TIKET, t1.id, 'PROSES').status, 'proses');
   const tutup = komunitas.tiketTutup(G_TIKET, t1.id);
