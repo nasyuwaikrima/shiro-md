@@ -1,9 +1,9 @@
 # Daftar Command SHIRO MD
 
-Tergenerate otomatis dari `src/commands/utility.js` & `src/commands/group.js` — 927 command unik.
-Dijaga oleh test `command-registry.test.js` (anti duplikat & anti command hilang).
+Tergenerate otomatis dari handler — 928 command unik (utility + group + 9 modul fitur).
+Dijaga test `command-registry.test.js` (anti duplikat & anti command hilang).
 
-## utility.handle (766 command)
+## utility (553 command)
 
 **Shiro Id (M19)**
 
@@ -350,11 +350,6 @@ Dijaga oleh test `command-registry.test.js` (anti duplikat & anti command hilang
 `.metaseo` · `.gambarcek` · `.gambaroptim` · `.svg2png` · `.mermaid` · `.telpon` · `.lorem` · `.terbilang`
 `.terbilangrp` · `.romawi` · `.b32` · `.b58` · `.rot13` · `.envkit`
 
-**Trip & Rumah Hijau**
-
-`.galon` · `.lpg` · `.travel` · `.tempuh` · `.visa` · `.bandara` · `.hujan` · `.evakuasi`
-`.listrikhemat` · `.listrikbanding` · `.kompos` · `.daurulang` · `.hijau` · `.anakchecklist`
-
 **Game Tebak 3**
 
 `.tebakmakanan` · `.tebakprofesi` · `.tebakfilm` · `.tebaklogo` · `.tebakhewan` · `.tebakkabkota` · `.tebakcampur` · `.tebaktahun`
@@ -364,16 +359,6 @@ Dijaga oleh test `command-registry.test.js` (anti duplikat & anti command hilang
 
 `.gitignore` · `.dockerfile` · `.curl` · `.robots` · `.sitemap` · `.htmlcek` · `.csscek` · `.json2ts`
 `.json2qs` · `.qs2json` · `.slug` · `.urlinfo`
-
-**Keuangan Syariah**
-
-`.murabahah` · `.mudharabah` · `.zakattani` · `.zakatternak` · `.zakatku` · `.wasiat` · `.qurban` · `.sedekahku`
-`.investsyariah` · `.ribacek` · `.tabungankuliah` · `.nafkah` · `.biayasekolah`
-
-**Rumah Tangga**
-
-`.perkakas` · `.ukuranbaju` · `.jahitdasar` · `.diy` · `.listrikaman` · `.furnitur` · `.tararuang` · `.koleksi`
-`.tanamhias` · `.alatmasak` · `.panensimpan` · `.resepsaya` · `.jadwalbersih` · `.declutter` · `.panganaman`
 
 **Toko Online 2**
 
@@ -396,23 +381,6 @@ Dijaga oleh test `command-registry.test.js` (anti duplikat & anti command hilang
 `.padanan` · `.baca` · `.bukurekom` · `.bukuringkas` · `.esaibeasiswa` · `.bacacepat` · `.pustaka` · `.namapena`
 `.biope`
 
-**Islam Keluarga (User)**
-
-`.nikahpanduan` · `.sakinah` · `.tarbiyah` · `.tebaksurat` · `.aqiqah` · `.walimah` · `.manasikdzikir` · `.sedekahjariyah`
-`.jamakqashar` · `.doamusafir` · `.adatnikah` · `.prosesi` · `.sambutan` · `.hafalan`
-
-**Media Kreatif**
-
-`.paspor` · `.hapusbg` · `.cropvert` · `.watermark` · `.polaroid` · `.komik` · `.coverebook` · `.siluet`
-`.kalenderfoto` · `.katalogstiker` · `.slideshow` · `.framevid` · `.audiopotong` · `.audiotempo` · `.kartugif` · `.metronom`
-`.chord` · `.hashtag` · `.biomedsos` · `.carousel` · `.ucapanbesar` · `.checksum`
-
-**Media Desain**
-
-`.infografis` · `.chart` · `.spanduk` · `.backdrop` · `.slide` · `.labelkemasan` · `.mockuphp` · `.mockupkaos`
-`.kartunama` · `.vcardqr` · `.avatarpixel` · `.wallpaperpola` · `.brosur` · `.storyig` · `.thumbmarket` · `.enhance`
-`.gifteks` · `.logoteks` · `.postermotiv` · `.idcard`
-
 **Riset & Statistik**
 
 `.acakseed` · `.slovin` · `.statdata` · `.korelasi` · `.frekuensi` · `.persentil` · `.kuartil` · `.kuesionerpdf`
@@ -431,64 +399,11 @@ Dijaga oleh test `command-registry.test.js` (anti duplikat & anti command hilang
 
 **Video (Generator Ffmpeg)**
 
-`.kompres` · `.videogif` · `.ekstrakaudio` · `.trim` · `.merge` · `.peliharaan` · `.vaksinhewan` · `.rumahperawatan`
-`.aset` · `.transportasi` · `.kuliner` · `.umrah`
+`.kompres` · `.videogif` · `.ekstrakaudio` · `.trim` · `.merge`
 
-**Outdoor & Alam**
+**Varia (Peliharaan, Aset, Perjalanan)**
 
-`.fasebulan` · `.kalenderbulan` · `.menyelam` · `.memancing` · `.tangkapan` · `.navigasi` · `.gps` · `.jarak`
-`.waypoint` · `.cuacaekstrem` · `.luarnegeri` · `.etikaibadah` · `.trail` · `.cuacamini`
-
-**Tani & Ternak**
-
-`.bibit` · `.pupuk` · `.tanamluas` · `.hidroponik` · `.irigasi` · `.ayamkampung` · `.produksi` · `.ternakharga`
-`.bobottaksir` · `.ikanbudidaya` · `.pakanikan` · `.poc` · `.mendaki` · `.jalur` · `.kemah` · `.pengamatan`
-
-**Hiburan (Api)**
-
-`.anime` · `.animewed` · `.film` · `.topfilm` · `.jadtv` · `.eventjadwal`
-
-**Bencana & Cuaca (Api Publik)**
-
-`.gempa` · `.gempaglobal` · `.peringatan` · `.vulkanik` · `.banjir` · `.hotspot` · `.pemadaman` · `.cuacadetail`
-`.udara`
-
-**Berita (Rss)**
-
-`.berita` · `.beritatech` · `.esports` · `.beritadaerah` · `.pengumuman` · `.hiburanberita` · `.cekfakta` · `.wayback`
-
-**Islam & Musik (Api Publik)**
-
-`.sholat` · `.imsakiyah` · `.quran` · `.hadits` · `.kamusen` · `.lirik` · `.radio` · `.radiogenre`
-`.mbsearch` · `.resepapi`
-
-**Pasar & Harga (Api)**
-
-`.kurs` · `.kurskonvert` · `.kripto` · `.kriptowatch` · `.saham` · `.sahamwatch` · `.birate` · `.feargreed`
-`.indeks` · `.hargapangan` · `.hargabangunan` · `.hargabekas` · `.linkproduk`
-
-**Temuan Terdekat (Overpass)**
-
-`.faskes` · `.spbu` · `.restarea` · `.wisatadekat` · `.kulinerdekat` · `.penginapan` · `.atm` · `.masjid`
-`.terminal` · `.toilet`
-
-**Utilitas Api**
-
-`.tsstext` · `.terjemah` · `.kbbi` · `.goldenhour` · `.pasangsurut`
-
-**Net Info (Api)**
-
-`.ipwhois` · `.domaincek` · `.githubstats` · `.githubrelease` · `.usernamecek` · `.screenshot` · `.preview` · `.wallpaperweb`
-`.stikerweb` · `.gambarai` · `.aichat`
-
-**Layanan Publik (Bank + Api Kustom)**
-
-`.resi` · `.kereta` · `.lowongan` · `.beasiswa` · `.imei` · `.tariftol` · `.krl` · `.transjakarta`
-`.kapal` · `.bus`
-
-**Rute & Mesin Eksternal**
-
-`.rute` · `.ocr` · `.whisper`
+`.peliharaan` · `.vaksinhewan` · `.rumahperawatan` · `.aset` · `.transportasi` · `.kuliner` · `.umrah`
 
 **Kalkulator Harian**
 
@@ -511,7 +426,7 @@ Dijaga oleh test `command-registry.test.js` (anti duplikat & anti command hilang
 `.efek` · `.meme` · `.kolase` · `.wallpaper` · `.thumb` · `.thumbnail` · `.qrlogo` · `.qrdecode`
 `.sticker2` · `.toimg` · `.toimage`
 
-## group.handle (161 command)
+## group (161 command)
 
 **Promote / Demote**
 
@@ -695,3 +610,113 @@ Dijaga oleh test `command-registry.test.js` (anti duplikat & anti command hilang
 **Jam Tenang Per-User (M15)**
 
 `.quietaku`
+
+## fitur:tani (16 command)
+
+**Umum**
+
+`.bibit` · `.pupuk` · `.tanamluas` · `.hidroponik` · `.irigasi` · `.ayamkampung` · `.produksi` · `.ternakharga`
+`.bobottaksir` · `.ikanbudidaya` · `.pakanikan` · `.poc` · `.mendaki` · `.jalur` · `.kemah` · `.pengamatan`
+
+## fitur:api-luar (86 command)
+
+**Umum**
+
+`.anime` · `.animewed` · `.film` · `.topfilm` · `.jadtv` · `.eventjadwal`
+
+**Bencana & Cuaca (Api Publik)**
+
+`.gempa` · `.gempaglobal` · `.peringatan` · `.vulkanik` · `.banjir` · `.hotspot` · `.pemadaman` · `.cuacadetail`
+`.udara`
+
+**Berita (Rss)**
+
+`.berita` · `.beritatech` · `.esports` · `.beritadaerah` · `.pengumuman` · `.hiburanberita` · `.cekfakta` · `.wayback`
+
+**Islam & Musik (Api Publik)**
+
+`.sholat` · `.imsakiyah` · `.quran` · `.hadits` · `.kamusen` · `.lirik` · `.radio` · `.radiogenre`
+`.mbsearch` · `.resepapi`
+
+**Pasar & Harga (Api)**
+
+`.kurs` · `.kurskonvert` · `.kripto` · `.kriptowatch` · `.saham` · `.sahamwatch` · `.birate` · `.feargreed`
+`.indeks` · `.hargapangan` · `.hargabangunan` · `.hargabekas` · `.linkproduk`
+
+**Temuan Terdekat (Overpass)**
+
+`.faskes` · `.spbu` · `.restarea` · `.wisatadekat` · `.kulinerdekat` · `.penginapan` · `.atm` · `.masjid`
+`.terminal` · `.toilet`
+
+**Utilitas Api**
+
+`.tsstext` · `.terjemah` · `.kbbi` · `.goldenhour` · `.pasangsurut`
+
+**Net Info (Api)**
+
+`.ipwhois` · `.domaincek` · `.githubstats` · `.githubrelease` · `.usernamecek` · `.screenshot` · `.preview` · `.wallpaperweb`
+`.stikerweb` · `.gambarai` · `.aichat`
+
+**Layanan Publik (Bank + Api Kustom)**
+
+`.resi` · `.kereta` · `.lowongan` · `.beasiswa` · `.imei` · `.tariftol` · `.krl` · `.transjakarta`
+`.kapal` · `.bus`
+
+**Daftar Command**
+
+`.daftar`
+
+**Rute & Mesin Eksternal**
+
+`.rute` · `.ocr` · `.whisper`
+
+## fitur:outdoor (14 command)
+
+**Outdoor & Alam**
+
+`.fasebulan` · `.kalenderbulan` · `.menyelam` · `.memancing` · `.tangkapan` · `.navigasi` · `.gps` · `.jarak`
+`.waypoint` · `.cuacaekstrem` · `.luarnegeri` · `.etikaibadah` · `.trail` · `.cuacamini`
+
+## fitur:trip (14 command)
+
+**Trip & Rumah Hijau**
+
+`.galon` · `.lpg` · `.travel` · `.tempuh` · `.visa` · `.bandara` · `.hujan` · `.evakuasi`
+`.listrikhemat` · `.listrikbanding` · `.kompos` · `.daurulang` · `.hijau` · `.anakchecklist`
+
+## fitur:syariah (13 command)
+
+**Keuangan Syariah**
+
+`.murabahah` · `.mudharabah` · `.zakattani` · `.zakatternak` · `.zakatku` · `.wasiat` · `.qurban` · `.sedekahku`
+`.investsyariah` · `.ribacek` · `.tabungankuliah` · `.nafkah` · `.biayasekolah`
+
+## fitur:islam-keluarga (14 command)
+
+**Islam Keluarga (User)**
+
+`.nikahpanduan` · `.sakinah` · `.tarbiyah` · `.tebaksurat` · `.aqiqah` · `.walimah` · `.manasikdzikir` · `.sedekahjariyah`
+`.jamakqashar` · `.doamusafir` · `.adatnikah` · `.prosesi` · `.sambutan` · `.hafalan`
+
+## fitur:rumah (15 command)
+
+**Rumah Tangga**
+
+`.perkakas` · `.ukuranbaju` · `.jahitdasar` · `.diy` · `.listrikaman` · `.furnitur` · `.tararuang` · `.koleksi`
+`.tanamhias` · `.alatmasak` · `.panensimpan` · `.resepsaya` · `.jadwalbersih` · `.declutter` · `.panganaman`
+
+## fitur:media-kreatif (22 command)
+
+**Media Kreatif**
+
+`.paspor` · `.hapusbg` · `.cropvert` · `.watermark` · `.polaroid` · `.komik` · `.coverebook` · `.siluet`
+`.kalenderfoto` · `.katalogstiker` · `.slideshow` · `.framevid` · `.audiopotong` · `.audiotempo` · `.kartugif` · `.metronom`
+`.chord` · `.hashtag` · `.biomedsos` · `.carousel` · `.ucapanbesar` · `.checksum`
+
+## fitur:media-desain (20 command)
+
+**Media Desain**
+
+`.infografis` · `.chart` · `.spanduk` · `.backdrop` · `.slide` · `.labelkemasan` · `.mockuphp` · `.mockupkaos`
+`.kartunama` · `.vcardqr` · `.avatarpixel` · `.wallpaperpola` · `.brosur` · `.storyig` · `.thumbmarket` · `.enhance`
+`.gifteks` · `.logoteks` · `.postermotiv` · `.idcard`
