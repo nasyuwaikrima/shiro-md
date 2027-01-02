@@ -6,6 +6,20 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Wave 10 katalog premium — 40 fitur lokal baru (pool offline 620 habis)** (PR #197):
+  Tani & ternak (#658-#672): `.bibit`, `.pupuk`, `.tanamluas`,
+  `.hidroponik`, `.irigasi`, `.ayamkampung`, `.produksi`,
+  `.ternakharga`, `.bobottaksir`, `.ikanbudidaya`, `.pakanikan`,
+  `.poc`, `.mendaki`, `.jalur`, `.kemah`, `.pengamatan`. Outdoor
+  & alam (#674-#684): `.fasebulan`, `.kalenderbulan`, `.menyelam`,
+  `.memancing`, `.tangkapan`, `.navigasi`, `.gps`, `.jarak`,
+  `.waypoint`, `.cuacaekstrem`, `.luarnegeri`, `.etikaibadah`,
+  `.trail`, `.cuacamini`. Varia (#169-#171, #221-#230, #272-#276):
+  grup `.welcomecard`, `.rulescard`, `.papanfaq`; user
+  `.peliharaan`, `.vaksinhewan`, `.rumahperawatan`, `.aset`,
+  `.transportasi`, `.kuliner`, `.umrah`. Video (generator ffmpeg,
+  #147 #148 #281): `.kompres`, `.videogif`, `.ekstrakaudio`,
+  `.trim`, `.merge`.
 - **Wave 9 katalog premium — 71 fitur lokal baru** (PR #196):
   Media desain (#603-#620): `.infografis`, `.chart`, `.spanduk`,
   `.backdrop`, `.slide`, `.labelkemasan`, `.mockuphp`,

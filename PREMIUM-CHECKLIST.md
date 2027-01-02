@@ -10,6 +10,27 @@ Gate:
 
 ## Sudah jalan
 
+- [x] **Wave 10 — 40 fitur katalog (PR #197) — pool offline 620 nomor HABIS**:
+  - Tani & ternak (#658-#672): `.bibit`, `.pupuk`, `.tanamluas`,
+    `.hidroponik`, `.irigasi`, `.ayamkampung`, `.produksi`,
+    `.ternakharga`, `.bobottaksir`, `.ikanbudidaya`, `.pakanikan`,
+    `.poc`, `.mendaki`, `.jalur`, `.kemah`, `.pengamatan` — lib
+    `tani.js` (`produksi.json`, `pengamatan.json`)
+  - Outdoor & alam (#674-#684): `.fasebulan` (astronomi synodic),
+    `.kalenderbulan`, `.menyelam`, `.memancing`, `.tangkapan`,
+    `.navigasi`, `.gps` (DMS↔desimal), `.jarak` (haversine),
+    `.waypoint`, `.cuacaekstrem`, `.luarnegeri`, `.etikaibadah`,
+    `.trail`, `.cuacamini` — lib `outdoor.js` (`tangkapan.json`,
+    `waypoint.json`)
+  - Varia (#169-#171, #221-#230, #272-#276): grup `.welcomecard`,
+    `.rulescard` (sharp), `.papanfaq`; user `.peliharaan`,
+    `.vaksinhewan`, `.rumahperawatan`, `.aset`, `.transportasi`,
+    `.kuliner`, `.umrah` — lib `varia.js` (`faqgrup.json`,
+    `peliharaan.json`, `aset.json`)
+  - Video generator ffmpeg (#147, #148, #281): `.kompres`,
+    `.videogif`, `.ekstrakaudio`, `.trim`, `.merge` — lib `video.js`
+  - Test: `tani` + `tani-commands`, `outdoor` + `outdoor-commands`,
+    `varia` + `varia-commands`, `video` + `video-commands`
 - [x] **Wave 9 — 71 fitur katalog sekaligus (PR #196)** — semuanya lokal:
   - Media desain (#603-#620): `.infografis`, `.chart`, `.spanduk`,
     `.backdrop`, `.slide`, `.labelkemasan`, `.mockuphp`,
@@ -608,14 +629,14 @@ Gate:
 
 Urutan dari sortir S di katalog, pilih yang lokal dan tidak butuh API key:
 
-- [ ] Wave 10: sisanya pool lokal (±51 nomor) + 61 fitur API (mock test)
+- [ ] Sisa katalog: 61 fitur API (mock test) + #23 OCR & #49 whisper (butuh mesin eksternal: tesseract.js / whisper.cpp)
 - [ ] Butuh mesin eksternal (engine tidak tersedia di sandbox): OCR
   `tesseract.js` (#23), transkripsi `whisper.cpp` (#49), ffmpeg video
   (#147 #148)
 
 ## Status verifikasi
 
-- `npm test`: 1800/1800 lulus (2 Jan 2027)
+- `npm test`: 1869/1869 lulus (2 Jan 2027)
 - `npm run typecheck`: 0 error
 - PR terkait: #135 (fix test deterministik), #136 (test `.poll`),
   #137 (kalkulator premium), #138 (FAQ auto-reply), #140 (katalog & pesanan),

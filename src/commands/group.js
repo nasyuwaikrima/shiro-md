@@ -185,6 +185,15 @@ import {
   kuesionerHapus,
 } from '../lib/riset.js';
 import {
+  welcomeCardBuat,
+  rulesCardBuat,
+  faqSet,
+  faqList,
+  faqHapus,
+  faqHapusSemua,
+  faqCari,
+} from '../lib/varia.js';
+import {
   turnamenBuat,
   turnamenLapor,
   turnamenStatus,
@@ -2581,6 +2590,60 @@ export async function handle(ctx) {
         return reply(kuesionerRekap(m.chat).teks);
       } catch (err) {
         return reply(`❌ ${err.message}\nFormat: .kuesioner buat <judul> | <p1;p2;p3> | jawab <nama> | <skala...> | rekap | tutup | hapus`);
+      }
+    }
+
+    // ================= CARD & FAQ GRUP =================
+    case 'welcomecard': {
+      if (!/image/.test(mime)) return reply('Reply foto dengan caption .welcomecard <nama> | <grup>');
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Welcome card');
+      const [nama, grup] = (text || '').split('|').map((s) => s.trim());
+      if (!nama) return reply('Format: .welcomecard <nama> | [nama grup]');
+      try {
+        const media = await downloadMedia(sock, quoted);
+        const r = await welcomeCardBuat(media, { nama, grup: grup || groupName || 'Grup' });
+        await sock.sendMessage(m.chat, { image: r.buffer, caption: r.teks }, { quoted: m });
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+      return true;
+    }
+
+    case 'rulescard': {
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Rules card');
+      const aturan = (text || '').split(';').map((s) => s.trim()).filter(Boolean);
+      if (!aturan.length) return reply('Format: .rulescard <aturan1> ; <aturan2> ; ...');
+      try {
+        const r = await rulesCardBuat({ aturan });
+        await sock.sendMessage(m.chat, { image: r.buffer, caption: r.teks }, { quoted: m });
+      } catch (err) {
+        return reply(`❌ ${err.message}`);
+      }
+      return true;
+    }
+
+    case 'papanfaq': {
+      if (!isGroup) return reply(mess.group);
+      if (!isPremiumGroup(m.chat)) return tolakGrupFree(alert, 'Papan FAQ');
+      const sub = (args[0] || 'list').toLowerCase();
+      try {
+        if (sub === 'set') {
+          const [pertanyaan, jawaban] = args.slice(1).join(' ').split('|').map((s) => s.trim());
+          const r = faqSet(m.chat, { pertanyaan: pertanyaan || '', jawaban: jawaban || '' });
+          return reply(`📌 FAQ #${r.id} tersimpan. Lihat: .papanfaq`);
+        }
+        if (sub === 'hapus') {
+          faqHapus(m.chat, parseAngka(args[1] || '') ?? 0);
+          return reply('🗑️ FAQ dihapus.');
+        }
+        if (sub === 'bersih') {
+          faqHapusSemua(m.chat);
+          return reply('🗑️ Semua FAQ dihapus.');
+        }
+        if (sub === 'cari') return reply(faqCari(m.chat, args.slice(1).join(' ')).teks);
+        return reply(faqList(m.chat).teks);
+      } catch (err) {
+        return reply(`❌ ${err.message}\nFormat: .papanfaq set <pertanyaan> | <jawaban> | list | cari <kata> | hapus <no> | bersih`);
       }
     }
 
