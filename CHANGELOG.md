@@ -6,6 +6,15 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Jembatan backup infrastruktur + audit section utility** (PR #207):
+  - `.backupdb infra` / `.backupdb infrarest <nama>` — lihat &
+    restore snapshot infrastruktur `backups/` (dibuat otomatis tiap
+    6 jam oleh backup-manager, retensi 12); lib `infraList`/
+    `infraRestore` + export `INFRA_DIR`.
+  - Audit section `utility.js`: 106 section, terbesar 286 baris —
+    struktur sudah granular; ekstraksi fisik lanjutan resmi dibatalkan
+    (laporan "18.290 baris" sebelumnya adalah bug penghitung regex
+    yang gagal menangkap marker `→` non-ASCII).
 - **Backup db + README onboarding + fix game minus** (PR #206):
   - `src/lib/backup-otomatis.js` — snapshot `data/*.json` ke
     `data/backup/<stamp>/` (presisi detik), rotasi 7 snapshot
