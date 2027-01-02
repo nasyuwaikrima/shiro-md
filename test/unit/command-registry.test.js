@@ -20,6 +20,13 @@ const SUMBER = ['src/commands/utility.js', 'src/commands/group.js'];
 const FITUR = [
   'src/commands/fitur/tani.js',
   'src/commands/fitur/api-luar.js',
+  'src/commands/fitur/outdoor.js',
+  'src/commands/fitur/trip.js',
+  'src/commands/fitur/syariah.js',
+  'src/commands/fitur/islam-keluarga.js',
+  'src/commands/fitur/rumah.js',
+  'src/commands/fitur/media-kreatif.js',
+  'src/commands/fitur/media-desain.js',
 ];
 // Command inti (menu dsb) tinggal di handler terpisah — ikut dihitung gabungan.
 const SEMUA_SUMBER = [...SUMBER, ...FITUR, 'src/commands/main.js'];
