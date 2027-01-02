@@ -6,6 +6,14 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Kuota API harian berbobot** (PR #202):
+  - `src/lib/apiquota.js` — 60 poin/hari per pengguna, bobot per fitur
+    (`.aichat` 5, `.gambarai` 5, `.cuacadetail`/`.film`/`.anime`/
+    `.kripto`/`.saham` 2, lainnya 1). Reset otomatis ganti tanggal WIB.
+  - Menutup celah: premium user lewat dari limit harian global handler,
+    tapi kuota API khusus ini tetap membatasi pemakaian provider.
+  - Ter-wire di 8 command berbobot tertinggi; test `apiquota` (5 test:
+    bobot, habis, reset WIB, sisa non-mutasi, bawaan).
 - **Pengembangan pasca-tuntas: dokumentasi hidup, cache API, menu kategori** (PR #200):
   - `PREMIUM-FEATURES.md` — 700 baris katalog ditandai ✅ (realisasi
     700/700) + header status mengarah ke `DAFTAR-COMMAND.md`.
