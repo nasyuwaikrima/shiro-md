@@ -6,6 +6,14 @@ Semua rilis penting dicatat di file ini. Format mengikuti
 ## [Unreleased]
 
 ### Ditambahkan
+- **Modularisasi fase 3 — 7 modul baru** (PR #208):
+  `toko-online-2`, `umkm-operasional`, `umkm-keuangan`,
+  `umkm-jualan`, `keuangan-pribadi`, `investasi-utang-cerdas`,
+  `tools-teks` — total ±84 case pindah; `utility.js`
+  12.310 → 10.851 baris. Resolver import otomatis v5 (kunci objek,
+  destructuring, alias import). Helper lintas modul pindah ke
+  `fitur/_shared.js`. 15 section kecil sengaja tinggal di inti
+  (gap kecil per section).
 - **Jembatan backup infrastruktur + audit section utility** (PR #207):
   - `.backupdb infra` / `.backupdb infrarest <nama>` — lihat &
     restore snapshot infrastruktur `backups/` (dibuat otomatis tiap
